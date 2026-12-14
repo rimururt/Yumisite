@@ -3,6 +3,29 @@ const COOKIE = "yumi_session";
 const STATE_COOKIE = "yumi_oauth_state";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 
+const EQUIPE = {
+  "1393606685024587797": {
+    cargo: "Fundadora",
+    permissoes: ["todas"]
+  },
+
+  "1552100772466925615": {
+    cargo: "Desenvolvedor",
+    permissoes: [
+      "tecnico",
+      "configuracoes",
+      "logs"
+    ]
+  }
+};
+
+function obterCargo(userId) {
+  return EQUIPE[userId] || {
+    cargo: "Usuário",
+    permissoes: []
+  };
+}
+
 function json(data, status = 200) {
   return Response.json(data, {
     status,
