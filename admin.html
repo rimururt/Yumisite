@@ -6,17 +6,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#fff5fa">
   <title>Painel administrativo — Yumi</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
       min-height: 100vh;
       font-family: 'DM Sans', sans-serif;
       color: #493746;
       background: linear-gradient(135deg, #fff5fa, #f8f2ff);
     }
+
     header {
       display: flex;
       justify-content: space-between;
@@ -25,11 +33,13 @@
       background: #ffffffd9;
       border-bottom: 1px solid #f1e2ed;
     }
+
     .brand {
       font: 900 27px 'Nunito', sans-serif;
       color: #d66b9e;
       text-decoration: none;
     }
+
     .back {
       color: #bd6090;
       text-decoration: none;
@@ -38,18 +48,30 @@
       border: 1px solid #f0c9dc;
       border-radius: 12px;
     }
-    main { width: min(1050px, 90%); margin: 55px auto; }
+
+    main {
+      width: min(1050px, 90%);
+      margin: 55px auto;
+    }
+
     .eyebrow {
       color: #c46b98;
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 2px;
     }
+
     h1 {
       font: 900 clamp(30px, 5vw, 46px) 'Nunito', sans-serif;
       margin: 12px 0;
     }
-    .intro { color: #806d7b; line-height: 1.7; max-width: 650px; }
+
+    .intro {
+      color: #806d7b;
+      line-height: 1.7;
+      max-width: 650px;
+    }
+
     .notice {
       margin: 25px 0 35px;
       padding: 17px 19px;
@@ -59,12 +81,14 @@
       line-height: 1.6;
       font-size: 14px;
     }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 18px;
       margin-top: 25px;
     }
+
     .card {
       background: white;
       padding: 25px;
@@ -72,12 +96,23 @@
       border: 1px solid #f1e3ec;
       box-shadow: 0 10px 30px #74445d0b;
     }
-    .icon { font-size: 30px; margin-bottom: 15px; }
+
+    .icon {
+      font-size: 30px;
+      margin-bottom: 15px;
+    }
+
     h2 {
       font: 800 20px 'Nunito', sans-serif;
       margin-bottom: 9px;
     }
-    .card p { color: #806d7b; line-height: 1.65; font-size: 14px; }
+
+    .card p {
+      color: #806d7b;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
     .tag {
       display: inline-block;
       margin-top: 18px;
@@ -88,11 +123,14 @@
       font-size: 11px;
       font-weight: 800;
     }
+
     .section-title {
       font: 800 24px 'Nunito', sans-serif;
       margin-top: 45px;
     }
-    .login-button, .logout-button {
+
+    .login-button,
+    .logout-button {
       display: inline-flex;
       justify-content: center;
       align-items: center;
@@ -108,8 +146,16 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .logout-button { background: #806d7b; }
-    .login-button:hover, .logout-button:hover { opacity: .88; }
+
+    .logout-button {
+      background: #806d7b;
+    }
+
+    .login-button:hover,
+    .logout-button:hover {
+      opacity: .88;
+    }
+
     .profile {
       display: none;
       align-items: center;
@@ -117,6 +163,7 @@
       margin-top: 20px;
       flex-wrap: wrap;
     }
+
     .avatar {
       width: 54px;
       height: 54px;
@@ -124,22 +171,58 @@
       object-fit: cover;
       background: #fff0f6;
     }
-    .profile-name { font-weight: 800; }
-    .profile-id { color: #987f90; font-size: 12px; margin-top: 4px; }
-    #status { margin-top: 15px; font-size: 14px; color: #806d7b; }
+
+    .profile-name {
+      font-weight: 800;
+    }
+
+    .profile-id {
+      color: #987f90;
+      font-size: 12px;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+    }
+
+    .role {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 6px 10px;
+      background: #fff0f6;
+      color: #bd6090;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #806d7b;
+    }
+
     footer {
       text-align: center;
       padding: 30px 15px;
       color: #987f90;
       font-size: 13px;
     }
+
     @media(max-width: 600px) {
-      header { padding: 17px 5%; }
-      main { margin: 38px auto; }
-      .back { font-size: 13px; }
+      header {
+        padding: 17px 5%;
+      }
+
+      main {
+        margin: 38px auto;
+      }
+
+      .back {
+        font-size: 13px;
+      }
     }
   </style>
 </head>
+
 <body>
   <header>
     <a class="brand" href="index.html">🌸 yumi.</a>
@@ -148,7 +231,9 @@
 
   <main>
     <span class="eyebrow">CENTRAL DE CONTROLE</span>
+
     <h1>Painel administrativo</h1>
+
     <p class="intro">
       Um espaço central para administrar a Yumi, organizar equipes
       e gerenciar as comunidades que utilizam o bot.
@@ -157,12 +242,13 @@
     <div class="notice" id="notice">
       <strong>💜 Verificação de acesso</strong><br>
       Entre com sua conta Discord para identificarmos seu perfil.
-      As permissões administrativas serão verificadas separadamente.
     </div>
 
     <section class="card">
       <div class="icon">💜</div>
+
       <h2>Acesso pelo Discord</h2>
+
       <p id="login-description">
         Conecte sua conta Discord para iniciar a autenticação segura.
       </p>
@@ -173,14 +259,22 @@
 
       <div class="profile" id="profile">
         <img class="avatar" id="avatar" alt="Avatar do Discord">
+
         <div>
           <div class="profile-name" id="username"></div>
           <div class="profile-id" id="user-id"></div>
+          <div class="role" id="user-role">Cargo: carregando...</div>
+          <div class="profile-id" id="user-permissions"></div>
         </div>
-        <button class="logout-button" id="logout">Sair</button>
+
+        <button class="logout-button" id="logout">
+          Sair
+        </button>
       </div>
 
-      <p id="status" role="status" aria-live="polite">Verificando sessão...</p>
+      <p id="status" role="status" aria-live="polite">
+        Verificando sessão...
+      </p>
     </section>
 
     <h2 class="section-title">Áreas de administração</h2>
@@ -216,7 +310,9 @@
     </div>
   </main>
 
-  <footer>© 2026 Yumi — Central administrativa</footer>
+  <footer>
+    © 2026 Yumi — Central administrativa
+  </footer>
 
   <script>
     const login = document.getElementById("login");
@@ -256,21 +352,29 @@
         document.getElementById("user-id").textContent =
           "ID: " + user.id;
 
+        document.getElementById("user-role").textContent =
+          "Cargo: " + (user.cargo || "Usuário");
+
+        document.getElementById("user-permissions").textContent =
+          "Permissões: " +
+          ((user.permissoes || []).join(", ") || "Nenhuma");
+
         document.getElementById("avatar").src = user.avatar
           ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png`
           : "https://cdn.discordapp.com/embed/avatars/0.png";
 
         login.style.display = "none";
         profile.style.display = "flex";
-        statusText.textContent =
-          "Identidade confirmada. Permissões administrativas ainda não configuradas.";
 
-        notice.innerHTML =
-          "<strong>✅ Conta Discord conectada</strong><br>" +
-          "Sua identidade foi confirmada. O acesso às áreas administrativas ainda depende da configuração de permissões.";
+        statusText.textContent =
+          "Identidade confirmada. Cargo: " +
+          (user.cargo || "Usuário");
+
+        notice.textContent =
+          "Conta Discord conectada. Sua identidade e seu cargo foram identificados.";
       } catch (error) {
-        statusText.textContent = error.message ||
-          "Não foi possível verificar sua sessão.";
+        statusText.textContent =
+          error.message || "Não foi possível verificar sua sessão.";
       }
     }
 
