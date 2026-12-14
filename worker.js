@@ -105,9 +105,7 @@ function getCookie(request, name) {
     .map(value => value.trim())
     .find(value => value.startsWith(name + "="));
 
-  return item
-    ? item.slice(name.length + 1)
-    : null;
+  return item ? item.slice(name.length + 1) : null;
 }
 
 async function readSession(request, secret) {
@@ -170,6 +168,53 @@ function cookie(name, value, maxAge, path = "/") {
     `HttpOnly; Secure; SameSite=Lax; ` +
     `Max-Age=${maxAge}`
   );
+}
+
+// VERIFICAR PERMISSÕES NO SERVIDOR
+async function exigirPermissao(request, env, permissao) {
+  if (!env.SESSION_SECRET) {
+    return {
+      autorizado: false,
+      resposta: json({
+        erro: "Sessão não configurada."
+      }, 503)
+    };
+  }
+
+  const user = await readSession(
+    request,
+    env.SESSION_SECRET
+  );
+
+  if (!user) {
+    return {
+      autorizado: false,
+      resposta: json({
+        erro: "Não autenticado."
+      }, 401)
+    };
+  }
+
+  const acesso = obterCargo(user.id);
+
+  const autorizado =
+    acesso.permissoes.includes("todas") ||
+    acesso.permissoes.includes(permissao);
+
+  if (!autorizado) {
+    return {
+      autorizado: false,
+      resposta: json({
+        erro: "Acesso negado."
+      }, 403)
+    };
+  }
+
+  return {
+    autorizado: true,
+    usuario: user,
+    acesso
+  };
 }
 
 export default {
@@ -259,6 +304,7 @@ export default {
 
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
+
       const savedState = getCookie(
         request,
         STATE_COOKIE
@@ -276,7 +322,6 @@ export default {
       }
 
       try {
-        // TROCAR CÓDIGO POR TOKEN
         const tokenResponse = await fetch(
           "https://discord.com/api/oauth2/token",
           {
@@ -303,7 +348,6 @@ export default {
 
         const tokenData = await tokenResponse.json();
 
-        // BUSCAR DADOS DO USUÁRIO
         const userResponse = await fetch(
           "https://discord.com/api/users/@me",
           {
@@ -390,6 +434,31 @@ export default {
         segredo_configurado: Boolean(
           env.SESSION_SECRET
         )
+      });
+    }
+
+    // TESTE DE ROTA ADMINISTRATIVA PROTEGIDA
+    if (url.pathname === "/api/admin/secure-test") {
+      if (request.method !== "GET") {
+        return json({
+          erro: "Método não permitido."
+        }, 405);
+      }
+
+      const acesso = await exigirPermissao(
+        request,
+        env,
+        "tecnico"
+      );
+
+      if (!acesso.autorizado) {
+        return acesso.resposta;
+      }
+
+      return json({
+        autorizado: true,
+        mensagem: "Acesso administrativo autorizado.",
+        cargo: acesso.acesso.cargo
       });
     }
 
