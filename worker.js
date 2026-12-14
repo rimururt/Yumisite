@@ -12,7 +12,10 @@ function json(data, status = 200) {
 
 function base64url(bytes) {
   let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+
   return btoa(binary)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -22,6 +25,7 @@ function base64url(bytes) {
 function fromBase64url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(normalized);
+
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
@@ -31,7 +35,7 @@ async function sign(value, secret) {
     new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign", "verify"]
+    ["sign"]
   );
 
   const signature = await crypto.subtle.sign(
@@ -65,34 +69,39 @@ async function readSession(request, secret) {
   );
 
   const token = cookies[COOKIE];
+
   if (!token) return null;
 
   const [payload, signature] = token.split(".");
+
   if (!payload || !signature) return null;
 
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"]
-  );
-
-  const valid = await crypto.subtle.verify(
-    "HMAC",
-    key,
-    fromBase64url(signature),
-    new TextEncoder().encode(payload)
-  );
-
-  if (!valid) return null;
-
   try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      fromBase64url(signature),
+      new TextEncoder().encode(payload)
+    );
+
+    if (!valid) return null;
+
     const user = JSON.parse(
       new TextDecoder().decode(fromBase64url(payload))
     );
 
-    if (user.exp < Math.floor(Date.now() / 1000)) return null;
+    if (user.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+
     return user;
   } catch {
     return null;
@@ -105,8 +114,12 @@ function cookie(name, value, maxAge, path = "/") {
 
 function getCookie(request, name) {
   const cookies = request.headers.get("Cookie") || "";
-  const item = cookies.split(";").map(v => v.trim())
-    .find(v => v.startsWith(name + "="));
+
+  const item = cookies
+    .split(";")
+    .map(value => value.trim())
+    .find(value => value.startsWith(name + "="));
+
   return item ? item.slice(name.length + 1) : null;
 }
 
@@ -115,17 +128,24 @@ export default {
     const url = new URL(request.url);
     const redirectUri = `${url.origin}/auth/discord/callback`;
 
+    // Diagnóstico das variáveis
     if (url.pathname === "/api/status") {
       return json({
         online: true,
         projeto: "YumiSite",
-        mensagem: "Servidor funcionando!"
+        client_id_configurado: Boolean(env.DISCORD_CLIENT_ID),
+        secret_configurado: Boolean(env.DISCORD_CLIENT_SECRET),
+        sessao_configurada: Boolean(env.SESSION_SECRET),
+        assets_configurado: Boolean(env.ASSETS)
       });
     }
 
+    // Login Discord
     if (url.pathname === "/auth/discord") {
       if (!env.DISCORD_CLIENT_ID) {
-        return json({ erro: "Client ID não configurado." }, 503);
+        return json({
+          erro: "Client ID não configurado."
+        }, 503);
       }
 
       const state = crypto.randomUUID();
@@ -152,24 +172,26 @@ export default {
       });
     }
 
+    // Retorno do Discord
     if (url.pathname === "/auth/discord/callback") {
-      if (!env.DISCORD_CLIENT_ID ||
-          !env.DISCORD_CLIENT_SECRET ||
-          !env.SESSION_SECRET) {
-        return json({ erro: "Configuração de autenticação incompleta." }, 503);
+      if (
+        !env.DISCORD_CLIENT_ID ||
+        !env.DISCORD_CLIENT_SECRET ||
+        !env.SESSION_SECRET
+      ) {
+        return json({
+          erro: "Configuração de autenticação incompleta."
+        }, 503);
       }
 
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
       const savedState = getCookie(request, STATE_COOKIE);
 
-      const headers = new Headers({
-        "Cache-Control": "no-store",
-        "Set-Cookie": cookie(STATE_COOKIE, "", 0, "/auth/discord/callback")
-      });
-
       if (!code || !state || !savedState || state !== savedState) {
-        return json({ erro: "Validação de acesso falhou." }, 400);
+        return json({
+          erro: "Validação de acesso falhou."
+        }, 400);
       }
 
       try {
@@ -191,7 +213,9 @@ export default {
         );
 
         if (!tokenResponse.ok) {
-          return json({ erro: "Não foi possível autenticar no Discord." }, 401);
+          return json({
+            erro: "Não foi possível autenticar no Discord."
+          }, 401);
         }
 
         const tokenData = await tokenResponse.json();
@@ -206,38 +230,70 @@ export default {
         );
 
         if (!userResponse.ok) {
-          return json({ erro: "Não foi possível identificar a conta." }, 401);
+          return json({
+            erro: "Não foi possível identificar a conta."
+          }, 401);
         }
 
         const user = await userResponse.json();
-        const session = await createSession(user, env.SESSION_SECRET);
+        const session = await createSession(
+          user,
+          env.SESSION_SECRET
+        );
 
-        headers.set(
+        const headers = new Headers({
+          "Cache-Control": "no-store",
+          "Location": "/admin.html"
+        });
+
+        headers.append(
+          "Set-Cookie",
+          cookie(STATE_COOKIE, "", 0, "/auth/discord/callback")
+        );
+
+        headers.append(
           "Set-Cookie",
           cookie(COOKIE, session, SESSION_SECONDS)
         );
-        headers.set("Location", "/admin.html");
 
-        return new Response(null, { status: 302, headers });
+        return new Response(null, {
+          status: 302,
+          headers
+        });
+
       } catch {
-        return json({ erro: "Falha durante a autenticação." }, 500);
+        return json({
+          erro: "Falha durante a autenticação."
+        }, 500);
       }
     }
 
+    // Verificar usuário autenticado
     if (url.pathname === "/api/me") {
       if (!env.SESSION_SECRET) {
-        return json({ erro: "Sessão não configurada." }, 503);
+        return json({
+          erro: "Sessão não configurada."
+        }, 503);
       }
 
-      const user = await readSession(request, env.SESSION_SECRET);
+      const user = await readSession(
+        request,
+        env.SESSION_SECRET
+      );
 
       if (!user) {
-        return json({ autenticado: false }, 401);
+        return json({
+          autenticado: false
+        }, 401);
       }
 
-      return json({ autenticado: true, usuario: user });
+      return json({
+        autenticado: true,
+        usuario: user
+      });
     }
 
+    // Encerrar sessão
     if (url.pathname === "/auth/logout") {
       return new Response(null, {
         status: 302,
@@ -248,8 +304,11 @@ export default {
       });
     }
 
+    // Arquivos do site
     if (!env.ASSETS) {
-      return json({ erro: "Arquivos estáticos não configurados." }, 503);
+      return json({
+        erro: "Arquivos estáticos não configurados."
+      }, 503);
     }
 
     return env.ASSETS.fetch(request);
