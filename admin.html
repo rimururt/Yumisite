@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -130,7 +129,8 @@
     }
 
     .login-button,
-    .logout-button {
+    .logout-button,
+    .save-button {
       display: inline-flex;
       justify-content: center;
       align-items: center;
@@ -152,7 +152,8 @@
     }
 
     .login-button:hover,
-    .logout-button:hover {
+    .logout-button:hover,
+    .save-button:hover {
       opacity: .88;
     }
 
@@ -200,6 +201,104 @@
       color: #806d7b;
     }
 
+    .settings {
+      display: none;
+      margin-top: 35px;
+    }
+
+    .settings-card {
+      background: white;
+      padding: 28px;
+      border-radius: 20px;
+      border: 1px solid #f1e3ec;
+      box-shadow: 0 10px 30px #74445d0b;
+    }
+
+    .settings-card > p {
+      color: #806d7b;
+      line-height: 1.6;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-top: 19px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 13px 15px;
+      border: 1px solid #ecd7e3;
+      border-radius: 11px;
+      background: #fffafd;
+      color: #493746;
+      font: 14px 'DM Sans', sans-serif;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: #d66b9e;
+      box-shadow: 0 0 0 3px #d66b9e20;
+    }
+
+    .field textarea {
+      min-height: 105px;
+      resize: vertical;
+    }
+
+    .toggle-field {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #fff5fa;
+    }
+
+    .toggle-field input {
+      width: 19px;
+      height: 19px;
+      accent-color: #d66b9e;
+    }
+
+    .toggle-field label {
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .save-button {
+      width: 100%;
+      margin-top: 25px;
+    }
+
+    #settings-status {
+      margin-top: 15px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .permission-denied {
+      display: none;
+      margin-top: 25px;
+      padding: 20px;
+      background: white;
+      border: 1px solid #f0d5e3;
+      border-radius: 15px;
+      color: #806d7b;
+      line-height: 1.6;
+    }
+
     footer {
       text-align: center;
       padding: 30px 15px;
@@ -218,6 +317,10 @@
 
       .back {
         font-size: 13px;
+      }
+
+      .settings-card {
+        padding: 20px;
       }
     }
   </style>
@@ -263,7 +366,7 @@
         <div>
           <div class="profile-name" id="username"></div>
           <div class="profile-id" id="user-id"></div>
-          <div class="role" id="user-role">Cargo: carregando...</div>
+          <div class="role" id="user-role"></div>
           <div class="profile-id" id="user-permissions"></div>
         </div>
 
@@ -308,6 +411,71 @@
         <span class="tag">EM PLANEJAMENTO</span>
       </article>
     </div>
+
+    <section class="settings" id="settings">
+      <h2 class="section-title">⚙️ Configurações gerais</h2>
+
+      <div class="settings-card">
+        <h2>Personalização da YumiSite</h2>
+
+        <p>
+          Altere as informações gerais do projeto.
+          As alterações serão armazenadas no Cloudflare KV.
+        </p>
+
+        <form id="settings-form">
+          <div class="field">
+            <label for="config-name">Nome do projeto</label>
+            <input
+              id="config-name"
+              type="text"
+              maxlength="80"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="config-description">Descrição</label>
+            <textarea
+              id="config-description"
+              maxlength="500"
+              required
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="config-discord">Convite do Discord</label>
+            <input
+              id="config-discord"
+              type="url"
+              maxlength="300"
+              placeholder="https://discord.gg/..."
+            >
+          </div>
+
+          <div class="toggle-field">
+            <input
+              id="config-maintenance"
+              type="checkbox"
+            >
+            <label for="config-maintenance">
+              Ativar modo de manutenção
+            </label>
+          </div>
+
+          <button class="save-button" id="save-button" type="submit">
+            💾 Salvar alterações
+          </button>
+
+          <p id="settings-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <div class="permission-denied" id="permission-denied">
+      <strong>🔒 Acesso restrito</strong><br>
+      Sua conta não possui permissão para acessar as configurações.
+    </div>
   </main>
 
   <footer>
@@ -319,13 +487,124 @@
     const profile = document.getElementById("profile");
     const statusText = document.getElementById("status");
     const notice = document.getElementById("notice");
+    const settings = document.getElementById("settings");
+    const denied = document.getElementById("permission-denied");
+    const settingsStatus = document.getElementById("settings-status");
+    const saveButton = document.getElementById("save-button");
+
+    let podeConfigurar = false;
+
+    async function api(url, options = {}) {
+      return fetch(url, {
+        ...options,
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          ...(options.headers || {})
+        }
+      });
+    }
+
+    async function carregarConfiguracoes() {
+      settingsStatus.textContent = "Carregando configurações...";
+
+      try {
+        const response = await api("/api/admin/configuracoes");
+
+        if (response.status === 401) {
+          settingsStatus.textContent = "Sua sessão expirou. Entre novamente.";
+          return;
+        }
+
+        if (response.status === 403) {
+          settings.style.display = "none";
+          denied.style.display = "block";
+          return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || !data.sucesso) {
+          throw new Error(data.erro || "Não foi possível carregar as configurações.");
+        }
+
+        const config = data.configuracoes;
+
+        document.getElementById("config-name").value =
+          config.nome || "";
+
+        document.getElementById("config-description").value =
+          config.descricao || "";
+
+        document.getElementById("config-discord").value =
+          config.discord || "";
+
+        document.getElementById("config-maintenance").checked =
+          Boolean(config.manutencao);
+
+        settingsStatus.textContent = "Configurações carregadas com sucesso.";
+      } catch (error) {
+        settingsStatus.textContent = error.message;
+      }
+    }
+
+    document.getElementById("settings-form").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      if (!podeConfigurar) {
+        settingsStatus.textContent = "Você não possui permissão para salvar.";
+        return;
+      }
+
+      const dados = {
+        nome: document.getElementById("config-name").value.trim(),
+        descricao: document.getElementById("config-description").value,
+        discord: document.getElementById("config-discord").value.trim(),
+        manutencao: document.getElementById("config-maintenance").checked
+      };
+
+      saveButton.disabled = true;
+      saveButton.textContent = "Salvando...";
+      settingsStatus.textContent = "Enviando alterações...";
+
+      try {
+        const response = await api("/api/admin/configuracoes", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(dados)
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+          throw new Error("Sessão expirada. Entre novamente.");
+        }
+
+        if (response.status === 403) {
+          podeConfigurar = false;
+          settings.style.display = "none";
+          denied.style.display = "block";
+          throw new Error("Acesso negado pelo servidor.");
+        }
+
+        if (!response.ok || !result.sucesso) {
+          throw new Error(result.erro || "Não foi possível salvar.");
+        }
+
+        settingsStatus.textContent = "✅ " + result.mensagem;
+      } catch (error) {
+        settingsStatus.textContent = "❌ " + error.message;
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "💾 Salvar alterações";
+      }
+    });
 
     async function checkSession() {
       try {
-        const response = await fetch("/api/me", {
-          credentials: "same-origin",
-          cache: "no-store"
-        });
+        const response = await api("/api/me");
 
         if (response.status === 401) {
           login.style.display = "inline-flex";
@@ -345,6 +624,7 @@
         }
 
         const user = data.usuario;
+        const permissoes = user.permissoes || [];
 
         document.getElementById("username").textContent =
           user.username || "Usuário Discord";
@@ -356,8 +636,7 @@
           "Cargo: " + (user.cargo || "Usuário");
 
         document.getElementById("user-permissions").textContent =
-          "Permissões: " +
-          ((user.permissoes || []).join(", ") || "Nenhuma");
+          "Permissões: " + (permissoes.join(", ") || "Nenhuma");
 
         document.getElementById("avatar").src = user.avatar
           ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png`
@@ -367,11 +646,24 @@
         profile.style.display = "flex";
 
         statusText.textContent =
-          "Identidade confirmada. Cargo: " +
-          (user.cargo || "Usuário");
+          "Identidade confirmada. Cargo: " + (user.cargo || "Usuário");
 
         notice.textContent =
           "Conta Discord conectada. Sua identidade e seu cargo foram identificados.";
+
+        podeConfigurar =
+          permissoes.includes("todas") ||
+          permissoes.includes("configuracoes");
+
+        if (podeConfigurar) {
+          settings.style.display = "block";
+          denied.style.display = "none";
+          await carregarConfiguracoes();
+        } else {
+          settings.style.display = "none";
+          denied.style.display = "block";
+        }
+
       } catch (error) {
         statusText.textContent =
           error.message || "Não foi possível verificar sua sessão.";
