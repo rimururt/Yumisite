@@ -29,12 +29,15 @@ function obterCargo(userId) {
 function json(data, status = 200) {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: {
+      "Cache-Control": "no-store"
+    }
   });
 }
 
 function base64url(bytes) {
   let binary = "";
+
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
@@ -46,17 +49,26 @@ function base64url(bytes) {
 }
 
 function fromBase64url(value) {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const normalized = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
   const binary = atob(normalized);
 
-  return Uint8Array.from(binary, c => c.charCodeAt(0));
+  return Uint8Array.from(
+    binary,
+    c => c.charCodeAt(0)
+  );
 }
 
 async function sign(value, secret) {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
+    {
+      name: "HMAC",
+      hash: "SHA-256"
+    },
     false,
     ["sign"]
   );
@@ -72,38 +84,51 @@ async function sign(value, secret) {
 
 async function createSession(user, secret) {
   const payload = base64url(
-    new TextEncoder().encode(JSON.stringify({
-      id: user.id,
-      username: user.username,
-      avatar: user.avatar,
-      exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
-    }))
+    new TextEncoder().encode(
+      JSON.stringify({
+        id: user.id,
+        username: user.username,
+        avatar: user.avatar,
+        exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
+      })
+    )
   );
 
   return payload + "." + await sign(payload, secret);
 }
 
-async function readSession(request, secret) {
-  const cookies = Object.fromEntries(
-    (request.headers.get("Cookie") || "")
-      .split(";")
-      .map(item => item.trim().split(/=(.*)/s))
-      .filter(item => item.length === 2)
-  );
+function getCookie(request, name) {
+  const cookies = request.headers.get("Cookie") || "";
 
-  const token = cookies[COOKIE];
+  const item = cookies
+    .split(";")
+    .map(value => value.trim())
+    .find(value => value.startsWith(name + "="));
+
+  return item
+    ? item.slice(name.length + 1)
+    : null;
+}
+
+async function readSession(request, secret) {
+  const token = getCookie(request, COOKIE);
 
   if (!token) return null;
 
-  const [payload, signature] = token.split(".");
+  const parts = token.split(".");
 
-  if (!payload || !signature) return null;
+  if (parts.length !== 2) return null;
+
+  const [payload, signature] = parts;
 
   try {
     const key = await crypto.subtle.importKey(
       "raw",
       new TextEncoder().encode(secret),
-      { name: "HMAC", hash: "SHA-256" },
+      {
+        name: "HMAC",
+        hash: "SHA-256"
+      },
       false,
       ["verify"]
     );
@@ -118,40 +143,43 @@ async function readSession(request, secret) {
     if (!valid) return null;
 
     const user = JSON.parse(
-      new TextDecoder().decode(fromBase64url(payload))
+      new TextDecoder().decode(
+        fromBase64url(payload)
+      )
     );
 
-    if (user.exp < Math.floor(Date.now() / 1000)) {
+    if (
+      !user.id ||
+      !user.exp ||
+      user.exp < Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
 
     return user;
+
   } catch {
     return null;
   }
 }
 
 function cookie(name, value, maxAge, path = "/") {
-  return `${name}=${value}; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
-}
-
-function getCookie(request, name) {
-  const cookies = request.headers.get("Cookie") || "";
-
-  const item = cookies
-    .split(";")
-    .map(value => value.trim())
-    .find(value => value.startsWith(name + "="));
-
-  return item ? item.slice(name.length + 1) : null;
+  return (
+    `${name}=${value}; ` +
+    `Path=${path}; ` +
+    `HttpOnly; Secure; SameSite=Lax; ` +
+    `Max-Age=${maxAge}`
+  );
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const redirectUri = `${url.origin}/auth/discord/callback`;
 
-    // Diagnóstico das variáveis
+    const redirectUri =
+      `${url.origin}/auth/discord/callback`;
+
+    // STATUS DO SISTEMA
     if (url.pathname === "/api/status") {
       return json({
         online: true,
@@ -163,7 +191,7 @@ export default {
       });
     }
 
-    // Login Discord
+    // INICIAR LOGIN DISCORD
     if (url.pathname === "/auth/discord") {
       if (!env.DISCORD_CLIENT_ID) {
         return json({
@@ -172,13 +200,35 @@ export default {
       }
 
       const state = crypto.randomUUID();
-      const authorize = new URL("https://discord.com/oauth2/authorize");
 
-      authorize.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
-      authorize.searchParams.set("redirect_uri", redirectUri);
-      authorize.searchParams.set("response_type", "code");
-      authorize.searchParams.set("scope", "identify");
-      authorize.searchParams.set("state", state);
+      const authorize = new URL(
+        "https://discord.com/oauth2/authorize"
+      );
+
+      authorize.searchParams.set(
+        "client_id",
+        env.DISCORD_CLIENT_ID
+      );
+
+      authorize.searchParams.set(
+        "redirect_uri",
+        redirectUri
+      );
+
+      authorize.searchParams.set(
+        "response_type",
+        "code"
+      );
+
+      authorize.searchParams.set(
+        "scope",
+        "identify"
+      );
+
+      authorize.searchParams.set(
+        "state",
+        state
+      );
 
       return new Response(null, {
         status: 302,
@@ -195,7 +245,7 @@ export default {
       });
     }
 
-    // Retorno do Discord
+    // RETORNO DO DISCORD
     if (url.pathname === "/auth/discord/callback") {
       if (
         !env.DISCORD_CLIENT_ID ||
@@ -209,21 +259,31 @@ export default {
 
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
-      const savedState = getCookie(request, STATE_COOKIE);
+      const savedState = getCookie(
+        request,
+        STATE_COOKIE
+      );
 
-      if (!code || !state || !savedState || state !== savedState) {
+      if (
+        !code ||
+        !state ||
+        !savedState ||
+        state !== savedState
+      ) {
         return json({
           erro: "Validação de acesso falhou."
         }, 400);
       }
 
       try {
+        // TROCAR CÓDIGO POR TOKEN
         const tokenResponse = await fetch(
           "https://discord.com/api/oauth2/token",
           {
             method: "POST",
             headers: {
-              "Content-Type": "application/x-www-form-urlencoded"
+              "Content-Type":
+                "application/x-www-form-urlencoded"
             },
             body: new URLSearchParams({
               client_id: env.DISCORD_CLIENT_ID,
@@ -243,11 +303,13 @@ export default {
 
         const tokenData = await tokenResponse.json();
 
+        // BUSCAR DADOS DO USUÁRIO
         const userResponse = await fetch(
           "https://discord.com/api/users/@me",
           {
             headers: {
-              Authorization: `Bearer ${tokenData.access_token}`
+              Authorization:
+                `Bearer ${tokenData.access_token}`
             }
           }
         );
@@ -259,24 +321,41 @@ export default {
         }
 
         const user = await userResponse.json();
+
         const session = await createSession(
           user,
           env.SESSION_SECRET
         );
 
-        const headers = new Headers({
-          "Cache-Control": "no-store",
-          "Location": "/admin.html"
-        });
+        const headers = new Headers();
 
-        headers.append(
-          "Set-Cookie",
-          cookie(STATE_COOKIE, "", 0, "/auth/discord/callback")
+        headers.set(
+          "Location",
+          "/admin.html"
+        );
+
+        headers.set(
+          "Cache-Control",
+          "no-store"
         );
 
         headers.append(
           "Set-Cookie",
-          cookie(COOKIE, session, SESSION_SECONDS)
+          cookie(
+            STATE_COOKIE,
+            "",
+            0,
+            "/auth/discord/callback"
+          )
+        );
+
+        headers.append(
+          "Set-Cookie",
+          cookie(
+            COOKIE,
+            session,
+            SESSION_SECONDS
+          )
         );
 
         return new Response(null, {
@@ -291,7 +370,30 @@ export default {
       }
     }
 
-    // Verificar usuário autenticado
+    // DIAGNÓSTICO DA SESSÃO
+    if (url.pathname === "/api/session-check") {
+      const token = getCookie(
+        request,
+        COOKIE
+      );
+
+      const user = env.SESSION_SECRET
+        ? await readSession(
+            request,
+            env.SESSION_SECRET
+          )
+        : null;
+
+      return json({
+        cookie_recebido: Boolean(token),
+        sessao_valida: Boolean(user),
+        segredo_configurado: Boolean(
+          env.SESSION_SECRET
+        )
+      });
+    }
+
+    // VERIFICAR USUÁRIO E CARGO
     if (url.pathname === "/api/me") {
       if (!env.SESSION_SECRET) {
         return json({
@@ -310,24 +412,35 @@ export default {
         }, 401);
       }
 
+      const acesso = obterCargo(user.id);
+
       return json({
         autenticado: true,
-        usuario: user
+        usuario: {
+          ...user,
+          cargo: acesso.cargo,
+          permissoes: acesso.permissoes
+        }
       });
     }
 
-    // Encerrar sessão
+    // ENCERRAR SESSÃO
     if (url.pathname === "/auth/logout") {
       return new Response(null, {
         status: 302,
         headers: {
           Location: "/admin.html",
-          "Set-Cookie": cookie(COOKIE, "", 0)
+          "Set-Cookie": cookie(
+            COOKIE,
+            "",
+            0
+          ),
+          "Cache-Control": "no-store"
         }
       });
     }
 
-    // Arquivos do site
+    // ARQUIVOS DO SITE
     if (!env.ASSETS) {
       return json({
         erro: "Arquivos estáticos não configurados."
