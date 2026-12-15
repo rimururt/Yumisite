@@ -41,24 +41,35 @@ export async function carregarConfiguracoes() {
 }
 
 export async function salvarConfiguracoes() {
-  const configuracoes = {
-    nome: document.getElementById("nomeProjeto").value.trim(),
-    descricao: document.getElementById("descricao").value.trim(),
-    discord: document.getElementById("convite").value.trim(),
-    manutencao: document.getElementById("manutencao").checked,
+  const botao = document.getElementById("botaoSalvarConfiguracoes");
 
-    aparencia: {
-      tema: document.getElementById("tema").value,
-      corPrincipal: document.getElementById("primaryColor").value,
-      corSecundaria: document.getElementById("secondaryColor").value,
-      logo: document.getElementById("logo").value.trim(),
-      favicon: document.getElementById("favicon").value.trim(),
-      banner: document.getElementById("banner").value.trim(),
-      animacoes: document.getElementById("animacoes").checked
-    }
-  };
+  if (botao?.disabled) return;
+
+  const textoOriginal = botao?.textContent || "Salvar configurações";
+
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = "Salvando...";
+  }
 
   try {
+    const configuracoes = {
+      nome: document.getElementById("nomeProjeto").value.trim(),
+      descricao: document.getElementById("descricao").value.trim(),
+      discord: document.getElementById("convite").value.trim(),
+      manutencao: document.getElementById("manutencao").checked,
+
+      aparencia: {
+        tema: document.getElementById("tema").value,
+        corPrincipal: document.getElementById("primaryColor").value,
+        corSecundaria: document.getElementById("secondaryColor").value,
+        logo: document.getElementById("logo").value.trim(),
+        favicon: document.getElementById("favicon").value.trim(),
+        banner: document.getElementById("banner").value.trim(),
+        animacoes: document.getElementById("animacoes").checked
+      }
+    };
+
     const resposta = await requisicao("/api/admin/configuracoes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -71,6 +82,12 @@ export async function salvarConfiguracoes() {
 
   } catch (erro) {
     mostrarAviso("Erro ao salvar: " + erro.message, "erro");
+
+  } finally {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = textoOriginal;
+    }
   }
 }
 
