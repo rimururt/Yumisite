@@ -15,11 +15,22 @@ const EQUIPE = {
   }
 };
 
+const APARENCIA_PADRAO = {
+  tema: "sakura",
+  corPrincipal: "#d66b9e",
+  corSecundaria: "#a98bd4",
+  logo: "",
+  favicon: "",
+  banner: "",
+  animacoes: true
+};
+
 const CONFIG_PADRAO = {
   nome: "Yumi",
   descricao: "Seu bot multifuncional para Discord.",
   discord: "https://discord.gg/npD7aunX6h",
-  manutencao: false
+  manutencao: false,
+  aparencia: APARENCIA_PADRAO
 };
 
 function obterCargo(userId) {
@@ -221,8 +232,32 @@ async function obterConfiguracoes(env) {
 
   return {
     ...CONFIG_PADRAO,
-    ...(salvas || {})
+    ...(salvas || {}),
+    aparencia: {
+      ...APARENCIA_PADRAO,
+      ...((salvas && salvas.aparencia) || {})
+    }
   };
+}
+
+function validarUrlImagem(valor, campo) {
+  if (typeof valor !== "string" || valor.length > 1000) {
+    return `${campo} inválido.`;
+  }
+
+  if (!valor.trim()) return null;
+
+  try {
+    const url = new URL(valor);
+
+    if (url.protocol !== "https:") {
+      return `${campo} precisa utilizar HTTPS.`;
+    }
+
+    return null;
+  } catch {
+    return `${campo} precisa ser uma URL válida.`;
+  }
 }
 
 function validarConfiguracoes(dados) {
@@ -268,6 +303,62 @@ function validarConfiguracoes(dados) {
   if (typeof dados.manutencao !== "boolean") {
     return "O campo manutenção precisa ser verdadeiro ou falso.";
   }
+
+  const aparencia = dados.aparencia;
+
+  if (
+    !aparencia ||
+    typeof aparencia !== "object" ||
+    Array.isArray(aparencia)
+  ) {
+    return "Configurações de aparência inválidas.";
+  }
+
+  const temas = ["sakura", "rosa", "lilas", "claro"];
+
+  if (!temas.includes(aparencia.tema)) {
+    return "Selecione um tema válido.";
+  }
+
+  const cores = [
+    aparencia.corPrincipal,
+    aparencia.corSecundaria
+  ];
+
+  if (
+    cores.some(
+      cor =>
+        typeof cor !== "string" ||
+        !/^#[0-9a-fA-F]{6}$/.test(cor)
+    )
+  ) {
+    return "As cores precisam estar no formato hexadecimal.";
+  }
+
+  if (typeof aparencia.animacoes !== "boolean") {
+    return "A opção de animações precisa ser verdadeira ou falsa.";
+  }
+
+  const erroLogo = validarUrlImagem(
+    aparencia.logo,
+    "Logo"
+  );
+
+  if (erroLogo) return erroLogo;
+
+  const erroFavicon = validarUrlImagem(
+    aparencia.favicon,
+    "Favicon"
+  );
+
+  if (erroFavicon) return erroFavicon;
+
+  const erroBanner = validarUrlImagem(
+    aparencia.banner,
+    "Banner"
+  );
+
+  if (erroBanner) return erroBanner;
 
   return null;
 }
@@ -568,21 +659,30 @@ export default {
         }, 400);
       }
 
-      const erro = validarConfiguracoes(dados);
-
-      if (erro) {
-        return json({ erro }, 400);
-      }
-
       try {
+        const atuais = await obterConfiguracoes(env);
+
+        const novas = {
+          ...atuais,
+          nome: dados?.nome ?? atuais.nome,
+          descricao: dados?.descricao ?? atuais.descricao,
+          discord: dados?.discord ?? atuais.discord,
+          manutencao: dados?.manutencao ?? atuais.manutencao,
+          aparencia: {
+            ...atuais.aparencia,
+            ...(dados?.aparencia || {})
+          }
+        };
+
+        const erro = validarConfiguracoes(novas);
+
+        if (erro) {
+          return json({ erro }, 400);
+        }
+
         await env.YUMI_CONFIG.put(
           CONFIG_KEY,
-          JSON.stringify({
-            nome: dados.nome.trim(),
-            descricao: dados.descricao,
-            discord: dados.discord.trim(),
-            manutencao: dados.manutencao
-          })
+          JSON.stringify(novas)
         );
 
         return json({
