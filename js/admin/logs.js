@@ -8,6 +8,10 @@ window.YumiState = window.YumiState || {
   logsCarregados: []
 };
 
+// =====================================
+// CARREGAR REGISTROS
+// =====================================
+
 window.carregarLogs = async function () {
   const status = document.getElementById("statusLogs");
 
@@ -18,8 +22,13 @@ window.carregarLogs = async function () {
 
     const dados = await window.requisicao("/api/admin/logs");
 
-    window.YumiState.logsCarregados =
-      dados.logs || dados.registros || [];
+    const registros = dados.logs || dados.registros || [];
+
+    if (!Array.isArray(registros)) {
+      throw new Error("Formato de registros inválido.");
+    }
+
+    window.YumiState.logsCarregados = registros;
 
     window.renderizarLogs();
 
@@ -36,6 +45,35 @@ window.carregarLogs = async function () {
   }
 };
 
+// =====================================
+// FORMATAR DATA
+// =====================================
+
+window.formatarDataLog = function (valor) {
+  if (!valor) return "Data não informada";
+
+  let data = valor;
+
+  // Timestamps numéricos em segundos ou milissegundos.
+  if (typeof valor === "number") {
+    data = valor < 1000000000000
+      ? valor * 1000
+      : valor;
+  }
+
+  const resultado = new Date(data);
+
+  if (Number.isNaN(resultado.getTime())) {
+    return "Data inválida";
+  }
+
+  return resultado.toLocaleString("pt-BR");
+};
+
+// =====================================
+// RENDERIZAR E FILTRAR LOGS
+// =====================================
+
 window.renderizarLogs = function () {
   const lista = document.getElementById("listaLogs");
   const busca = document.getElementById("filtroLogs");
@@ -44,8 +82,12 @@ window.renderizarLogs = function () {
 
   if (!lista) return;
 
-  const pesquisa = (busca?.value || "").toLowerCase().trim();
-  const tipoSelecionado = tipo?.value || "";
+  const pesquisa = (busca?.value || "")
+    .toLowerCase()
+    .trim();
+
+  const tipoSelecionado = (tipo?.value || "")
+    .toLowerCase();
 
   const registros = window.YumiState.logsCarregados || [];
 
@@ -59,11 +101,19 @@ window.renderizarLogs = function () {
       log.guild_nome,
       log.guild_id,
       log.detalhes
-    ].join(" ").toLowerCase();
+    ].map(valor => String(valor ?? ""))
+      .join(" ")
+      .toLowerCase();
 
-    const correspondeBusca = texto.includes(pesquisa);
+    const tipoLog = String(log.tipo || "")
+      .toLowerCase();
+
+    const correspondeBusca =
+      texto.includes(pesquisa);
+
     const correspondeTipo =
-      !tipoSelecionado || log.tipo === tipoSelecionado;
+      !tipoSelecionado ||
+      tipoLog === tipoSelecionado;
 
     return correspondeBusca && correspondeTipo;
   });
@@ -85,21 +135,23 @@ window.renderizarLogs = function () {
       log.criado_em ||
       log.created_at;
 
-    const data = dataValor
-      ? new Date(dataValor).toLocaleString("pt-BR")
-      : "Data não informada";
+    const data = window.formatarDataLog(dataValor);
 
     const item = document.createElement("div");
     item.className = "membro";
 
     item.innerHTML = `
       <div>
-        <strong>${window.escapar(log.evento || log.tipo || "Registro")}</strong>
+        <strong>
+          ${window.escapar(log.evento || log.tipo || "Registro")}
+        </strong>
 
         <p>
           <strong>Usuário:</strong>
           ${window.escapar(log.usuario_nome || "Não identificado")}
-          ${log.usuario_id ? `(${window.escapar(log.usuario_id)})` : ""}
+          ${log.usuario_id
+            ? `(${window.escapar(log.usuario_id)})`
+            : ""}
         </p>
 
         <p>
