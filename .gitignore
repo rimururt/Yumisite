@@ -1,0 +1,12 @@
+# Backups e arquivos temporários
+*.backup
+*.conflito
+admin-antes-*.html
+admin-antigo-backup.html
+admin-check.js
+
+# Dependências e arquivos locais
+node_modules/
+.env
+.env.*
+*.log
