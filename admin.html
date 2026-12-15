@@ -13,13 +13,11 @@
   <style>
     :root {
       --rosa: #ed91b7;
-      --rosa-escuro: #d96e9b;
       --lilas: #a995d5;
       --fundo: #fff7fb;
       --texto: #493b4b;
-      --branco: #ffffff;
       --borda: #f2dce8;
-      --sombra: 0 12px 35px rgba(180, 110, 150, .10);
+      --sombra: 0 12px 35px rgba(180,110,150,.10);
     }
 
     * {
@@ -44,7 +42,7 @@
     }
 
     .topo {
-      background: rgba(255,255,255,.9);
+      background: rgba(255,255,255,.94);
       border-bottom: 1px solid var(--borda);
       padding: 18px 5%;
       display: flex;
@@ -72,7 +70,7 @@
       display: grid;
       place-items: center;
       border-radius: 15px;
-      background: linear-gradient(135deg, #ffd8e9, #e8d9ff);
+      background: linear-gradient(135deg,#ffd8e9,#e8d9ff);
     }
 
     .usuario-topo {
@@ -97,11 +95,11 @@
     }
 
     .usuario-info span {
-      color: var(--rosa-escuro);
+      color: #d96e9b;
     }
 
     .container {
-      max-width: 1150px;
+      max-width: 1200px;
       width: 92%;
       margin: 35px auto;
     }
@@ -112,7 +110,7 @@
 
     .boas-vindas h1 {
       font-family: "Nunito", sans-serif;
-      font-size: clamp(25px, 4vw, 35px);
+      font-size: clamp(25px,4vw,35px);
       margin-bottom: 7px;
     }
 
@@ -142,24 +140,25 @@
 
     .grade {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(2,minmax(0,1fr));
       gap: 20px;
     }
 
     .card {
-      background: var(--branco);
+      background: white;
       border: 1px solid var(--borda);
       border-radius: 20px;
       padding: 25px;
       box-shadow: var(--sombra);
+      min-width: 0;
     }
 
     .card.completo {
-      grid-column: 1 / -1;
+      grid-column: 1/-1;
     }
 
     .card h2 {
-      font-family: "Nunito", sans-serif;
+      font-family: "Nunito",sans-serif;
       font-size: 20px;
       margin-bottom: 7px;
     }
@@ -217,7 +216,7 @@
       border: 0;
       padding: 12px 18px;
       border-radius: 11px;
-      background: linear-gradient(135deg, var(--rosa), var(--lilas));
+      background: linear-gradient(135deg,var(--rosa),var(--lilas));
       color: white;
       font-weight: 800;
       transition: .2s;
@@ -253,9 +252,16 @@
     }
 
     .check input {
-      accent-color: var(--rosa-escuro);
+      accent-color: #d96e9b;
       width: 17px;
       height: 17px;
+    }
+
+    .permissoes {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin: 10px 0 18px;
     }
 
     .equipe-lista {
@@ -290,11 +296,143 @@
       flex-wrap: wrap;
     }
 
-    .permissoes {
+    /* PRÉVIA */
+
+    .preview-area {
+      background: #f8edf4;
+      border-radius: 17px;
+      padding: 15px;
+      overflow: hidden;
+    }
+
+    .preview-site {
+      --preview-principal: #ed91b7;
+      --preview-secundaria: #a995d5;
+      background: #fffafd;
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1px solid #f1dce8;
+      min-height: 380px;
+      transition: .25s;
+    }
+
+    .preview-banner {
+      height: 125px;
+      background: linear-gradient(120deg,var(--preview-principal),var(--preview-secundaria));
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+
+    .preview-cabecalho {
+      padding: 14px 20px;
       display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-      margin: 10px 0 18px;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      border-bottom: 1px solid #f5e6ee;
+    }
+
+    .preview-logo {
+      width: 45px;
+      height: 45px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #fce5ef;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      border: 2px solid white;
+      box-shadow: 0 3px 12px #00000012;
+    }
+
+    .preview-identidade strong {
+      display: block;
+      font-family: "Nunito",sans-serif;
+      font-size: 17px;
+    }
+
+    .preview-identidade small {
+      color: #9c8799;
+      font-size: 11px;
+    }
+
+    .preview-conteudo {
+      padding: 28px 22px;
+      text-align: center;
+    }
+
+    .preview-etiqueta {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 30px;
+      background: color-mix(in srgb,var(--preview-principal) 15%,white);
+      color: #a6537a;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .preview-conteudo h3 {
+      font-family: "Nunito",sans-serif;
+      font-size: clamp(22px,4vw,30px);
+      margin-bottom: 9px;
+      overflow-wrap: anywhere;
+    }
+
+    .preview-conteudo p {
+      max-width: 460px;
+      margin: 0 auto 20px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #897889;
+      overflow-wrap: anywhere;
+    }
+
+    .preview-botao {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      color: white;
+      background: linear-gradient(120deg,var(--preview-principal),var(--preview-secundaria));
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .preview-recursos {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 10px;
+      padding: 0 18px 20px;
+    }
+
+    .preview-recurso {
+      background: white;
+      border: 1px solid #f2e3eb;
+      border-radius: 11px;
+      padding: 12px 5px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .preview-recurso span {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+
+    .preview-legenda {
+      text-align: center;
+      font-size: 11px;
+      color: #9b8798;
+      margin-top: 12px;
+    }
+
+    .preview-site.sem-animacoes *,
+    .preview-site.sem-animacoes {
+      transition: none !important;
+      animation: none !important;
     }
 
     .login {
@@ -309,7 +447,7 @@
     }
 
     .login h1 {
-      font-family: "Nunito", sans-serif;
+      font-family: "Nunito",sans-serif;
       margin-bottom: 10px;
     }
 
@@ -337,7 +475,7 @@
       padding: 35px 15px;
     }
 
-    @media (max-width: 750px) {
+    @media(max-width:750px) {
       .grade {
         grid-template-columns: 1fr;
       }
@@ -363,519 +501,631 @@
         align-items: flex-start;
         flex-direction: column;
       }
+
+      .preview-recursos {
+        grid-template-columns: repeat(2,1fr);
+      }
     }
   </style>
 </head>
 
 <body>
 
-  <header class="topo">
-    <div class="marca">
-      <div class="marca-icone">🌸</div>
-      <span>Yumi <span style="color:var(--rosa-escuro)">Admin</span></span>
-    </div>
-
-    <div class="usuario-topo oculto" id="usuarioTopo">
-      <img id="avatarUsuario" src="" alt="Avatar">
-      <div class="usuario-info">
-        <strong id="nomeUsuario"></strong>
-        <span id="cargoUsuario"></span>
-      </div>
-      <button class="botao secundario" onclick="sair()">Sair</button>
-    </div>
-  </header>
-
-  <main id="telaLogin" class="login">
+<header class="topo">
+  <div class="marca">
     <div class="marca-icone">🌸</div>
-    <h1>Central de Controle</h1>
-    <p>Entre com sua conta Discord autorizada para acessar o painel administrativo da Yumi.</p>
-    <button class="botao" onclick="entrarDiscord()">Entrar com Discord</button>
-  </main>
+    <span>Yumi <span style="color:#d96e9b">Admin</span></span>
+  </div>
 
-  <main id="painel" class="container oculto">
+  <div class="usuario-topo oculto" id="usuarioTopo">
+    <img id="avatarUsuario" src="" alt="Avatar">
+    <div class="usuario-info">
+      <strong id="nomeUsuario"></strong>
+      <span id="cargoUsuario"></span>
+    </div>
+    <button class="botao secundario" onclick="sair()">Sair</button>
+  </div>
+</header>
 
-    <section class="boas-vindas">
-      <h1>Bem-vindo ao painel! 🌷</h1>
-      <p>Gerencie as configurações e a aparência do site oficial da Yumi.</p>
+<main id="telaLogin" class="login">
+  <div class="marca-icone">🌸</div>
+  <h1>Central de Controle</h1>
+  <p>Entre com sua conta Discord autorizada para acessar o painel administrativo da Yumi.</p>
+  <button class="botao" onclick="entrarDiscord()">Entrar com Discord</button>
+</main>
+
+<main id="painel" class="container oculto">
+
+  <section class="boas-vindas">
+    <h1>Bem-vindo ao painel! 🌷</h1>
+    <p>Gerencie as configurações e a aparência do site oficial da Yumi.</p>
+  </section>
+
+  <div id="aviso" class="aviso"></div>
+
+  <div class="grade">
+
+    <section class="card" id="cardGeral">
+      <h2>⚙️ Configurações gerais</h2>
+      <p>Altere as informações principais do projeto.</p>
+
+      <div class="campo">
+        <label for="nomeProjeto">Nome do projeto</label>
+        <input id="nomeProjeto" type="text" maxlength="80">
+      </div>
+
+      <div class="campo">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao" maxlength="500"></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="convite">Convite do Discord</label>
+        <input id="convite" type="url">
+      </div>
+
+      <label class="check">
+        <input id="manutencao" type="checkbox">
+        Ativar modo de manutenção
+      </label>
+
+      <button class="botao" onclick="salvarConfiguracoes()">Salvar configurações</button>
     </section>
 
-    <div id="aviso" class="aviso"></div>
+    <section class="card" id="cardAparencia">
+      <h2>🎨 Personalização visual</h2>
+      <p>Personalize as cores e imagens da YumiSite.</p>
 
-    <div class="grade">
+      <div class="campo">
+        <label for="tema">Tema</label>
+        <select id="tema">
+          <option value="sakura">Sakura</option>
+          <option value="rosa">Rosa</option>
+          <option value="lilas">Lilás</option>
+          <option value="claro">Claro</option>
+        </select>
+      </div>
 
-      <section class="card" id="cardGeral">
-        <h2>⚙️ Configurações gerais</h2>
-        <p>Altere as informações principais do projeto.</p>
-
+      <div class="linha">
         <div class="campo">
-          <label for="nomeProjeto">Nome do projeto</label>
-          <input id="nomeProjeto" type="text" maxlength="80">
+          <label for="primaryColor">Cor principal</label>
+          <input id="primaryColor" type="color" value="#ed91b7">
         </div>
 
         <div class="campo">
-          <label for="descricao">Descrição</label>
-          <textarea id="descricao" maxlength="500"></textarea>
+          <label for="secondaryColor">Cor secundária</label>
+          <input id="secondaryColor" type="color" value="#a995d5">
         </div>
+      </div>
 
-        <div class="campo">
-          <label for="convite">Convite do Discord</label>
-          <input id="convite" type="url">
+      <div class="campo">
+        <label for="logo">URL do logo</label>
+        <input id="logo" type="url" placeholder="https://...">
+      </div>
+
+      <div class="campo">
+        <label for="favicon">URL do favicon</label>
+        <input id="favicon" type="url" placeholder="https://...">
+      </div>
+
+      <div class="campo">
+        <label for="banner">URL do banner</label>
+        <input id="banner" type="url" placeholder="https://...">
+      </div>
+
+      <label class="check">
+        <input id="animacoes" type="checkbox" checked>
+        Ativar animações
+      </label>
+
+      <button class="botao" onclick="salvarConfiguracoes()">Salvar aparência</button>
+    </section>
+
+    <section class="card completo">
+      <h2>👀 Prévia da YumiSite</h2>
+      <p>Veja como o site ficará enquanto você altera as configurações. A prévia não publica as alterações.</p>
+
+      <div class="preview-area">
+        <div class="preview-site" id="previewSite">
+
+          <div class="preview-banner" id="previewBanner"></div>
+
+          <div class="preview-cabecalho">
+            <img
+              class="preview-logo"
+              id="previewLogo"
+              src=""
+              alt="Logo"
+              onerror="this.style.display='none';document.getElementById('previewLogoFallback').style.display='grid'"
+            >
+            <div class="preview-logo" id="previewLogoFallback">🌸</div>
+
+            <div class="preview-identidade">
+              <strong id="previewNomeTopo">Yumi</strong>
+              <small>Seu bot multifuncional para Discord</small>
+            </div>
+          </div>
+
+          <div class="preview-conteudo">
+            <span class="preview-etiqueta">🌸 BOT PARA DISCORD</span>
+            <h3 id="previewNome">Conheça a Yumi!</h3>
+            <p id="previewDescricao">
+              Sua companheira multifuncional para Discord. Jogos, economia, diversão e muito mais!
+            </p>
+            <span class="preview-botao">Adicionar ao Discord</span>
+          </div>
+
+          <div class="preview-recursos">
+            <div class="preview-recurso"><span>🎮</span>Jogos</div>
+            <div class="preview-recurso"><span>💗</span>Relacionamentos</div>
+            <div class="preview-recurso"><span>💰</span>Economia</div>
+            <div class="preview-recurso"><span>🌱</span>Fazenda</div>
+            <div class="preview-recurso"><span>🎫</span>Tickets</div>
+            <div class="preview-recurso"><span>✨</span>Experiência</div>
+          </div>
+
         </div>
+      </div>
 
-        <label class="check">
-          <input id="manutencao" type="checkbox">
-          Ativar modo de manutenção
-        </label>
+      <div class="preview-legenda">
+        Prévia ilustrativa — as alterações só serão publicadas depois de salvar.
+      </div>
+    </section>
 
-        <button class="botao" onclick="salvarConfiguracoes()">Salvar configurações</button>
-      </section>
+    <section class="card completo oculto" id="cardEquipe">
+      <h2>👑 Gerenciamento da equipe</h2>
+      <p>Adicione e gerencie moderadores autorizados a acessar o painel da Yumi. Os fundadores são protegidos.</p>
 
-      <section class="card" id="cardAparencia">
-        <h2>🎨 Personalização visual</h2>
-        <p>Personalize as cores e imagens da YumiSite.</p>
-
-        <div class="campo">
-          <label for="tema">Tema</label>
-          <select id="tema">
-            <option value="sakura">Sakura</option>
-            <option value="rosa">Rosa</option>
-            <option value="lilas">Lilás</option>
-            <option value="claro">Claro</option>
-          </select>
-        </div>
-
+      <form id="formEquipe">
         <div class="linha">
           <div class="campo">
-            <label for="primaryColor">Cor principal</label>
-            <input id="primaryColor" type="color" value="#ed91b7">
+            <label for="equipeId">ID do usuário Discord</label>
+            <input id="equipeId" type="text" inputmode="numeric" placeholder="ID do Discord" required>
           </div>
 
           <div class="campo">
-            <label for="secondaryColor">Cor secundária</label>
-            <input id="secondaryColor" type="color" value="#a995d5">
+            <label for="equipeNome">Nome para exibição</label>
+            <input id="equipeNome" type="text" maxlength="80" placeholder="Nome do membro" required>
           </div>
         </div>
 
-        <div class="campo">
-          <label for="logo">URL do logo</label>
-          <input id="logo" type="url">
+        <strong style="font-size:13px">Permissões:</strong>
+
+        <div class="permissoes">
+          <label class="check">
+            <input type="checkbox" name="permissao" value="configuracoes">
+            Configurações
+          </label>
+
+          <label class="check">
+            <input type="checkbox" name="permissao" value="logs">
+            Logs
+          </label>
         </div>
 
-        <div class="campo">
-          <label for="favicon">URL do favicon</label>
-          <input id="favicon" type="url">
-        </div>
-
-        <div class="campo">
-          <label for="banner">URL do banner</label>
-          <input id="banner" type="url">
-        </div>
-
-        <label class="check">
-          <input id="animacoes" type="checkbox" checked>
-          Ativar animações
-        </label>
-
-        <button class="botao" onclick="salvarConfiguracoes()">Salvar aparência</button>
-      </section>
-
-      <section class="card completo oculto" id="cardEquipe">
-        <h2>👑 Gerenciamento da equipe</h2>
-        <p>Adicione e gerencie moderadores autorizados a acessar o painel da Yumi. Os fundadores são protegidos e não podem ser removidos.</p>
-
-        <form id="formEquipe">
-          <div class="linha">
-            <div class="campo">
-              <label for="equipeId">ID do usuário Discord</label>
-              <input id="equipeId" type="text" inputmode="numeric" placeholder="Ex.: 123456789012345678" required>
-            </div>
-
-            <div class="campo">
-              <label for="equipeNome">Nome para exibição</label>
-              <input id="equipeNome" type="text" maxlength="80" placeholder="Nome do membro" required>
-            </div>
-          </div>
-
-          <strong style="font-size:13px">Permissões:</strong>
-
-          <div class="permissoes">
-            <label class="check">
-              <input type="checkbox" name="permissao" value="configuracoes">
-              Configurações
-            </label>
-
-            <label class="check">
-              <input type="checkbox" name="permissao" value="logs">
-              Logs
-            </label>
-          </div>
-
-          <button class="botao" type="submit" id="botaoEquipe">Adicionar à equipe</button>
-          <button class="botao secundario oculto" type="button" id="cancelarEdicao" onclick="cancelarEdicao()">Cancelar edição</button>
-        </form>
-
-        <div class="equipe-lista" id="listaEquipe"></div>
-      </section>
-
-      <section class="card completo" id="cardAcesso">
-        <h2>🛡️ Seu acesso</h2>
-        <p>Informações sobre sua conta e as permissões disponíveis.</p>
-        <div id="informacoesAcesso"></div>
-      </section>
-
-    </div>
-  </main>
-
-  <footer class="rodape">
-    YumiSite © 2026 — Feito com carinho 🌸
-  </footer>
-
-  <script>
-    const ANA_ID = "1393606685024587797";
-    const FUNDADOR_ID = "1552100772466925615";
-
-    let usuarioAtual = null;
-    let membroEditando = null;
-
-    async function requisicao(url, opcoes = {}) {
-      const resposta = await fetch(url, {
-        credentials: "same-origin",
-        ...opcoes,
-        headers: {
-          ...(opcoes.headers || {})
-        }
-      });
-
-      let dados = {};
-      try {
-        dados = await resposta.json();
-      } catch {
-        throw new Error("O servidor retornou uma resposta inválida.");
-      }
-
-      if (!resposta.ok) {
-        throw new Error(dados.erro || dados.mensagem || "Não foi possível concluir a operação.");
-      }
-
-      return dados;
-    }
-
-    function mostrarAviso(mensagem, tipo = "sucesso") {
-      const aviso = document.getElementById("aviso");
-      aviso.textContent = mensagem;
-      aviso.className = "aviso " + tipo;
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
-
-      setTimeout(() => {
-        aviso.className = "aviso";
-      }, 5000);
-    }
-
-    function entrarDiscord() {
-      window.location.href = "/auth/discord";
-    }
-
-    async function sair() {
-      try {
-        await requisicao("/auth/logout", { method: "POST" });
-      } catch (erro) {
-        console.error(erro);
-      }
-
-      window.location.href = "/admin.html";
-    }
-
-    function mostrarUsuario(dados) {
-      const usuario = dados.usuario || dados.user || dados.discord || dados;
-
-      usuarioAtual = usuario;
-
-      const nome = usuario.global_name || usuario.username || usuario.nome || "Usuário";
-      const avatar = usuario.avatar
-        ? `https://cdn.discordapp.com/avatars/${usuario.id}/${usuario.avatar}.png`
-        : "https://cdn.discordapp.com/embed/avatars/0.png";
-
-      document.getElementById("nomeUsuario").textContent = nome;
-      document.getElementById("avatarUsuario").src = avatar;
-      document.getElementById("cargoUsuario").textContent = dados.cargo || "Membro da equipe";
-
-      document.getElementById("usuarioTopo").classList.remove("oculto");
-      document.getElementById("telaLogin").classList.add("oculto");
-      document.getElementById("painel").classList.remove("oculto");
-
-      aplicarPermissoes(dados);
-    }
-
-    function aplicarPermissoes(dados) {
-      const permissoes = dados.permissoes || [];
-      const id = usuarioAtual?.id;
-
-      const temTudo = permissoes.includes("todas");
-      const podeConfigurar = temTudo || permissoes.includes("configuracoes");
-
-      document.getElementById("cardGeral").classList.toggle("oculto", !podeConfigurar);
-      document.getElementById("cardAparencia").classList.toggle("oculto", !podeConfigurar);
-
-      // Somente Ana pode administrar a equipe.
-      document.getElementById("cardEquipe").classList.toggle("oculto", id !== ANA_ID);
-
-      const nomes = temTudo
-        ? "Todas as permissões"
-        : permissoes.length
-          ? permissoes.join(", ")
-          : "Nenhuma permissão";
-
-      document.getElementById("informacoesAcesso").innerHTML = `
-        <p><strong>Usuário:</strong> ${escapar(usuarioAtual?.username || usuarioAtual?.nome || "Não identificado")}</p>
-        <p style="margin-top:8px"><strong>Cargo:</strong> ${escapar(dados.cargo || "Membro")}</p>
-        <p style="margin-top:8px"><strong>Permissões:</strong> ${escapar(nomes)}</p>
-      `;
-
-      if (podeConfigurar) carregarConfiguracoes();
-      if (id === ANA_ID) carregarEquipe();
-    }
-
-    function escapar(valor) {
-      return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      })[caractere]);
-    }
-
-    async function verificarSessao() {
-      try {
-        const dados = await requisicao("/api/me");
-
-        if (!dados.autenticado) {
-          document.getElementById("telaLogin").classList.remove("oculto");
-          return;
-        }
-
-        mostrarUsuario(dados);
-      } catch (erro) {
-        console.error(erro);
-        document.getElementById("telaLogin").classList.remove("oculto");
-      }
-    }
-
-    async function carregarConfiguracoes() {
-      try {
-        const dados = await requisicao("/api/admin/configuracoes");
-        const config = dados.configuracoes || dados.config || dados;
-
-        const geral = config.geral || {};
-        const aparencia = config.aparencia || {};
-
-        document.getElementById("nomeProjeto").value = geral.nome || "";
-        document.getElementById("descricao").value = geral.descricao || "";
-        document.getElementById("convite").value = geral.convite || "";
-        document.getElementById("manutencao").checked = !!geral.manutencao;
-
-        document.getElementById("tema").value = aparencia.tema || "sakura";
-
-        document.getElementById("primaryColor").value =
-          aparencia.corPrincipal || "#ed91b7";
-
-        document.getElementById("secondaryColor").value =
-          aparencia.corSecundaria || "#a995d5";
-
-        document.getElementById("logo").value = aparencia.logo || "";
-        document.getElementById("favicon").value = aparencia.favicon || "";
-        document.getElementById("banner").value = aparencia.banner || "";
-        document.getElementById("animacoes").checked = aparencia.animacoes !== false;
-
-      } catch (erro) {
-        mostrarAviso("Erro ao carregar configurações: " + erro.message, "erro");
-      }
-    }
-
-    async function salvarConfiguracoes() {
-      const configuracoes = {
-        geral: {
-          nome: document.getElementById("nomeProjeto").value.trim(),
-          descricao: document.getElementById("descricao").value.trim(),
-          convite: document.getElementById("convite").value.trim(),
-          manutencao: document.getElementById("manutencao").checked
-        },
-
-        aparencia: {
-          tema: document.getElementById("tema").value,
-
-          corPrincipal: document.getElementById("primaryColor").value,
-          corSecundaria: document.getElementById("secondaryColor").value,
-
-          logo: document.getElementById("logo").value.trim(),
-          favicon: document.getElementById("favicon").value.trim(),
-          banner: document.getElementById("banner").value.trim(),
-
-          animacoes: document.getElementById("animacoes").checked
-        }
-      };
-
-      try {
-        await requisicao("/api/admin/configuracoes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(configuracoes)
-        });
-
-        mostrarAviso("Configurações salvas com sucesso! 🌸");
-      } catch (erro) {
-        mostrarAviso("Erro ao salvar: " + erro.message, "erro");
-      }
-    }
-
-    async function carregarEquipe() {
-      try {
-        const dados = await requisicao("/api/admin/equipe");
-        const membros = dados.membros || [];
-
-        const lista = document.getElementById("listaEquipe");
-        lista.innerHTML = "";
-
-        if (!membros.length) {
-          lista.innerHTML = "<p>Nenhum membro adicional cadastrado.</p>";
-          return;
-        }
-
-        membros.forEach(membro => {
-          const elemento = document.createElement("div");
-          elemento.className = "membro";
-
-          const nome = escapar(membro.nome || "Sem nome");
-          const cargo = escapar(membro.cargo || "Moderador");
-          const id = escapar(membro.id || "");
-          const permissoes = escapar((membro.permissoes || []).join(", ") || "Nenhuma");
-
-          elemento.innerHTML = `
-            <div>
-              <strong>${nome} ${membro.protegido ? "👑" : ""}</strong>
-              <small>${cargo} • ID: ${id}</small><br>
-              <small>Permissões: ${permissoes}</small>
-            </div>
-            <div class="membro-acoes">
-              ${membro.protegido ? "" : `
-                <button class="botao secundario" data-editar="${id}">Editar</button>
-                <button class="botao perigo" data-remover="${id}">Remover</button>
-              `}
-            </div>
-          `;
-
-          lista.appendChild(elemento);
-        });
-
-        lista.querySelectorAll("[data-editar]").forEach(botao => {
-          botao.addEventListener("click", () => {
-            const membro = membros.find(item => item.id === botao.dataset.editar);
-            if (membro) editarMembro(membro);
-          });
-        });
-
-        lista.querySelectorAll("[data-remover]").forEach(botao => {
-          botao.addEventListener("click", () => {
-            removerMembro(botao.dataset.remover);
-          });
-        });
-
-      } catch (erro) {
-        mostrarAviso("Erro ao carregar equipe: " + erro.message, "erro");
-      }
-    }
-
-    function editarMembro(membro) {
-      membroEditando = membro.id;
-
-      document.getElementById("equipeId").value = membro.id;
-      document.getElementById("equipeId").disabled = true;
-      document.getElementById("equipeNome").value = membro.nome || "";
-
-      document.querySelectorAll('input[name="permissao"]').forEach(campo => {
-        campo.checked = (membro.permissoes || []).includes(campo.value);
-      });
-
-      document.getElementById("botaoEquipe").textContent = "Salvar alterações";
-      document.getElementById("cancelarEdicao").classList.remove("oculto");
-
-      document.getElementById("cardEquipe").scrollIntoView({ behavior: "smooth" });
-    }
-
-    function cancelarEdicao() {
-      membroEditando = null;
-
-      document.getElementById("formEquipe").reset();
-      document.getElementById("equipeId").disabled = false;
-      document.getElementById("botaoEquipe").textContent = "Adicionar à equipe";
-      document.getElementById("cancelarEdicao").classList.add("oculto");
-    }
-
-    document.getElementById("formEquipe").addEventListener("submit", async evento => {
-      evento.preventDefault();
-
-      const id = document.getElementById("equipeId").value.trim();
-      const nome = document.getElementById("equipeNome").value.trim();
-
-      const permissoes = Array.from(
-        document.querySelectorAll('input[name="permissao"]:checked')
-      ).map(campo => campo.value);
-
-      if (!/^\d{17,20}$/.test(id)) {
-        mostrarAviso("Informe um ID Discord válido.", "erro");
-        return;
-      }
-
-      if (!nome) {
-        mostrarAviso("Informe o nome do membro.", "erro");
-        return;
-      }
-
-      try {
-        await requisicao("/api/admin/equipe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            acao: "salvar",
-            id,
-            nome,
-            permissoes
-          })
-        });
-
-        mostrarAviso(membroEditando ? "Membro atualizado!" : "Membro adicionado à equipe!");
-        cancelarEdicao();
-        carregarEquipe();
-
-      } catch (erro) {
-        mostrarAviso("Erro ao salvar membro: " + erro.message, "erro");
+        <button class="botao" type="submit" id="botaoEquipe">Adicionar à equipe</button>
+        <button class="botao secundario oculto" type="button" id="cancelarEdicao" onclick="cancelarEdicao()">Cancelar edição</button>
+      </form>
+
+      <div class="equipe-lista" id="listaEquipe"></div>
+    </section>
+
+    <section class="card completo" id="cardAcesso">
+      <h2>🛡️ Seu acesso</h2>
+      <p>Informações sobre sua conta e as permissões disponíveis.</p>
+      <div id="informacoesAcesso"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="rodape">
+  YumiSite © 2026 — Feito com carinho 🌸
+</footer>
+
+<script>
+  const ANA_ID = "1393606685024587797";
+
+  let usuarioAtual = null;
+  let membroEditando = null;
+
+  async function requisicao(url, opcoes = {}) {
+    const resposta = await fetch(url, {
+      credentials: "same-origin",
+      ...opcoes,
+      headers: {
+        ...(opcoes.headers || {})
       }
     });
 
-    async function removerMembro(id) {
-      if (!confirm("Tem certeza de que deseja remover este membro da equipe?")) return;
+    let dados = {};
 
-      try {
-        await requisicao("/api/admin/equipe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            acao: "remover",
-            id
-          })
-        });
-
-        mostrarAviso("Membro removido da equipe.");
-        carregarEquipe();
-
-      } catch (erro) {
-        mostrarAviso("Erro ao remover membro: " + erro.message, "erro");
-      }
+    try {
+      dados = await resposta.json();
+    } catch {
+      throw new Error("O servidor retornou uma resposta inválida.");
     }
 
-    verificarSessao();
-  </script>
+    if (!resposta.ok) {
+      throw new Error(dados.erro || dados.mensagem || "Não foi possível concluir a operação.");
+    }
+
+    return dados;
+  }
+
+  function mostrarAviso(mensagem, tipo = "sucesso") {
+    const aviso = document.getElementById("aviso");
+    aviso.textContent = mensagem;
+    aviso.className = "aviso " + tipo;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    setTimeout(() => {
+      aviso.className = "aviso";
+    }, 5000);
+  }
+
+  function entrarDiscord() {
+    window.location.href = "/auth/discord";
+  }
+
+  async function sair() {
+    try {
+      await requisicao("/auth/logout", { method: "POST" });
+    } catch (erro) {
+      console.error(erro);
+    }
+
+    window.location.href = "/admin.html";
+  }
+
+  function escapar(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[caractere]);
+  }
+
+  function mostrarUsuario(dados) {
+    const usuario = dados.usuario || dados.user || dados.discord || dados;
+    usuarioAtual = usuario;
+
+    const nome = usuario.global_name || usuario.username || usuario.nome || "Usuário";
+
+    const avatar = usuario.avatar
+      ? `https://cdn.discordapp.com/avatars/${usuario.id}/${usuario.avatar}.png`
+      : "https://cdn.discordapp.com/embed/avatars/0.png";
+
+    document.getElementById("nomeUsuario").textContent = nome;
+    document.getElementById("avatarUsuario").src = avatar;
+    document.getElementById("cargoUsuario").textContent = dados.cargo || "Membro da equipe";
+
+    document.getElementById("usuarioTopo").classList.remove("oculto");
+    document.getElementById("telaLogin").classList.add("oculto");
+    document.getElementById("painel").classList.remove("oculto");
+
+    aplicarPermissoes(dados);
+  }
+
+  function aplicarPermissoes(dados) {
+    const permissoes = dados.permissoes || [];
+    const id = usuarioAtual?.id;
+
+    const temTudo = permissoes.includes("todas");
+    const podeConfigurar = temTudo || permissoes.includes("configuracoes");
+
+    document.getElementById("cardGeral").classList.toggle("oculto", !podeConfigurar);
+    document.getElementById("cardAparencia").classList.toggle("oculto", !podeConfigurar);
+
+    // Somente Ana administra a equipe.
+    document.getElementById("cardEquipe").classList.toggle("oculto", id !== ANA_ID);
+
+    const nomes = temTudo
+      ? "Todas as permissões"
+      : permissoes.length
+        ? permissoes.join(", ")
+        : "Nenhuma permissão";
+
+    document.getElementById("informacoesAcesso").innerHTML = `
+      <p><strong>Usuário:</strong> ${escapar(usuarioAtual?.username || usuarioAtual?.nome || "Não identificado")}</p>
+      <p style="margin-top:8px"><strong>Cargo:</strong> ${escapar(dados.cargo || "Membro")}</p>
+      <p style="margin-top:8px"><strong>Permissões:</strong> ${escapar(nomes)}</p>
+    `;
+
+    if (podeConfigurar) carregarConfiguracoes();
+    if (id === ANA_ID) carregarEquipe();
+  }
+
+  async function verificarSessao() {
+    try {
+      const dados = await requisicao("/api/me");
+
+      if (!dados.autenticado) {
+        document.getElementById("telaLogin").classList.remove("oculto");
+        return;
+      }
+
+      mostrarUsuario(dados);
+    } catch (erro) {
+      console.error(erro);
+      document.getElementById("telaLogin").classList.remove("oculto");
+    }
+  }
+
+  async function carregarConfiguracoes() {
+    try {
+      const dados = await requisicao("/api/admin/configuracoes");
+      const config = dados.configuracoes || dados.config || dados;
+
+      const geral = config.geral || {};
+      const aparencia = config.aparencia || {};
+
+      document.getElementById("nomeProjeto").value = geral.nome || "";
+      document.getElementById("descricao").value = geral.descricao || "";
+      document.getElementById("convite").value = geral.convite || "";
+      document.getElementById("manutencao").checked = !!geral.manutencao;
+
+      document.getElementById("tema").value = aparencia.tema || "sakura";
+
+      document.getElementById("primaryColor").value =
+        aparencia.corPrincipal || "#ed91b7";
+
+      document.getElementById("secondaryColor").value =
+        aparencia.corSecundaria || "#a995d5";
+
+      document.getElementById("logo").value = aparencia.logo || "";
+      document.getElementById("favicon").value = aparencia.favicon || "";
+      document.getElementById("banner").value = aparencia.banner || "";
+      document.getElementById("animacoes").checked = aparencia.animacoes !== false;
+
+      atualizarPrevia();
+
+    } catch (erro) {
+      mostrarAviso("Erro ao carregar configurações: " + erro.message, "erro");
+    }
+  }
+
+  async function salvarConfiguracoes() {
+    const configuracoes = {
+      geral: {
+        nome: document.getElementById("nomeProjeto").value.trim(),
+        descricao: document.getElementById("descricao").value.trim(),
+        convite: document.getElementById("convite").value.trim(),
+        manutencao: document.getElementById("manutencao").checked
+      },
+
+      aparencia: {
+        tema: document.getElementById("tema").value,
+        corPrincipal: document.getElementById("primaryColor").value,
+        corSecundaria: document.getElementById("secondaryColor").value,
+        logo: document.getElementById("logo").value.trim(),
+        favicon: document.getElementById("favicon").value.trim(),
+        banner: document.getElementById("banner").value.trim(),
+        animacoes: document.getElementById("animacoes").checked
+      }
+    };
+
+    try {
+      await requisicao("/api/admin/configuracoes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(configuracoes)
+      });
+
+      mostrarAviso("Configurações salvas com sucesso! 🌸");
+    } catch (erro) {
+      mostrarAviso("Erro ao salvar: " + erro.message, "erro");
+    }
+  }
+
+  /* PRÉVIA EM TEMPO REAL */
+
+  function atualizarPrevia() {
+    const nome = document.getElementById("nomeProjeto").value.trim() || "Yumi";
+    const descricao = document.getElementById("descricao").value.trim()
+      || "Sua companheira multifuncional para Discord. Jogos, economia, diversão e muito mais!";
+
+    const corPrincipal = document.getElementById("primaryColor").value;
+    const corSecundaria = document.getElementById("secondaryColor").value;
+
+    const logo = document.getElementById("logo").value.trim();
+    const banner = document.getElementById("banner").value.trim();
+    const animacoes = document.getElementById("animacoes").checked;
+
+    const preview = document.getElementById("previewSite");
+
+    preview.style.setProperty("--preview-principal", corPrincipal);
+    preview.style.setProperty("--preview-secundaria", corSecundaria);
+
+    document.getElementById("previewNomeTopo").textContent = nome;
+    document.getElementById("previewNome").textContent = "Conheça a " + nome + "!";
+    document.getElementById("previewDescricao").textContent = descricao;
+
+    const imagemLogo = document.getElementById("previewLogo");
+    const fallbackLogo = document.getElementById("previewLogoFallback");
+
+    if (logo) {
+      imagemLogo.src = logo;
+      imagemLogo.style.display = "block";
+      fallbackLogo.style.display = "none";
+    } else {
+      imagemLogo.style.display = "none";
+      fallbackLogo.style.display = "grid";
+    }
+
+    const areaBanner = document.getElementById("previewBanner");
+
+    if (banner) {
+      areaBanner.style.backgroundImage = `url("${banner.replace(/["\\]/g, "")}")`;
+    } else {
+      areaBanner.style.backgroundImage =
+        "linear-gradient(120deg,var(--preview-principal),var(--preview-secundaria))";
+    }
+
+    preview.classList.toggle("sem-animacoes", !animacoes);
+  }
+
+  [
+    "nomeProjeto",
+    "descricao",
+    "primaryColor",
+    "secondaryColor",
+    "logo",
+    "banner",
+    "animacoes"
+  ].forEach(id => {
+    document.getElementById(id).addEventListener("input", atualizarPrevia);
+    document.getElementById(id).addEventListener("change", atualizarPrevia);
+  });
+
+  async function carregarEquipe() {
+    try {
+      const dados = await requisicao("/api/admin/equipe");
+      const membros = dados.membros || [];
+
+      const lista = document.getElementById("listaEquipe");
+      lista.innerHTML = "";
+
+      if (!membros.length) {
+        lista.innerHTML = "<p>Nenhum membro adicional cadastrado.</p>";
+        return;
+      }
+
+      membros.forEach(membro => {
+        const elemento = document.createElement("div");
+        elemento.className = "membro";
+
+        const nome = escapar(membro.nome || "Sem nome");
+        const cargo = escapar(membro.cargo || "Moderador");
+        const id = escapar(membro.id || "");
+        const permissoes = escapar((membro.permissoes || []).join(", ") || "Nenhuma");
+
+        elemento.innerHTML = `
+          <div>
+            <strong>${nome} ${membro.protegido ? "👑" : ""}</strong>
+            <small>${cargo} • ID: ${id}</small><br>
+            <small>Permissões: ${permissoes}</small>
+          </div>
+          <div class="membro-acoes">
+            ${membro.protegido ? "" : `
+              <button class="botao secundario" data-editar="${id}">Editar</button>
+              <button class="botao perigo" data-remover="${id}">Remover</button>
+            `}
+          </div>
+        `;
+
+        lista.appendChild(elemento);
+      });
+
+      lista.querySelectorAll("[data-editar]").forEach(botao => {
+        botao.addEventListener("click", () => {
+          const membro = membros.find(item => item.id === botao.dataset.editar);
+          if (membro) editarMembro(membro);
+        });
+      });
+
+      lista.querySelectorAll("[data-remover]").forEach(botao => {
+        botao.addEventListener("click", () => removerMembro(botao.dataset.remover));
+      });
+
+    } catch (erro) {
+      mostrarAviso("Erro ao carregar equipe: " + erro.message, "erro");
+    }
+  }
+
+  function editarMembro(membro) {
+    membroEditando = membro.id;
+
+    document.getElementById("equipeId").value = membro.id;
+    document.getElementById("equipeId").disabled = true;
+    document.getElementById("equipeNome").value = membro.nome || "";
+
+    document.querySelectorAll('input[name="permissao"]').forEach(campo => {
+      campo.checked = (membro.permissoes || []).includes(campo.value);
+    });
+
+    document.getElementById("botaoEquipe").textContent = "Salvar alterações";
+    document.getElementById("cancelarEdicao").classList.remove("oculto");
+
+    document.getElementById("cardEquipe").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function cancelarEdicao() {
+    membroEditando = null;
+
+    document.getElementById("formEquipe").reset();
+    document.getElementById("equipeId").disabled = false;
+    document.getElementById("botaoEquipe").textContent = "Adicionar à equipe";
+    document.getElementById("cancelarEdicao").classList.add("oculto");
+  }
+
+  document.getElementById("formEquipe").addEventListener("submit", async evento => {
+    evento.preventDefault();
+
+    const id = document.getElementById("equipeId").value.trim();
+    const nome = document.getElementById("equipeNome").value.trim();
+
+    const permissoes = Array.from(
+      document.querySelectorAll('input[name="permissao"]:checked')
+    ).map(campo => campo.value);
+
+    if (!/^\d{17,20}$/.test(id)) {
+      mostrarAviso("Informe um ID Discord válido.", "erro");
+      return;
+    }
+
+    if (!nome) {
+      mostrarAviso("Informe o nome do membro.", "erro");
+      return;
+    }
+
+    try {
+      await requisicao("/api/admin/equipe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          acao: "salvar",
+          id,
+          nome,
+          permissoes
+        })
+      });
+
+      mostrarAviso(membroEditando ? "Membro atualizado!" : "Membro adicionado à equipe!");
+      cancelarEdicao();
+      carregarEquipe();
+
+    } catch (erro) {
+      mostrarAviso("Erro ao salvar membro: " + erro.message, "erro");
+    }
+  });
+
+  async function removerMembro(id) {
+    if (!confirm("Tem certeza de que deseja remover este membro da equipe?")) return;
+
+    try {
+      await requisicao("/api/admin/equipe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          acao: "remover",
+          id
+        })
+      });
+
+      mostrarAviso("Membro removido da equipe.");
+      carregarEquipe();
+
+    } catch (erro) {
+      mostrarAviso("Erro ao remover membro: " + erro.message, "erro");
+    }
+  }
+
+  verificarSessao();
+</script>
 
 </body>
 </html>
