@@ -1,3 +1,4 @@
+?variant="standard" title="admin.html — YumiSite" id="83621"
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -295,8 +296,6 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-
-    /* PRÉVIA */
 
     .preview-area {
       background: #f8edf4;
@@ -855,26 +854,26 @@
     }
   }
 
+  // CORRIGIDO: o Worker retorna os campos gerais na raiz.
   async function carregarConfiguracoes() {
     try {
       const dados = await requisicao("/api/admin/configuracoes");
-      const config = dados.configuracoes || dados.config || dados;
+      const config = dados.configuracoes || {};
 
-      const geral = config.geral || {};
+      document.getElementById("nomeProjeto").value = config.nome || "";
+      document.getElementById("descricao").value = config.descricao || "";
+      document.getElementById("convite").value = config.discord || "";
+      document.getElementById("manutencao").checked = !!config.manutencao;
+
       const aparencia = config.aparencia || {};
-
-      document.getElementById("nomeProjeto").value = geral.nome || "";
-      document.getElementById("descricao").value = geral.descricao || "";
-      document.getElementById("convite").value = geral.convite || "";
-      document.getElementById("manutencao").checked = !!geral.manutencao;
 
       document.getElementById("tema").value = aparencia.tema || "sakura";
 
       document.getElementById("primaryColor").value =
-        aparencia.corPrincipal || "#ed91b7";
+        aparencia.corPrincipal || "#d66b9e";
 
       document.getElementById("secondaryColor").value =
-        aparencia.corSecundaria || "#a995d5";
+        aparencia.corSecundaria || "#a98bd4";
 
       document.getElementById("logo").value = aparencia.logo || "";
       document.getElementById("favicon").value = aparencia.favicon || "";
@@ -888,14 +887,13 @@
     }
   }
 
+  // CORRIGIDO: envia os campos gerais na raiz, como o Worker espera.
   async function salvarConfiguracoes() {
     const configuracoes = {
-      geral: {
-        nome: document.getElementById("nomeProjeto").value.trim(),
-        descricao: document.getElementById("descricao").value.trim(),
-        convite: document.getElementById("convite").value.trim(),
-        manutencao: document.getElementById("manutencao").checked
-      },
+      nome: document.getElementById("nomeProjeto").value.trim(),
+      descricao: document.getElementById("descricao").value.trim(),
+      discord: document.getElementById("convite").value.trim(),
+      manutencao: document.getElementById("manutencao").checked,
 
       aparencia: {
         tema: document.getElementById("tema").value,
@@ -909,13 +907,14 @@
     };
 
     try {
-      await requisicao("/api/admin/configuracoes", {
+      const resposta = await requisicao("/api/admin/configuracoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(configuracoes)
       });
 
-      mostrarAviso("Configurações salvas com sucesso! 🌸");
+      mostrarAviso(resposta.mensagem || "Configurações salvas com sucesso! 🌸");
+
     } catch (erro) {
       mostrarAviso("Erro ao salvar: " + erro.message, "erro");
     }
