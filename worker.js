@@ -1,13 +1,14 @@
+
 const COOKIE = "yumi_session";
 const STATE_COOKIE = "yumi_oauth_state";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 const CONFIG_KEY = "configuracoes_gerais";
 const EQUIPE_KEY = "equipe_administrativa";
+const LOG_PREFIX = "log:";
 
 const ID_ANA = "1393606685024587797";
 const ID_FUNDADOR_DESENVOLVEDOR = "1552100772466925615";
 
-// Fundadores fixos e protegidos.
 const FUNDADORES = {
   [ID_ANA]: {
     nome: "Ana Lopes",
@@ -44,6 +45,195 @@ const CONFIG_PADRAO = {
   aparencia: APARENCIA_PADRAO
 };
 
+// ======================================================
+// CENTRAL DE LOGS
+// ======================================================
+
+async function gravarLog(env, dados) {
+  if (!env.YUMI_CONFIG) return false;
+
+  try {
+    const agora = Date.now();
+    const id = crypto.randomUUID();
+
+    const registro = {
+      id,
+      timestamp: new Date(agora).toISOString(),
+      tipo: String(dados.tipo || "sistema").slice(0, 40),
+      evento: String(dados.evento || "evento").slice(0, 100),
+      origem: String(dados.origem || "site").slice(0, 40),
+      usuario_id: String(dados.usuario_id || "").slice(0, 30),
+      usuario_nome: String(dados.usuario_nome || "").slice(0, 100),
+      guild_id: String(dados.guild_id || "").slice(0, 30),
+      guild_nome: String(dados.guild_nome || "").slice(0, 100),
+      detalhes: String(dados.detalhes || "").slice(0, 1000)
+    };
+
+    const chave = `${LOG_PREFIX}${agora.toString().padStart(13, "0")}:${id}`;
+
+    await env.YUMI_CONFIG.put(
+      chave,
+      JSON.stringify(registro),
+      { expirationTtl: 60 * 60 * 24 * 90 }
+    );
+
+    return true;
+  } catch (erro) {
+    console.error("Erro ao gravar log:", erro);
+    return false;
+  }
+}
+
+async function registrarEventoInterno(request, env) {
+  if (!env.YUMI_LOGS_SECRET) {
+    return json({ erro: "Autenticação dos logs não configurada." }, 503);
+  }
+
+  const autorizacao = request.headers.get("Authorization") || "";
+  const esperado = `Bearer ${env.YUMI_LOGS_SECRET}`;
+
+  if (autorizacao !== esperado) {
+    return json({ erro: "Não autorizado." }, 401);
+  }
+
+  if (!env.YUMI_CONFIG) {
+    return json({ erro: "Banco de dados indisponível." }, 503);
+  }
+
+  let dados;
+
+  try {
+    dados = await request.json();
+  } catch {
+    return json({ erro: "JSON inválido." }, 400);
+  }
+
+  if (
+    !dados ||
+    typeof dados !== "object" ||
+    Array.isArray(dados)
+  ) {
+    return json({ erro: "Dados inválidos." }, 400);
+  }
+
+  const campos = [
+    "tipo",
+    "evento",
+    "origem",
+    "usuario_id",
+    "usuario_nome",
+    "guild_id",
+    "guild_nome",
+    "detalhes"
+  ];
+
+  for (const campo of campos) {
+    if (
+      dados[campo] !== undefined &&
+      typeof dados[campo] !== "string"
+    ) {
+      return json({ erro: `Campo ${campo} inválido.` }, 400);
+    }
+  }
+
+  const sucesso = await gravarLog(env, {
+    ...dados,
+    origem: dados.origem || "bot"
+  });
+
+  if (!sucesso) {
+    return json({ erro: "Não foi possível registrar o evento." }, 500);
+  }
+
+  return json({
+    sucesso: true,
+    mensagem: "Evento registrado."
+  });
+}
+
+async function consultarLogs(request, env) {
+  const acesso = await exigirPermissao(request, env, "logs");
+
+  if (!acesso.autorizado) {
+    return acesso.resposta;
+  }
+
+  if (!env.YUMI_CONFIG) {
+    return json({ erro: "Banco de dados indisponível." }, 503);
+  }
+
+  try {
+    const url = new URL(request.url);
+
+    const tipoFiltro = (url.searchParams.get("tipo") || "").slice(0, 40);
+    const guildFiltro = (url.searchParams.get("guild_id") || "").slice(0, 30);
+    const busca = (url.searchParams.get("busca") || "").toLowerCase().slice(0, 100);
+
+    const limiteSolicitado = Number(url.searchParams.get("limite") || 100);
+    const limite = Number.isFinite(limiteSolicitado)
+      ? Math.min(Math.max(Math.floor(limiteSolicitado), 1), 100)
+      : 100;
+
+    const resultado = await env.YUMI_CONFIG.list({
+      prefix: LOG_PREFIX,
+      limit: 1000
+    });
+
+    const chaves = resultado.keys
+      .sort((a, b) => b.name.localeCompare(a.name));
+
+    const registros = await Promise.all(
+      chaves.map(async item => {
+        try {
+          return await env.YUMI_CONFIG.get(item.name, "json");
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    const filtrados = registros
+      .filter(Boolean)
+      .filter(log => !tipoFiltro || log.tipo === tipoFiltro)
+      .filter(log => !guildFiltro || log.guild_id === guildFiltro)
+      .filter(log => {
+        if (!busca) return true;
+
+        const texto = [
+          log.evento,
+          log.tipo,
+          log.usuario_nome,
+          log.usuario_id,
+          log.guild_nome,
+          log.guild_id,
+          log.detalhes,
+          log.origem
+        ].join(" ").toLowerCase();
+
+        return texto.includes(busca);
+      })
+      .slice(0, limite);
+
+    return json({
+      sucesso: true,
+      total: filtrados.length,
+      limite,
+      logs: filtrados,
+      proximaPaginaDisponivel: resultado.list_complete === false
+    });
+  } catch (erro) {
+    console.error("Erro ao consultar logs:", erro);
+
+    return json({
+      erro: "Não foi possível carregar os registros."
+    }, 500);
+  }
+}
+
+// ======================================================
+// EQUIPE
+// ======================================================
+
 async function obterEquipe(env) {
   let salvos = {};
 
@@ -66,11 +256,17 @@ async function obterEquipe(env) {
       }
 
       const permissoes = Array.isArray(membro.permissoes)
-        ? [...new Set(membro.permissoes.filter(p => PERMISSOES_DELEGAVEIS.includes(p)))]
+        ? [...new Set(
+            membro.permissoes.filter(p =>
+              PERMISSOES_DELEGAVEIS.includes(p)
+            )
+          )]
         : [];
 
       equipe[id] = {
-        nome: typeof membro.nome === "string" ? membro.nome.slice(0, 80) : "",
+        nome: typeof membro.nome === "string"
+          ? membro.nome.slice(0, 80)
+          : "",
         cargo: "Moderador",
         permissoes,
         protegido: false
@@ -101,11 +297,16 @@ async function salvarEquipe(env, equipe) {
     membrosSalvos[id] = {
       nome: membro.nome,
       cargo: "Moderador",
-      permissoes: membro.permissoes.filter(p => PERMISSOES_DELEGAVEIS.includes(p))
+      permissoes: membro.permissoes.filter(p =>
+        PERMISSOES_DELEGAVEIS.includes(p)
+      )
     };
   }
 
-  await env.YUMI_CONFIG.put(EQUIPE_KEY, JSON.stringify(membrosSalvos));
+  await env.YUMI_CONFIG.put(
+    EQUIPE_KEY,
+    JSON.stringify(membrosSalvos)
+  );
 }
 
 async function exigirFundadora(request, env) {
@@ -136,6 +337,10 @@ async function exigirFundadora(request, env) {
 
   return { autorizada: true, usuario: user };
 }
+
+// ======================================================
+// RESPOSTAS E SESSÕES
+// ======================================================
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -253,9 +458,7 @@ async function readSession(request, secret) {
     if (!valid) return null;
 
     const user = JSON.parse(
-      new TextDecoder().decode(
-        fromBase64url(payload)
-      )
+      new TextDecoder().decode(fromBase64url(payload))
     );
 
     if (
@@ -280,23 +483,16 @@ async function exigirPermissao(request, env, permissao) {
   if (!env.SESSION_SECRET) {
     return {
       autorizado: false,
-      resposta: json({
-        erro: "Sessão não configurada."
-      }, 503)
+      resposta: json({ erro: "Sessão não configurada." }, 503)
     };
   }
 
-  const user = await readSession(
-    request,
-    env.SESSION_SECRET
-  );
+  const user = await readSession(request, env.SESSION_SECRET);
 
   if (!user) {
     return {
       autorizado: false,
-      resposta: json({
-        erro: "Não autenticado."
-      }, 401)
+      resposta: json({ erro: "Não autenticado." }, 401)
     };
   }
 
@@ -309,9 +505,7 @@ async function exigirPermissao(request, env, permissao) {
   if (!autorizado) {
     return {
       autorizado: false,
-      resposta: json({
-        erro: "Acesso negado."
-      }, 403)
+      resposta: json({ erro: "Acesso negado." }, 403)
     };
   }
 
@@ -322,11 +516,12 @@ async function exigirPermissao(request, env, permissao) {
   };
 }
 
+// ======================================================
+// CONFIGURAÇÕES
+// ======================================================
+
 async function obterConfiguracoes(env) {
-  const salvas = await env.YUMI_CONFIG.get(
-    CONFIG_KEY,
-    "json"
-  );
+  const salvas = await env.YUMI_CONFIG.get(CONFIG_KEY, "json");
 
   return {
     ...CONFIG_PADRAO,
@@ -424,10 +619,9 @@ function validarConfiguracoes(dados) {
   ];
 
   if (
-    cores.some(
-      cor =>
-        typeof cor !== "string" ||
-        !/^#[0-9a-fA-F]{6}$/.test(cor)
+    cores.some(cor =>
+      typeof cor !== "string" ||
+      !/^#[0-9a-fA-F]{6}$/.test(cor)
     )
   ) {
     return "As cores precisam estar no formato hexadecimal.";
@@ -437,29 +631,21 @@ function validarConfiguracoes(dados) {
     return "A opção de animações precisa ser verdadeira ou falsa.";
   }
 
-  const erroLogo = validarUrlImagem(
-    aparencia.logo,
-    "Logo"
-  );
-
+  const erroLogo = validarUrlImagem(aparencia.logo, "Logo");
   if (erroLogo) return erroLogo;
 
-  const erroFavicon = validarUrlImagem(
-    aparencia.favicon,
-    "Favicon"
-  );
-
+  const erroFavicon = validarUrlImagem(aparencia.favicon, "Favicon");
   if (erroFavicon) return erroFavicon;
 
-  const erroBanner = validarUrlImagem(
-    aparencia.banner,
-    "Banner"
-  );
-
+  const erroBanner = validarUrlImagem(aparencia.banner, "Banner");
   if (erroBanner) return erroBanner;
 
   return null;
 }
+
+// ======================================================
+// WORKER
+// ======================================================
 
 export default {
   async fetch(request, env) {
@@ -468,7 +654,7 @@ export default {
     const redirectUri =
       `${url.origin}/auth/discord/callback`;
 
-    // STATUS DO WORKER
+    // STATUS
     if (url.pathname === "/api/status") {
       return json({
         online: true,
@@ -476,31 +662,44 @@ export default {
         client_id_configurado: Boolean(env.DISCORD_CLIENT_ID),
         secret_configurado: Boolean(env.DISCORD_CLIENT_SECRET),
         sessao_configurada: Boolean(env.SESSION_SECRET),
+        logs_secret_configurado: Boolean(env.YUMI_LOGS_SECRET),
         assets_configurado: Boolean(env.ASSETS),
         kv_configurado: Boolean(env.YUMI_CONFIG)
       });
     }
 
+    // RECEBER LOGS DO BOT
+    if (url.pathname === "/api/internal/logs") {
+      if (request.method !== "POST") {
+        return json({ erro: "Método não permitido." }, 405);
+      }
+
+      return registrarEventoInterno(request, env);
+    }
+
+    // CONSULTAR LOGS DO PAINEL
+    if (url.pathname === "/api/admin/logs") {
+      if (request.method !== "GET") {
+        return json({ erro: "Método não permitido." }, 405);
+      }
+
+      return consultarLogs(request, env);
+    }
+
     // CONFIGURAÇÕES PÚBLICAS
     if (url.pathname === "/api/public/configuracoes") {
       if (request.method !== "GET") {
-        return json({
-          erro: "Método não permitido."
-        }, 405);
+        return json({ erro: "Método não permitido." }, 405);
       }
 
       if (!env.YUMI_CONFIG) {
-        return json({
-          erro: "Configurações indisponíveis."
-        }, 503);
+        return json({ erro: "Configurações indisponíveis." }, 503);
       }
 
       try {
-        const configuracoes = await obterConfiguracoes(env);
-
         return json({
           sucesso: true,
-          configuracoes
+          configuracoes: await obterConfiguracoes(env)
         });
       } catch {
         return json({
@@ -512,9 +711,7 @@ export default {
     // INICIAR LOGIN
     if (url.pathname === "/auth/discord") {
       if (!env.DISCORD_CLIENT_ID) {
-        return json({
-          erro: "Client ID não configurado."
-        }, 503);
+        return json({ erro: "Client ID não configurado." }, 503);
       }
 
       const state = crypto.randomUUID();
@@ -523,30 +720,11 @@ export default {
         "https://discord.com/oauth2/authorize"
       );
 
-      authorize.searchParams.set(
-        "client_id",
-        env.DISCORD_CLIENT_ID
-      );
-
-      authorize.searchParams.set(
-        "redirect_uri",
-        redirectUri
-      );
-
-      authorize.searchParams.set(
-        "response_type",
-        "code"
-      );
-
-      authorize.searchParams.set(
-        "scope",
-        "identify"
-      );
-
-      authorize.searchParams.set(
-        "state",
-        state
-      );
+      authorize.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
+      authorize.searchParams.set("redirect_uri", redirectUri);
+      authorize.searchParams.set("response_type", "code");
+      authorize.searchParams.set("scope", "identify");
+      authorize.searchParams.set("state", state);
 
       return new Response(null, {
         status: 302,
@@ -577,10 +755,7 @@ export default {
 
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
-      const savedState = getCookie(
-        request,
-        STATE_COOKIE
-      );
+      const savedState = getCookie(request, STATE_COOKIE);
 
       if (
         !code ||
@@ -641,6 +816,15 @@ export default {
           env.SESSION_SECRET
         );
 
+        await gravarLog(env, {
+          tipo: "autenticacao",
+          evento: "login",
+          origem: "site",
+          usuario_id: user.id,
+          usuario_nome: user.global_name || user.username,
+          detalhes: "Login realizado no painel administrativo."
+        });
+
         const headers = new Headers();
 
         headers.set("Location", "/admin.html");
@@ -682,12 +866,10 @@ export default {
       });
     }
 
-    // TESTE DE PERMISSÃO TÉCNICA
+    // TESTE DE PERMISSÃO
     if (url.pathname === "/api/admin/secure-test") {
       if (request.method !== "GET") {
-        return json({
-          erro: "Método não permitido."
-        }, 405);
+        return json({ erro: "Método não permitido." }, 405);
       }
 
       const acesso = await exigirPermissao(
@@ -713,9 +895,7 @@ export default {
         request.method !== "GET" &&
         request.method !== "POST"
       ) {
-        return json({
-          erro: "Método não permitido."
-        }, 405);
+        return json({ erro: "Método não permitido." }, 405);
       }
 
       const acesso = await exigirPermissao(
@@ -752,9 +932,7 @@ export default {
       try {
         dados = await request.json();
       } catch {
-        return json({
-          erro: "JSON inválido."
-        }, 400);
+        return json({ erro: "JSON inválido." }, 400);
       }
 
       try {
@@ -783,6 +961,15 @@ export default {
           JSON.stringify(novas)
         );
 
+        await gravarLog(env, {
+          tipo: "configuracoes",
+          evento: "configuracoes_alteradas",
+          origem: "site",
+          usuario_id: acesso.usuario.id,
+          usuario_nome: acesso.usuario.global_name || acesso.usuario.username,
+          detalhes: "As configurações gerais do site foram atualizadas."
+        });
+
         return json({
           sucesso: true,
           mensagem: "Configurações salvas.",
@@ -795,17 +982,25 @@ export default {
       }
     }
 
-    // GERENCIAR EQUIPE DO SITE (somente Ana / Fundadora)
+    // GERENCIAR EQUIPE
     if (url.pathname === "/api/admin/equipe") {
-      if (request.method !== "GET" && request.method !== "POST") {
+      if (
+        request.method !== "GET" &&
+        request.method !== "POST"
+      ) {
         return json({ erro: "Método não permitido." }, 405);
       }
 
       const acessoEquipe = await exigirFundadora(request, env);
-      if (!acessoEquipe.autorizada) return acessoEquipe.resposta;
+
+      if (!acessoEquipe.autorizada) {
+        return acessoEquipe.resposta;
+      }
 
       if (!env.YUMI_CONFIG) {
-        return json({ erro: "KV não está conectado ao Worker." }, 503);
+        return json({
+          erro: "KV não está conectado ao Worker."
+        }, 503);
       }
 
       if (request.method === "GET") {
@@ -837,13 +1032,13 @@ export default {
       try {
         dados = await request.json();
       } catch {
-        return json({
-          erro: "JSON inválido."
-        }, 400);
+        return json({ erro: "JSON inválido." }, 400);
       }
 
       const acao = dados?.acao;
-      const id = typeof dados?.id === "string" ? dados.id.trim() : "";
+      const id = typeof dados?.id === "string"
+        ? dados.id.trim()
+        : "";
 
       if (!ID_DISCORD_REGEX.test(id)) {
         return json({
@@ -867,8 +1062,20 @@ export default {
             }, 404);
           }
 
+          const membroRemovido = equipe[id];
+
           delete equipe[id];
+
           await salvarEquipe(env, equipe);
+
+          await gravarLog(env, {
+            tipo: "equipe",
+            evento: "membro_removido",
+            origem: "site",
+            usuario_id: acessoEquipe.usuario.id,
+            usuario_nome: acessoEquipe.usuario.global_name || acessoEquipe.usuario.username,
+            detalhes: `Membro removido: ${membroRemovido.nome || id} (${id}).`
+          });
 
           return json({
             sucesso: true,
@@ -877,12 +1084,12 @@ export default {
         }
 
         if (acao !== "salvar") {
-          return json({
-            erro: "Ação inválida."
-          }, 400);
+          return json({ erro: "Ação inválida." }, 400);
         }
 
-        const nome = typeof dados.nome === "string" ? dados.nome.trim() : "";
+        const nome = typeof dados.nome === "string"
+          ? dados.nome.trim()
+          : "";
 
         if (!nome || nome.length > 80) {
           return json({
@@ -900,12 +1107,16 @@ export default {
 
         if (
           permissoes.length === 0 ||
-          permissoes.some(p => !PERMISSOES_DELEGAVEIS.includes(p))
+          permissoes.some(p =>
+            !PERMISSOES_DELEGAVEIS.includes(p)
+          )
         ) {
           return json({
             erro: "Permissões inválidas. Acesso técnico e acesso total são exclusivos dos fundadores."
           }, 400);
         }
+
+        const jaExistia = Boolean(equipe[id]);
 
         equipe[id] = {
           nome,
@@ -915,6 +1126,15 @@ export default {
         };
 
         await salvarEquipe(env, equipe);
+
+        await gravarLog(env, {
+          tipo: "equipe",
+          evento: jaExistia ? "membro_atualizado" : "membro_adicionado",
+          origem: "site",
+          usuario_id: acessoEquipe.usuario.id,
+          usuario_nome: acessoEquipe.usuario.global_name || acessoEquipe.usuario.username,
+          detalhes: `${jaExistia ? "Membro atualizado" : "Membro adicionado"}: ${nome} (${id}). Permissões: ${permissoes.join(", ")}.`
+        });
 
         return json({
           sucesso: true,
@@ -930,15 +1150,10 @@ export default {
     // IDENTIFICAR USUÁRIO E PERMISSÕES
     if (url.pathname === "/api/me") {
       if (!env.SESSION_SECRET) {
-        return json({
-          erro: "Sessão não configurada."
-        }, 503);
+        return json({ erro: "Sessão não configurada." }, 503);
       }
 
-      const user = await readSession(
-        request,
-        env.SESSION_SECRET
-      );
+      const user = await readSession(request, env.SESSION_SECRET);
 
       if (!user) {
         return json({
@@ -970,6 +1185,21 @@ export default {
 
     // SAIR DO PAINEL
     if (url.pathname === "/auth/logout") {
+      const usuario = env.SESSION_SECRET
+        ? await readSession(request, env.SESSION_SECRET)
+        : null;
+
+      if (usuario) {
+        await gravarLog(env, {
+          tipo: "autenticacao",
+          evento: "logout",
+          origem: "site",
+          usuario_id: usuario.id,
+          usuario_nome: usuario.global_name || usuario.username,
+          detalhes: "Sessão encerrada no painel administrativo."
+        });
+      }
+
       return new Response(null, {
         status: 302,
         headers: {
