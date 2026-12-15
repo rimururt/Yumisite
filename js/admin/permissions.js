@@ -1,72 +1,76 @@
-
 // =====================================
-// YUMI SITE — API E FUNÇÕES AUXILIARES
+// YUMI SITE — CONTROLE DE PERMISSÕES
 // =====================================
 
-window.YumiAPI = {
+window.ANA_ID = "1393606685024587797";
 
-  async requisicao(url, opcoes = {}) {
-    const resposta = await fetch(url, {
-      credentials: "same-origin",
-      ...opcoes,
-      headers: {
-        ...(opcoes.headers || {})
-      }
-    });
+window.aplicarPermissoes = function (dados) {
+  const permissoes = dados.permissoes || [];
+  const id = window.YumiState.usuarioAtual?.id;
 
-    let dados = {};
+  const temTudo = permissoes.includes("todas");
 
-    try {
-      dados = await resposta.json();
-    } catch {
-      throw new Error("O servidor retornou uma resposta inválida.");
-    }
+  const podeConfigurar =
+    temTudo || permissoes.includes("configuracoes");
 
-    if (!resposta.ok) {
-      throw new Error(
-        dados.erro ||
-        dados.mensagem ||
-        "Não foi possível concluir a operação."
-      );
-    }
+  const podeVerLogs =
+    temTudo || permissoes.includes("logs");
 
-    return dados;
-  },
+  const elementos = {
+    geral: document.getElementById("cardGeral"),
+    aparencia: document.getElementById("cardAparencia"),
+    logs: document.getElementById("cardLogs"),
+    equipe: document.getElementById("cardEquipe")
+  };
 
-  mostrarAviso(mensagem, tipo = "sucesso") {
-    const aviso = document.getElementById("aviso");
+  elementos.geral?.classList.toggle("oculto", !podeConfigurar);
+  elementos.aparencia?.classList.toggle("oculto", !podeConfigurar);
+  elementos.logs?.classList.toggle("oculto", !podeVerLogs);
+  elementos.equipe?.classList.toggle("oculto", id !== window.ANA_ID);
 
-    aviso.textContent = mensagem;
-    aviso.className = "aviso " + tipo;
+  // =====================================
+  // INFORMAÇÕES DE ACESSO
+  // =====================================
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+  const informacoes =
+    document.getElementById("informacoesAcesso");
 
-    setTimeout(() => {
-      aviso.className = "aviso";
-    }, 5000);
-  },
+  if (informacoes) {
+    informacoes.innerHTML = `
+      <p>
+        <strong>Usuário:</strong>
+        ${window.escapar(
+          window.YumiState.usuarioAtual?.username ||
+          window.YumiState.usuarioAtual?.nome ||
+          "Não identificado"
+        )}
+      </p>
 
-  escapar(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[caractere]);
+      <p style="margin-top:8px">
+        <strong>Cargo:</strong>
+        ${window.escapar(dados.cargo || "Membro")}
+      </p>
+
+      <p style="margin-top:8px">
+        <strong>Permissões:</strong>
+        ${window.escapar(permissoes.join(", ") || "Nenhuma")}
+      </p>
+    `;
   }
 
+  // =====================================
+  // CARREGAR SEÇÕES AUTORIZADAS
+  // =====================================
+
+  if (podeConfigurar) {
+    window.carregarConfiguracoes?.();
+  }
+
+  if (podeVerLogs) {
+    window.carregarLogs?.();
+  }
+
+  if (id === window.ANA_ID) {
+    window.carregarEquipe?.();
+  }
 };
-
-// Compatibilidade temporária com os módulos antigos.
-window.requisicao = (...args) =>
-  window.YumiAPI.requisicao(...args);
-
-window.mostrarAviso = (...args) =>
-  window.YumiAPI.mostrarAviso(...args);
-
-window.escapar = (...args) =>
-  window.YumiAPI.escapar(...args);
