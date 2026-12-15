@@ -1,4 +1,3 @@
-
 // =====================================
 // YUMI SITE — GERENCIAMENTO DA EQUIPE
 // =====================================
@@ -16,7 +15,11 @@ window.YumiState = window.YumiState || {
 window.carregarEquipe = async function () {
   try {
     const dados = await window.requisicao("/api/admin/equipe");
-    const membros = dados.membros || [];
+
+    const membros = Array.isArray(dados.membros)
+      ? dados.membros
+      : [];
+
     const lista = document.getElementById("listaEquipe");
 
     if (!lista) return;
@@ -24,7 +27,8 @@ window.carregarEquipe = async function () {
     lista.innerHTML = "";
 
     if (!membros.length) {
-      lista.innerHTML = "<p>Nenhum membro adicional cadastrado.</p>";
+      lista.innerHTML =
+        "<p>Nenhum membro adicional cadastrado.</p>";
       return;
     }
 
@@ -35,24 +39,42 @@ window.carregarEquipe = async function () {
       const nome = window.escapar(membro.nome || "Sem nome");
       const cargo = window.escapar(membro.cargo || "Moderador");
       const id = window.escapar(membro.id || "");
-      const permissoes = window.escapar(
-        (membro.permissoes || []).join(", ") || "Nenhuma"
+
+      const permissoes = Array.isArray(membro.permissoes)
+        ? membro.permissoes
+        : [];
+
+      const permissoesTexto = window.escapar(
+        permissoes.join(", ") || "Nenhuma"
       );
 
       elemento.innerHTML = `
         <div>
-          <strong>${nome} ${membro.protegido ? "👑" : ""}</strong>
-          <small>${cargo} • ID: ${id}</small><br>
-          <small>Permissões: ${permissoes}</small>
+          <strong>
+            ${nome} ${membro.protegido ? "👑" : ""}
+          </strong>
+
+          <small>${cargo} • ID: ${id}</small>
+          <br>
+
+          <small>Permissões: ${permissoesTexto}</small>
         </div>
 
         <div class="membro-acoes">
           ${membro.protegido ? "" : `
-            <button class="botao secundario" data-editar="${id}">
+            <button
+              type="button"
+              class="botao secundario"
+              data-editar="${id}"
+            >
               Editar
             </button>
 
-            <button class="botao perigo" data-remover="${id}">
+            <button
+              type="button"
+              class="botao perigo"
+              data-remover="${id}"
+            >
               Remover
             </button>
           `}
@@ -82,6 +104,7 @@ window.carregarEquipe = async function () {
 
   } catch (erro) {
     console.error("Erro ao carregar equipe:", erro);
+
     window.mostrarAviso(
       "Erro ao carregar equipe: " + erro.message,
       "erro"
@@ -94,25 +117,39 @@ window.carregarEquipe = async function () {
 // =====================================
 
 window.editarMembro = function (membro) {
-  window.YumiState.membroEditando = membro.id;
+  if (!membro) return;
 
-  document.getElementById("equipeId").value = membro.id;
-  document.getElementById("equipeId").disabled = true;
+  const formulario = document.getElementById("formEquipe");
+  const campoId = document.getElementById("equipeId");
+  const campoNome = document.getElementById("equipeNome");
+  const botao = document.getElementById("botaoEquipe");
+  const cancelar = document.getElementById("cancelarEdicao");
 
-  document.getElementById("equipeNome").value =
-    membro.nome || "";
+  if (!formulario || !campoId || !campoNome || !botao) {
+    console.error("Yumi: campos de edição da equipe não encontrados.");
+    return;
+  }
+
+  window.YumiState.membroEditando = String(membro.id);
+
+  campoId.value = membro.id || "";
+  campoId.disabled = true;
+
+  campoNome.value = membro.nome || "";
+
+  const permissoes = Array.isArray(membro.permissoes)
+    ? membro.permissoes
+    : [];
 
   document.querySelectorAll('input[name="permissao"]').forEach(campo => {
-    campo.checked = (membro.permissoes || []).includes(campo.value);
+    campo.checked = permissoes.includes(campo.value);
   });
 
-  document.getElementById("botaoEquipe").textContent =
-    "Salvar alterações";
+  botao.textContent = "Salvar alterações";
 
-  document.getElementById("cancelarEdicao")
-    .classList.remove("oculto");
+  cancelar?.classList.remove("oculto");
 
-  document.getElementById("cardEquipe").scrollIntoView({
+  document.getElementById("cardEquipe")?.scrollIntoView({
     behavior: "smooth"
   });
 };
@@ -124,14 +161,21 @@ window.editarMembro = function (membro) {
 window.cancelarEdicao = function () {
   window.YumiState.membroEditando = null;
 
-  document.getElementById("formEquipe").reset();
-  document.getElementById("equipeId").disabled = false;
+  document.getElementById("formEquipe")?.reset();
 
-  document.getElementById("botaoEquipe").textContent =
-    "Adicionar à equipe";
+  const campoId = document.getElementById("equipeId");
+  const botao = document.getElementById("botaoEquipe");
+  const cancelar = document.getElementById("cancelarEdicao");
 
-  document.getElementById("cancelarEdicao")
-    .classList.add("oculto");
+  if (campoId) {
+    campoId.disabled = false;
+  }
+
+  if (botao) {
+    botao.textContent = "Adicionar à equipe";
+  }
+
+  cancelar?.classList.add("oculto");
 };
 
 // =====================================
@@ -144,11 +188,24 @@ if (formularioEquipe) {
   formularioEquipe.addEventListener("submit", async evento => {
     evento.preventDefault();
 
-    const id = document.getElementById("equipeId").value.trim();
-    const nome = document.getElementById("equipeNome").value.trim();
+    const campoId = document.getElementById("equipeId");
+    const campoNome = document.getElementById("equipeNome");
+
+    if (!campoId || !campoNome) {
+      window.mostrarAviso(
+        "Não foi possível localizar os campos da equipe.",
+        "erro"
+      );
+      return;
+    }
+
+    const id = campoId.value.trim();
+    const nome = campoNome.value.trim();
 
     const permissoes = Array.from(
-      document.querySelectorAll('input[name="permissao"]:checked')
+      document.querySelectorAll(
+        'input[name="permissao"]:checked'
+      )
     ).map(campo => campo.value);
 
     if (!/^\d{17,20}$/.test(id)) {
@@ -191,6 +248,7 @@ if (formularioEquipe) {
       );
 
       window.cancelarEdicao();
+
       await window.carregarEquipe();
 
     } catch (erro) {
@@ -207,6 +265,8 @@ if (formularioEquipe) {
 // =====================================
 
 window.removerMembro = async function (id) {
+  if (!id) return;
+
   if (!confirm(
     "Tem certeza de que deseja remover este membro da equipe?"
   )) {
