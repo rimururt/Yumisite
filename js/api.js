@@ -1,9 +1,12 @@
-
 // =====================================
 // YUMI SITE — API E FUNÇÕES AUXILIARES
 // =====================================
 
 window.YumiAPI = {
+
+  // =====================================
+  // REQUISIÇÕES AO WORKER
+  // =====================================
 
   async requisicao(url, opcoes = {}) {
     const resposta = await fetch(url, {
@@ -33,8 +36,17 @@ window.YumiAPI = {
     return dados;
   },
 
+  // =====================================
+  // AVISOS DO PAINEL
+  // =====================================
+
   mostrarAviso(mensagem, tipo = "sucesso") {
     const aviso = document.getElementById("aviso");
+
+    if (!aviso) {
+      console.warn(mensagem);
+      return;
+    }
 
     aviso.textContent = mensagem;
     aviso.className = "aviso " + tipo;
@@ -49,6 +61,10 @@ window.YumiAPI = {
     }, 5000);
   },
 
+  // =====================================
+  // PROTEÇÃO CONTRA HTML INJETADO
+  // =====================================
+
   escapar(valor) {
     return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
       "&": "&amp;",
@@ -61,7 +77,10 @@ window.YumiAPI = {
 
 };
 
-// Compatibilidade temporária com os módulos antigos.
+// =====================================
+// COMPATIBILIDADE COM OS MÓDULOS
+// =====================================
+
 window.requisicao = (...args) =>
   window.YumiAPI.requisicao(...args);
 
@@ -70,3 +89,13 @@ window.mostrarAviso = (...args) =>
 
 window.escapar = (...args) =>
   window.YumiAPI.escapar(...args);
+
+// =====================================
+// ESTADO COMPARTILHADO
+// =====================================
+
+window.YumiState = window.YumiState || {
+  usuarioAtual: null,
+  membroEditando: null,
+  logsCarregados: []
+};
