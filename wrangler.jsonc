@@ -1,15 +1,20 @@
-
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "yumisite",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-13",
-  "assets": {
-    "directory": ".",
-    "binding": "ASSETS",
-    "run_worker_first": true
-  },
-  "vars": {
-    "DISCORD_CLIENT_ID": "1576236261356863607"
-  }
+"$schema": "node_modules/wrangler/config-schema.json",
+"name": "yumisite",
+"main": "worker.js",
+"compatibility_date": "2026-12-13",
+"assets": {
+"directory": ".",
+"binding": "ASSETS",
+"run_worker_first": true
+},
+"vars": {
+"DISCORD_CLIENT_ID": "1576236261356863607"
+},
+"kv_namespaces": [
+{
+"binding": "YUMI_CONFIG",
+"id": "b20c7e4d209b4b26b675c490c1cc2b6a"
+}
+]
 }
