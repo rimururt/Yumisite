@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#fff5fa">
-  <meta name="description" content="Conheça a Yumi, sua companheira multifuncional para Discord. Jogos, relacionamentos, economia, diversão e muito mais!">
+  <meta name="description" content="Conheça a Yumi, sua companheira multifuncional para Discord.">
   <title>Yumi — Seu Discord, mais especial</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
 
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
 <header class="header">
@@ -37,6 +38,7 @@
 <main>
   <section class="hero" id="inicio">
     <div class="hero-content">
+
       <span class="eyebrow">
         <span class="status-dot"></span>
         SUA NOVA COMPANHEIRA NO DISCORD
@@ -105,6 +107,7 @@
     </div>
 
     <div class="feature-grid">
+
       <article class="feature-card">
         <div class="feature-icon pink">💕</div>
         <h3>Relacionamentos</h3>
@@ -140,11 +143,13 @@
         <h3>Personalidade própria</h3>
         <p>Respostas e interações que dão identidade à experiência Yumi.</p>
       </article>
+
     </div>
   </section>
 
   <section class="commands section" id="comandos">
     <div class="commands-box">
+
       <div>
         <span class="section-label">EXPLORE</span>
         <h2>Descubra o que a Yumi pode fazer.</h2>
@@ -183,11 +188,13 @@
           </div>
         </div>
       </div>
+
     </div>
   </section>
 
   <section class="final-cta">
     <div class="cta-decoration">✿</div>
+
     <span class="section-label">SEU PRÓXIMO CAPÍTULO</span>
 
     <h2>Vamos tornar seu servidor mais especial?</h2>
@@ -218,7 +225,63 @@
 </footer>
 
 <script>
+/* MENU MOBILE */
+(function () {
+  const botao = document.getElementById("menuToggle");
+  const navegacao = document.getElementById("navigation");
+
+  if (botao && navegacao) {
+    botao.addEventListener("click", () => {
+      navegacao.classList.toggle("open");
+    });
+
+    navegacao.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        navegacao.classList.remove("open");
+      });
+    });
+  }
+})();
+
+/* CONFIGURAÇÕES DO PAINEL */
 (async function carregarConfiguracoesYumi() {
+  const seguroHttps = valor => {
+    if (!valor || typeof valor !== "string") return "";
+
+    try {
+      const url = new URL(valor);
+
+      if (url.protocol !== "https:") return "";
+
+      return url.href;
+    } catch {
+      return "";
+    }
+  };
+
+  const coresValidas = valor =>
+    typeof valor === "string" &&
+    /^#[0-9a-fA-F]{6}$/.test(valor);
+
+  const temas = {
+    sakura: {
+      primaria: "#d66b9e",
+      secundaria: "#a98bd4"
+    },
+    rosa: {
+      primaria: "#e56f9a",
+      secundaria: "#f3a6c8"
+    },
+    lilas: {
+      primaria: "#9b82c8",
+      secundaria: "#c4a5e8"
+    },
+    claro: {
+      primaria: "#c47d9e",
+      secundaria: "#8c91bd"
+    }
+  };
+
   try {
     const resposta = await fetch("/api/public/configuracoes", {
       method: "GET",
@@ -236,24 +299,15 @@
     }
 
     const config = resultado.configuracoes;
+    const aparencia = config.aparencia || {};
 
     const nome = String(config.nome || "Yumi");
     const descricao = String(config.descricao || "");
-    const discord = String(config.discord || "");
+    const discord = seguroHttps(config.discord);
 
-    // Atualiza o título da página.
+    /* NOME DO SITE */
     document.title = `${nome} — Seu Discord, mais especial`;
 
-    // Atualiza a descrição do navegador.
-    const metaDescricao = document.querySelector(
-      'meta[name="description"]'
-    );
-
-    if (metaDescricao && descricao) {
-      metaDescricao.content = descricao;
-    }
-
-    // Atualiza os nomes da marca.
     document.querySelectorAll(".brand").forEach(brand => {
       const nomeElemento = brand.querySelector("span:last-child");
 
@@ -268,105 +322,147 @@
       }
     });
 
-    // Atualiza textos que apresentam o nome.
-    const heroDescription = document.getElementById(
-      "heroDescription"
-    );
+    /* DESCRIÇÕES */
+    const heroDescription = document.getElementById("heroDescription");
+    const siteDescription = document.getElementById("siteDescription");
 
-    if (heroDescription) {
-      heroDescription.textContent =
-        descricao || `Conheça ${nome}, sua companheira no Discord.`;
+    if (heroDescription && descricao) {
+      heroDescription.textContent = descricao;
     }
-
-    const siteDescription = document.getElementById(
-      "siteDescription"
-    );
 
     if (siteDescription && descricao) {
       siteDescription.textContent = descricao;
     }
 
-    // Atualiza todos os links do Discord.
+    /* LINKS DO DISCORD */
     if (discord) {
       document.querySelectorAll(".discord-link").forEach(link => {
         link.href = discord;
       });
     }
 
-    // Modo de manutenção.
+    /* TEMA E CORES */
+    const tema = temas[aparencia.tema] || temas.sakura;
+
+    const primaria = coresValidas(aparencia.corPrincipal)
+      ? aparencia.corPrincipal
+      : tema.primaria;
+
+    const secundaria = coresValidas(aparencia.corSecundaria)
+      ? aparencia.corSecundaria
+      : tema.secundaria;
+
+    const raiz = document.documentElement;
+
+    raiz.style.setProperty("--pink", primaria);
+    raiz.style.setProperty("--pink-dark", primaria);
+    raiz.style.setProperty("--pink-light", `${primaria}20`);
+    raiz.style.setProperty("--purple", secundaria);
+    raiz.style.setProperty("--site-primary", primaria);
+    raiz.style.setProperty("--site-secondary", secundaria);
+
+    document.body.dataset.theme = aparencia.tema || "sakura";
+
+    /* COR DO NAVEGADOR */
+    const metaTheme = document.querySelector(
+      'meta[name="theme-color"]'
+    );
+
+    if (metaTheme) {
+      metaTheme.content = primaria;
+    }
+
+    /* LOGO */
+    const logo = seguroHttps(aparencia.logo);
+
+    if (logo) {
+      document.querySelectorAll(".brand-icon").forEach(elemento => {
+        const imagem = document.createElement("img");
+
+        imagem.src = logo;
+        imagem.alt = nome;
+        imagem.className = "site-logo";
+
+        elemento.replaceWith(imagem);
+      });
+    }
+
+    /* FAVICON */
+    const favicon = seguroHttps(aparencia.favicon);
+
+    if (favicon) {
+      let linkIcon = document.querySelector('link[rel="icon"]');
+
+      if (!linkIcon) {
+        linkIcon = document.createElement("link");
+        linkIcon.rel = "icon";
+        document.head.appendChild(linkIcon);
+      }
+
+      linkIcon.href = favicon;
+    }
+
+    /* BANNER */
+    const banner = seguroHttps(aparencia.banner);
+
+    if (banner) {
+      raiz.style.setProperty(
+        "--site-banner",
+        `url("${banner}")`
+      );
+
+      document.body.classList.add("has-site-banner");
+    }
+
+    /* ANIMAÇÕES */
+    if (aparencia.animacoes === false) {
+      document.body.classList.add("no-animations");
+    } else {
+      document.body.classList.remove("no-animations");
+    }
+
+    /* MANUTENÇÃO */
     if (config.manutencao === true) {
       document.title = `${nome} — Em manutenção`;
 
-      document.body.innerHTML = `
-        <main style="
-          min-height:100vh;
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          padding:24px;
-          box-sizing:border-box;
-          text-align:center;
-          font-family:'Nunito','DM Sans',sans-serif;
-          background:linear-gradient(135deg,#fff5fa,#f8edff);
-          color:#59445b;
-        ">
-          <section style="
-            width:100%;
-            max-width:560px;
-            padding:48px 28px;
-            box-sizing:border-box;
-            border:1px solid rgba(226,190,215,.65);
-            border-radius:28px;
-            background:rgba(255,255,255,.88);
-            box-shadow:0 20px 70px rgba(151,105,143,.12);
-          ">
-            <div style="font-size:64px;margin-bottom:18px;">
-              🌸
-            </div>
+      document.body.replaceChildren();
 
-            <div style="
-              color:#c17ba9;
-              font-size:12px;
-              font-weight:900;
-              letter-spacing:3px;
-              margin-bottom:14px;
-            ">
-              VOLTAMOS EM BREVE
-            </div>
+      const main = document.createElement("main");
+      main.className = "maintenance-page";
 
-            <h1 style="
-              font-size:clamp(28px,6vw,42px);
-              line-height:1.15;
-              margin:0 0 16px;
-              color:#654b67;
-            ">
-              Estamos preparando novidades!
-            </h1>
+      const card = document.createElement("section");
+      card.className = "maintenance-card";
 
-            <p style="
-              font-size:16px;
-              line-height:1.8;
-              color:#88758b;
-              margin:0 auto 26px;
-            ">
-              O site da ${nome} está temporariamente em manutenção.
-              Estamos trabalhando para trazer uma experiência ainda melhor.
-            </p>
+      const flor = document.createElement("div");
+      flor.className = "maintenance-flower";
+      flor.textContent = "🌸";
 
-            <div style="
-              display:inline-block;
-              padding:12px 20px;
-              border-radius:30px;
-              background:#fff0f7;
-              color:#bd78a4;
-              font-size:14px;
-              font-weight:800;
-            ">
-              ✨ Obrigado pela compreensão!
-            </div>
-          </section>
-        </main>
-      `;
+      const etiqueta = document.createElement("div");
+      etiqueta.className = "maintenance-label";
+      etiqueta.textContent = "VOLTAMOS EM BREVE";
+
+      const titulo = document.createElement("h1");
+      titulo.textContent = "Estamos preparando novidades!";
+
+      const texto = document.createElement("p");
+      texto.textContent =
+        `O site da ${nome} está temporariamente em manutenção. ` +
+        "Estamos trabalhando para trazer uma experiência ainda melhor.";
+
+      const aviso = document.createElement("div");
+      aviso.className = "maintenance-notice";
+      aviso.textContent = "✨ Obrigado pela compreensão!";
+
+      card.append(
+        flor,
+        etiqueta,
+        titulo,
+        texto,
+        aviso
+      );
+
+      main.appendChild(card);
+      document.body.appendChild(main);
     }
 
   } catch (erro) {
