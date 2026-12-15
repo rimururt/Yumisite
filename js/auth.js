@@ -19,23 +19,31 @@ window.sair = async function () {
     await window.requisicao("/auth/logout", {
       method: "POST"
     });
+
   } catch (erro) {
     console.error("Erro ao encerrar sessão:", erro);
-  }
 
-  window.location.href = "/admin.html";
+  } finally {
+    window.YumiState.usuarioAtual = null;
+    window.location.href = "/admin.html";
+  }
 };
 
 // =====================================
 // MOSTRAR USUÁRIO
 // =====================================
 
-window.mostrarUsuario = function (dados) {
+window.mostrarUsuario = function (dados = {}) {
   const usuario =
     dados.usuario ||
     dados.user ||
     dados.discord ||
-    dados;
+    {};
+
+  if (!usuario.id) {
+    console.error("Yumi: dados do usuário inválidos.");
+    return;
+  }
 
   window.YumiState.usuarioAtual = usuario;
 
@@ -46,7 +54,7 @@ window.mostrarUsuario = function (dados) {
     "Usuário";
 
   const avatar = usuario.avatar
-    ? `https://cdn.discordapp.com/avatars/${usuario.id}/${usuario.avatar}.png`
+    ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(usuario.id)}/${encodeURIComponent(usuario.avatar)}.png`
     : "";
 
   const nomeElemento =
@@ -68,16 +76,57 @@ window.mostrarUsuario = function (dados) {
     nomeElemento.textContent = nome;
   }
 
-  if (avatarElemento && avatar) {
-    avatarElemento.src = avatar;
-    avatarElemento.classList.remove("oculto");
+  if (avatarElemento) {
+    if (avatar) {
+      avatarElemento.src = avatar;
+      avatarElemento.classList.remove("oculto");
+    } else {
+      avatarElemento.removeAttribute("src");
+      avatarElemento.classList.add("oculto");
+    }
   }
 
-  if (login) login.classList.add("oculto");
-  if (painel) painel.classList.remove("oculto");
-  if (topo) topo.classList.remove("oculto");
+  if (login) {
+    login.classList.add("oculto");
+  }
 
-  window.aplicarPermissoes(dados);
+  if (painel) {
+    painel.classList.remove("oculto");
+  }
+
+  if (topo) {
+    topo.classList.remove("oculto");
+  }
+
+  if (typeof window.aplicarPermissoes === "function") {
+    window.aplicarPermissoes(dados);
+  } else {
+    console.error("Yumi: módulo de permissões não carregado.");
+  }
+};
+
+// =====================================
+// MOSTRAR TELA DE LOGIN
+// =====================================
+
+window.mostrarTelaLogin = function () {
+  window.YumiState.usuarioAtual = null;
+
+  document.getElementById("login")
+    ?.classList.remove("oculto");
+
+  document.getElementById("painel")
+    ?.classList.add("oculto");
+
+  document.getElementById("usuarioTopo")
+    ?.classList.add("oculto");
+
+  const avatar = document.getElementById("avatarUsuario");
+
+  if (avatar) {
+    avatar.removeAttribute("src");
+    avatar.classList.add("oculto");
+  }
 };
 
 // =====================================
@@ -89,8 +138,7 @@ window.verificarSessao = async function () {
     const dados = await window.requisicao("/api/me");
 
     if (!dados.autenticado) {
-      document.getElementById("login")?.classList.remove("oculto");
-      document.getElementById("painel")?.classList.add("oculto");
+      window.mostrarTelaLogin();
       return;
     }
 
@@ -98,8 +146,6 @@ window.verificarSessao = async function () {
 
   } catch (erro) {
     console.error("Erro ao verificar sessão:", erro);
-
-    document.getElementById("login")?.classList.remove("oculto");
-    document.getElementById("painel")?.classList.add("oculto");
+    window.mostrarTelaLogin();
   }
 };
