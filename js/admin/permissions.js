@@ -4,9 +4,14 @@
 
 window.ANA_ID = "1393606685024587797";
 
-window.aplicarPermissoes = function (dados) {
-  const permissoes = dados.permissoes || [];
-  const id = window.YumiState.usuarioAtual?.id;
+window.aplicarPermissoes = function (dados = {}) {
+  const estado = window.YumiState || {};
+
+  const permissoes = Array.isArray(dados.permissoes)
+    ? dados.permissoes
+    : [];
+
+  const id = String(estado.usuarioAtual?.id || "");
 
   const temTudo = permissoes.includes("todas");
 
@@ -16,17 +21,24 @@ window.aplicarPermissoes = function (dados) {
   const podeVerLogs =
     temTudo || permissoes.includes("logs");
 
-  const elementos = {
+  // =====================================
+  // VISIBILIDADE DAS SEÇÕES
+  // =====================================
+
+  const secoes = {
     geral: document.getElementById("cardGeral"),
     aparencia: document.getElementById("cardAparencia"),
     logs: document.getElementById("cardLogs"),
     equipe: document.getElementById("cardEquipe")
   };
 
-  elementos.geral?.classList.toggle("oculto", !podeConfigurar);
-  elementos.aparencia?.classList.toggle("oculto", !podeConfigurar);
-  elementos.logs?.classList.toggle("oculto", !podeVerLogs);
-  elementos.equipe?.classList.toggle("oculto", id !== window.ANA_ID);
+  secoes.geral?.classList.toggle("oculto", !podeConfigurar);
+  secoes.aparencia?.classList.toggle("oculto", !podeConfigurar);
+  secoes.logs?.classList.toggle("oculto", !podeVerLogs);
+  secoes.equipe?.classList.toggle(
+    "oculto",
+    id !== window.ANA_ID
+  );
 
   // =====================================
   // INFORMAÇÕES DE ACESSO
@@ -36,12 +48,15 @@ window.aplicarPermissoes = function (dados) {
     document.getElementById("informacoesAcesso");
 
   if (informacoes) {
+    const usuario = estado.usuarioAtual || {};
+
     informacoes.innerHTML = `
       <p>
         <strong>Usuário:</strong>
         ${window.escapar(
-          window.YumiState.usuarioAtual?.username ||
-          window.YumiState.usuarioAtual?.nome ||
+          usuario.global_name ||
+          usuario.username ||
+          usuario.nome ||
           "Não identificado"
         )}
       </p>
