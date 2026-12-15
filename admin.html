@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -17,11 +18,20 @@
       padding: 0;
     }
 
+    :root {
+      --primary: #d66b9e;
+      --secondary: #a98bd4;
+      --background: #fff5fa;
+      --text: #493746;
+      --muted: #806d7b;
+      --border: #f1e3ec;
+    }
+
     body {
       min-height: 100vh;
       font-family: 'DM Sans', sans-serif;
-      color: #493746;
-      background: linear-gradient(135deg, #fff5fa, #f8f2ff);
+      color: var(--text);
+      background: linear-gradient(135deg, var(--background), #f8f2ff);
     }
 
     header {
@@ -29,22 +39,22 @@
       justify-content: space-between;
       align-items: center;
       padding: 20px 7%;
-      background: #ffffffd9;
-      border-bottom: 1px solid #f1e2ed;
+      background: #ffffffdf;
+      border-bottom: 1px solid var(--border);
     }
 
     .brand {
       font: 900 27px 'Nunito', sans-serif;
-      color: #d66b9e;
+      color: var(--primary);
       text-decoration: none;
     }
 
     .back {
-      color: #bd6090;
+      color: var(--primary);
       text-decoration: none;
       font-weight: 700;
       padding: 11px 17px;
-      border: 1px solid #f0c9dc;
+      border: 1px solid var(--border);
       border-radius: 12px;
     }
 
@@ -54,7 +64,7 @@
     }
 
     .eyebrow {
-      color: #c46b98;
+      color: var(--primary);
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 2px;
@@ -66,7 +76,7 @@
     }
 
     .intro {
-      color: #806d7b;
+      color: var(--muted);
       line-height: 1.7;
       max-width: 650px;
     }
@@ -75,7 +85,7 @@
       margin: 25px 0 35px;
       padding: 17px 19px;
       background: white;
-      border: 1px solid #f0d5e3;
+      border: 1px solid var(--border);
       border-radius: 15px;
       line-height: 1.6;
       font-size: 14px;
@@ -92,7 +102,7 @@
       background: white;
       padding: 25px;
       border-radius: 20px;
-      border: 1px solid #f1e3ec;
+      border: 1px solid var(--border);
       box-shadow: 0 10px 30px #74445d0b;
     }
 
@@ -107,7 +117,7 @@
     }
 
     .card p {
-      color: #806d7b;
+      color: var(--muted);
       line-height: 1.65;
       font-size: 14px;
     }
@@ -117,7 +127,7 @@
       margin-top: 18px;
       padding: 7px 11px;
       background: #fff0f6;
-      color: #bd6090;
+      color: var(--primary);
       border-radius: 20px;
       font-size: 11px;
       font-weight: 800;
@@ -139,12 +149,13 @@
       margin-top: 20px;
       border: 0;
       border-radius: 12px;
-      background: #d66b9e;
+      background: var(--primary);
       color: white;
       font-size: 14px;
       font-weight: 800;
       text-decoration: none;
       cursor: pointer;
+      transition: opacity .2s, transform .2s;
     }
 
     .logout-button {
@@ -155,6 +166,11 @@
     .logout-button:hover,
     .save-button:hover {
       opacity: .88;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: wait;
     }
 
     .profile {
@@ -189,7 +205,7 @@
       margin-top: 6px;
       padding: 6px 10px;
       background: #fff0f6;
-      color: #bd6090;
+      color: var(--primary);
       border-radius: 20px;
       font-size: 12px;
       font-weight: 800;
@@ -198,7 +214,7 @@
     #status {
       margin-top: 15px;
       font-size: 14px;
-      color: #806d7b;
+      color: var(--muted);
     }
 
     .settings {
@@ -210,12 +226,13 @@
       background: white;
       padding: 28px;
       border-radius: 20px;
-      border: 1px solid #f1e3ec;
+      border: 1px solid var(--border);
       box-shadow: 0 10px 30px #74445d0b;
+      margin-bottom: 22px;
     }
 
     .settings-card > p {
-      color: #806d7b;
+      color: var(--muted);
       line-height: 1.6;
       font-size: 14px;
       margin-bottom: 22px;
@@ -232,27 +249,37 @@
       margin-bottom: 8px;
     }
 
-    .field input,
-    .field textarea {
+    .field input:not([type="color"]),
+    .field textarea,
+    .field select {
       width: 100%;
       padding: 13px 15px;
       border: 1px solid #ecd7e3;
       border-radius: 11px;
       background: #fffafd;
-      color: #493746;
+      color: var(--text);
       font: 14px 'DM Sans', sans-serif;
       outline: none;
     }
 
     .field input:focus,
-    .field textarea:focus {
-      border-color: #d66b9e;
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--primary);
       box-shadow: 0 0 0 3px #d66b9e20;
     }
 
     .field textarea {
       min-height: 105px;
       resize: vertical;
+    }
+
+    .field small {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
     }
 
     .toggle-field {
@@ -268,7 +295,7 @@
     .toggle-field input {
       width: 19px;
       height: 19px;
-      accent-color: #d66b9e;
+      accent-color: var(--primary);
     }
 
     .toggle-field label {
@@ -293,10 +320,108 @@
       margin-top: 25px;
       padding: 20px;
       background: white;
-      border: 1px solid #f0d5e3;
+      border: 1px solid var(--border);
       border-radius: 15px;
-      color: #806d7b;
+      color: var(--muted);
       line-height: 1.6;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .color-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fffafd;
+    }
+
+    .color-control input {
+      width: 48px;
+      height: 42px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .color-control span {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .preview {
+      margin-top: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #fffafd;
+    }
+
+    .preview-banner {
+      height: 130px;
+      background: linear-gradient(120deg, var(--primary), var(--secondary));
+      background-size: cover;
+      background-position: center;
+    }
+
+    .preview-content {
+      padding: 22px;
+    }
+
+    .preview-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font: 900 24px 'Nunito', sans-serif;
+      color: var(--primary);
+    }
+
+    .preview-logo {
+      display: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      object-fit: cover;
+    }
+
+    .preview-content p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 9px;
+    }
+
+    .preview-action {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 10px 16px;
+      color: white;
+      background: var(--primary);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .preview.animated .preview-action {
+      animation: previewPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes previewPulse {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .preview-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
     }
 
     footer {
@@ -321,6 +446,10 @@
 
       .settings-card {
         padding: 20px;
+      }
+
+      .color-grid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -416,60 +545,150 @@
       <h2 class="section-title">⚙️ Configurações gerais</h2>
 
       <div class="settings-card">
-        <h2>Personalização da YumiSite</h2>
+        <h2>Informações do projeto</h2>
 
         <p>
-          Altere as informações gerais do projeto.
+          Altere as informações gerais da YumiSite.
           As alterações serão armazenadas no Cloudflare KV.
         </p>
 
-        <form id="settings-form">
-          <div class="field">
-            <label for="config-name">Nome do projeto</label>
-            <input
-              id="config-name"
-              type="text"
-              maxlength="80"
-              required
-            >
-          </div>
+        <div class="field">
+          <label for="config-name">Nome do projeto</label>
+          <input id="config-name" type="text" maxlength="80" required>
+        </div>
 
-          <div class="field">
-            <label for="config-description">Descrição</label>
-            <textarea
-              id="config-description"
-              maxlength="500"
-              required
-            ></textarea>
-          </div>
+        <div class="field">
+          <label for="config-description">Descrição</label>
+          <textarea id="config-description" maxlength="500" required></textarea>
+        </div>
 
-          <div class="field">
-            <label for="config-discord">Convite do Discord</label>
-            <input
-              id="config-discord"
-              type="url"
-              maxlength="300"
-              placeholder="https://discord.gg/..."
-            >
-          </div>
+        <div class="field">
+          <label for="config-discord">Convite do Discord</label>
+          <input
+            id="config-discord"
+            type="url"
+            maxlength="300"
+            placeholder="https://discord.gg/..."
+          >
+        </div>
 
-          <div class="toggle-field">
-            <input
-              id="config-maintenance"
-              type="checkbox"
-            >
-            <label for="config-maintenance">
-              Ativar modo de manutenção
-            </label>
-          </div>
-
-          <button class="save-button" id="save-button" type="submit">
-            💾 Salvar alterações
-          </button>
-
-          <p id="settings-status" role="status" aria-live="polite"></p>
-        </form>
+        <div class="toggle-field">
+          <input id="config-maintenance" type="checkbox">
+          <label for="config-maintenance">
+            Ativar modo de manutenção
+          </label>
+        </div>
       </div>
+
+      <div class="settings-card">
+        <h2>🎨 Aparência da YumiSite</h2>
+
+        <p>
+          Personalize o visual do projeto. Você pode escolher um tema,
+          alterar as cores e adicionar suas próprias imagens.
+        </p>
+
+        <div class="field">
+          <label for="appearance-theme">Tema visual</label>
+          <select id="appearance-theme">
+            <option value="sakura">🌸 Sakura</option>
+            <option value="rosa">💗 Rosa</option>
+            <option value="lilas">💜 Lilás</option>
+            <option value="claro">🤍 Claro</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Cores personalizadas</label>
+
+          <div class="color-grid">
+            <div class="color-control">
+              <input id="appearance-primary" type="color" value="#d66b9e">
+              <span>Cor principal</span>
+            </div>
+
+            <div class="color-control">
+              <input id="appearance-secondary" type="color" value="#a98bd4">
+              <span>Cor secundária</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="appearance-logo">URL da logo</label>
+          <input
+            id="appearance-logo"
+            type="url"
+            placeholder="https://exemplo.com/logo.png"
+          >
+          <small>Use um endereço HTTPS direto para a imagem.</small>
+        </div>
+
+        <div class="field">
+          <label for="appearance-favicon">URL do favicon</label>
+          <input
+            id="appearance-favicon"
+            type="url"
+            placeholder="https://exemplo.com/favicon.png"
+          >
+          <small>Imagem pequena usada como ícone da página.</small>
+        </div>
+
+        <div class="field">
+          <label for="appearance-banner">URL do banner</label>
+          <input
+            id="appearance-banner"
+            type="url"
+            placeholder="https://exemplo.com/banner.png"
+          >
+          <small>Imagem de capa exibida na pré-visualização.</small>
+        </div>
+
+        <div class="toggle-field">
+          <input id="appearance-animations" type="checkbox" checked>
+          <label for="appearance-animations">
+            Ativar efeitos e animações
+          </label>
+        </div>
+
+        <h2 style="margin-top:30px;">👀 Pré-visualização</h2>
+
+        <p>
+          Veja uma amostra das cores, logo e banner antes de salvar.
+        </p>
+
+        <div class="preview animated" id="appearance-preview">
+          <div class="preview-banner" id="preview-banner"></div>
+
+          <div class="preview-content">
+            <div class="preview-brand">
+              <img
+                class="preview-logo"
+                id="preview-logo"
+                alt="Prévia da logo"
+              >
+              <span id="preview-name">Yumi</span>
+            </div>
+
+            <p id="preview-description">
+              Seu bot multifuncional para Discord.
+            </p>
+
+            <span class="preview-action">Conheça a Yumi</span>
+          </div>
+        </div>
+
+        <p class="preview-note">
+          Esta é uma prévia ilustrativa dentro do painel.
+          As alterações ainda precisam ser aplicadas ao site público.
+        </p>
+      </div>
+
+      <button class="save-button" id="save-button" type="button">
+        💾 Salvar todas as alterações
+      </button>
+
+      <p id="settings-status" role="status" aria-live="polite"></p>
     </section>
 
     <div class="permission-denied" id="permission-denied">
@@ -494,6 +713,128 @@
 
     let podeConfigurar = false;
 
+    const temas = {
+      sakura: {
+        principal: "#d66b9e",
+        secundaria: "#a98bd4"
+      },
+      rosa: {
+        principal: "#e56f9a",
+        secundaria: "#f3a6c8"
+      },
+      lilas: {
+        principal: "#9b82c8",
+        secundaria: "#c4a5e8"
+      },
+      claro: {
+        principal: "#c47d9e",
+        secundaria: "#8c91bd"
+      }
+    };
+
+    function obterValor(id) {
+      return document.getElementById(id).value;
+    }
+
+    function definirValor(id, valor) {
+      document.getElementById(id).value = valor;
+    }
+
+    function urlSegura(valor) {
+      if (!valor) return "";
+
+      try {
+        const url = new URL(valor);
+
+        if (url.protocol !== "https:") {
+          return "";
+        }
+
+        return url.href;
+      } catch {
+        return "";
+      }
+    }
+
+    function aplicarPrevia() {
+      const primaria = obterValor("appearance-primary");
+      const secundaria = obterValor("appearance-secondary");
+      const logo = urlSegura(obterValor("appearance-logo"));
+      const banner = urlSegura(obterValor("appearance-banner"));
+      const animacoes = document.getElementById(
+        "appearance-animations"
+      ).checked;
+
+      const nome = obterValor("config-name") || "Yumi";
+      const descricao = obterValor("config-description") ||
+        "Seu bot multifuncional para Discord.";
+
+      document.documentElement.style.setProperty(
+        "--primary",
+        primaria
+      );
+
+      document.documentElement.style.setProperty(
+        "--secondary",
+        secundaria
+      );
+
+      document.getElementById("preview-name").textContent = nome;
+
+      document.getElementById("preview-description").textContent =
+        descricao;
+
+      const preview = document.getElementById("appearance-preview");
+
+      preview.classList.toggle("animated", animacoes);
+
+      const bannerElement = document.getElementById("preview-banner");
+
+      bannerElement.style.backgroundImage = banner
+        ? `url("${banner}")`
+        : `linear-gradient(120deg, ${primaria}, ${secundaria})`;
+
+      const logoElement = document.getElementById("preview-logo");
+
+      if (logo) {
+        logoElement.src = logo;
+        logoElement.style.display = "block";
+      } else {
+        logoElement.removeAttribute("src");
+        logoElement.style.display = "none";
+      }
+    }
+
+    function aplicarTemaSelecionado() {
+      const tema = obterValor("appearance-theme");
+      const cores = temas[tema];
+
+      if (!cores) return;
+
+      definirValor("appearance-primary", cores.principal);
+      definirValor("appearance-secondary", cores.secundaria);
+
+      aplicarPrevia();
+    }
+
+    document.getElementById("appearance-theme")
+      .addEventListener("change", aplicarTemaSelecionado);
+
+    [
+      "appearance-primary",
+      "appearance-secondary",
+      "appearance-logo",
+      "appearance-banner",
+      "appearance-animations",
+      "config-name",
+      "config-description"
+    ].forEach(id => {
+      const elemento = document.getElementById(id);
+
+      elemento.addEventListener("input", aplicarPrevia);
+      elemento.addEventListener("change", aplicarPrevia);
+    });
+
     async function api(url, options = {}) {
       return fetch(url, {
         ...options,
@@ -512,7 +853,8 @@
         const response = await api("/api/admin/configuracoes");
 
         if (response.status === 401) {
-          settingsStatus.textContent = "Sua sessão expirou. Entre novamente.";
+          settingsStatus.textContent =
+            "Sua sessão expirou. Entre novamente.";
           return;
         }
 
@@ -525,42 +867,89 @@
         const data = await response.json();
 
         if (!response.ok || !data.sucesso) {
-          throw new Error(data.erro || "Não foi possível carregar as configurações.");
+          throw new Error(
+            data.erro || "Não foi possível carregar as configurações."
+          );
         }
 
         const config = data.configuracoes;
+        const aparencia = config.aparencia || {};
 
-        document.getElementById("config-name").value =
-          config.nome || "";
-
-        document.getElementById("config-description").value =
-          config.descricao || "";
-
-        document.getElementById("config-discord").value =
-          config.discord || "";
+        definirValor("config-name", config.nome || "");
+        definirValor("config-description", config.descricao || "");
+        definirValor("config-discord", config.discord || "");
 
         document.getElementById("config-maintenance").checked =
           Boolean(config.manutencao);
 
-        settingsStatus.textContent = "Configurações carregadas com sucesso.";
+        definirValor(
+          "appearance-theme",
+          aparencia.tema || "sakura"
+        );
+
+        definirValor(
+          "appearance-primary",
+          aparencia.corPrincipal || "#d66b9e"
+        );
+
+        definirValor(
+          "appearance-secondary",
+          aparencia.corSecundaria || "#a98bd4"
+        );
+
+        definirValor(
+          "appearance-logo",
+          aparencia.logo || ""
+        );
+
+        definirValor(
+          "appearance-favicon",
+          aparencia.favicon || ""
+        );
+
+        definirValor(
+          "appearance-banner",
+          aparencia.banner || ""
+        );
+
+        document.getElementById("appearance-animations").checked =
+          aparencia.animacoes !== false;
+
+        aplicarPrevia();
+
+        settingsStatus.textContent =
+          "Configurações carregadas com sucesso.";
       } catch (error) {
         settingsStatus.textContent = error.message;
       }
     }
 
-    document.getElementById("settings-form").addEventListener("submit", async event => {
-      event.preventDefault();
-
+    saveButton.addEventListener("click", async () => {
       if (!podeConfigurar) {
-        settingsStatus.textContent = "Você não possui permissão para salvar.";
+        settingsStatus.textContent =
+          "Você não possui permissão para salvar.";
         return;
       }
 
       const dados = {
-        nome: document.getElementById("config-name").value.trim(),
-        descricao: document.getElementById("config-description").value,
-        discord: document.getElementById("config-discord").value.trim(),
-        manutencao: document.getElementById("config-maintenance").checked
+        nome: obterValor("config-name").trim(),
+        descricao: obterValor("config-description"),
+        discord: obterValor("config-discord").trim(),
+        manutencao: document.getElementById(
+          "config-maintenance"
+        ).checked,
+
+        aparencia: {
+          tema: obterValor("appearance-theme"),
+          corPrincipal: obterValor("appearance-primary"),
+          corSecundaria: obterValor("appearance-secondary"),
+          logo: obterValor("appearance-logo").trim(),
+          favicon: obterValor("appearance-favicon").trim(),
+          banner: obterValor("appearance-banner").trim(),
+          animacoes: document.getElementById(
+            "appearance-animations"
+          ).checked
+        }
       };
 
       saveButton.disabled = true;
@@ -590,15 +979,20 @@
         }
 
         if (!response.ok || !result.sucesso) {
-          throw new Error(result.erro || "Não foi possível salvar.");
+          throw new Error(
+            result.erro || "Não foi possível salvar."
+          );
         }
 
-        settingsStatus.textContent = "✅ " + result.mensagem;
+        settingsStatus.textContent =
+          "✅ " + result.mensagem;
+
       } catch (error) {
-        settingsStatus.textContent = "❌ " + error.message;
+        settingsStatus.textContent =
+          "❌ " + error.message;
       } finally {
         saveButton.disabled = false;
-        saveButton.textContent = "💾 Salvar alterações";
+        saveButton.textContent = "💾 Salvar todas as alterações";
       }
     });
 
@@ -646,7 +1040,8 @@
         profile.style.display = "flex";
 
         statusText.textContent =
-          "Identidade confirmada. Cargo: " + (user.cargo || "Usuário");
+          "Identidade confirmada. Cargo: " +
+          (user.cargo || "Usuário");
 
         notice.textContent =
           "Conta Discord conectada. Sua identidade e seu cargo foram identificados.";
