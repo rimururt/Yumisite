@@ -5,473 +5,596 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#fff5fa">
-  <meta name="description" content="Conheça a Yumi, sua companheira multifuncional para Discord.">
-  <title>Yumi — Seu Discord, mais especial</title>
+  <meta name="description" content="Conheça a Yumi, sua bot multifuncional para Discord.">
+  <title>Yumi — Bot para Discord</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css">
+  <link id="favicon" rel="icon" href="">
+
+  <style>
+    :root {
+      --rosa: #d66b9e;
+      --lilas: #a98bd4;
+      --fundo: #fff5fa;
+      --texto: #493744;
+      --banner: none;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Nunito", sans-serif;
+      color: var(--texto);
+      background: var(--fundo);
+      min-height: 100vh;
+    }
+
+    body.sem-animacoes *,
+    body.sem-animacoes *::before,
+    body.sem-animacoes *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .manutencao {
+      display: none;
+      min-height: 100vh;
+      padding: 30px;
+      text-align: center;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    .manutencao h1 {
+      color: var(--rosa);
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+    }
+
+    .manutencao p {
+      max-width: 500px;
+      line-height: 1.7;
+    }
+
+    header {
+      width: 100%;
+      padding: 18px 7%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 245, 250, .9);
+      backdrop-filter: blur(15px);
+      border-bottom: 1px solid rgba(214, 107, 158, .12);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--rosa);
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      object-fit: cover;
+      border-radius: 50%;
+      display: none;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+      font-weight: 700;
+      font-size: .95rem;
+    }
+
+    nav a:hover {
+      color: var(--rosa);
+    }
+
+    .botao {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px 23px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--rosa), var(--lilas));
+      color: white;
+      font-weight: 900;
+      box-shadow: 0 8px 22px rgba(214, 107, 158, .2);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .botao:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(214, 107, 158, .3);
+    }
+
+    .botao.secundario {
+      color: var(--rosa);
+      background: white;
+      border: 1px solid rgba(214, 107, 158, .2);
+      box-shadow: none;
+    }
+
+    .hero {
+      min-height: 620px;
+      padding: 90px 8%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      flex-direction: column;
+      background:
+        linear-gradient(rgba(255,245,250,.83), rgba(255,245,250,.93)),
+        var(--banner);
+      background-size: cover;
+      background-position: center;
+    }
+
+    .hero-logo {
+      width: 112px;
+      height: 112px;
+      border-radius: 35px;
+      display: none;
+      object-fit: cover;
+      margin-bottom: 25px;
+      box-shadow: 0 12px 35px rgba(214, 107, 158, .2);
+    }
+
+    .selo {
+      display: inline-block;
+      padding: 8px 17px;
+      border-radius: 30px;
+      color: var(--rosa);
+      background: white;
+      font-size: .85rem;
+      font-weight: 900;
+      margin-bottom: 22px;
+      border: 1px solid rgba(214, 107, 158, .15);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.7rem, 7vw, 5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 22px;
+    }
+
+    .hero h1 span {
+      color: var(--rosa);
+    }
+
+    .hero p {
+      max-width: 650px;
+      font-size: 1.15rem;
+      line-height: 1.8;
+      opacity: .85;
+      margin-bottom: 30px;
+    }
+
+    .acoes {
+      display: flex;
+      gap: 13px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    section {
+      padding: 85px 8%;
+    }
+
+    .titulo {
+      text-align: center;
+      margin-bottom: 45px;
+    }
+
+    .titulo span {
+      color: var(--rosa);
+      font-weight: 900;
+      font-size: .85rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .titulo h2 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      margin-top: 8px;
+    }
+
+    .titulo p {
+      max-width: 600px;
+      margin: 12px auto 0;
+      line-height: 1.7;
+      opacity: .75;
+    }
+
+    .recursos {
+      background: white;
+    }
+
+    .grade {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      max-width: 1150px;
+      margin: auto;
+    }
+
+    .card {
+      padding: 28px;
+      background: #fff8fc;
+      border: 1px solid rgba(214, 107, 158, .13);
+      border-radius: 22px;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(120, 70, 100, .09);
+    }
+
+    .card .icone {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      background: white;
+      border-radius: 16px;
+      font-size: 1.5rem;
+      margin-bottom: 18px;
+    }
+
+    .card h3 {
+      font-size: 1.2rem;
+      margin-bottom: 9px;
+    }
+
+    .card p {
+      line-height: 1.7;
+      opacity: .75;
+      font-size: .95rem;
+    }
+
+    .convite {
+      text-align: center;
+      background: linear-gradient(135deg, #fff0f7, #f4edff);
+    }
+
+    .convite h2 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 900;
+      margin-bottom: 15px;
+    }
+
+    .convite p {
+      max-width: 580px;
+      margin: 0 auto 25px;
+      line-height: 1.8;
+      opacity: .8;
+    }
+
+    footer {
+      padding: 30px 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      background: white;
+      font-size: .9rem;
+    }
+
+    footer strong {
+      color: var(--rosa);
+    }
+
+    @media (max-width: 700px) {
+      header {
+        padding: 15px 5%;
+        flex-wrap: wrap;
+      }
+
+      nav {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        font-size: .85rem;
+      }
+
+      .hero {
+        min-height: 560px;
+        padding: 75px 6%;
+      }
+
+      section {
+        padding: 65px 6%;
+      }
+
+      footer {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
 </head>
 
 <body>
-
-<header class="header">
-  <a href="#" class="brand">
-    <span class="brand-icon">🌸</span>
-    <span>yumi<span class="brand-dot">.</span></span>
-  </a>
-
-  <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">☰</button>
-
-  <nav class="nav" id="navigation">
-    <a href="#inicio">Início</a>
-    <a href="#recursos">Recursos</a>
-    <a href="#comandos">Comandos</a>
-    <a href="#sobre">Sobre</a>
-    <a href="admin.html">Painel administrativo</a>
-    <a href="https://discord.gg/npD7aunX6h" target="_blank" rel="noopener noreferrer" class="nav-button discord-link">Servidor oficial ↗</a>
-  </nav>
-</header>
-
-<main>
-  <section class="hero" id="inicio">
-    <div class="hero-content">
-
-      <span class="eyebrow">
-        <span class="status-dot"></span>
-        SUA NOVA COMPANHEIRA NO DISCORD
-      </span>
-
-      <h1>Seu Discord pode ser muito mais <span>especial.</span></h1>
-
-      <p id="heroDescription">
-        Diversão, amizades, jogos, relacionamentos e experiências
-        compartilhadas. Tudo isso reunido em uma única bot:
-        <strong>Yumi.</strong>
-      </p>
-
-      <div class="hero-actions">
-        <a href="https://discord.gg/npD7aunX6h" target="_blank" rel="noopener noreferrer" class="button primary discord-link">
-          Conhecer a Yumi <span>→</span>
-        </a>
-
-        <a href="#recursos" class="button secondary">Explorar recursos</a>
-      </div>
-
-      <div class="hero-note">
-        <span>✦</span> Feita para tornar cada comunidade mais especial.
-      </div>
-    </div>
-
-    <div class="hero-art">
-      <div class="orbit orbit-one"></div>
-      <div class="orbit orbit-two"></div>
-
-      <div class="floating-card card-top">
-        💗 Um mundo de possibilidades
-      </div>
-
-      <div class="mascot">
-        <div class="mascot-glow"></div>
-        <div class="mascot-flower">🌸</div>
-        <div class="mascot-title">Olá, eu sou a Yumi!</div>
-        <div class="mascot-subtitle">Sua companheira no Discord ♡</div>
-      </div>
-
-      <div class="floating-card card-bottom">
-        ✨ Diversão compartilhada
-      </div>
-    </div>
-  </section>
-
-  <section class="intro section" id="sobre">
-    <span class="section-label">CONHEÇA A YUMI</span>
-    <h2>Uma bot. Muitas possibilidades.</h2>
-
-    <p class="section-description" id="siteDescription">
-      A Yumi reúne diferentes experiências para deixar seu servidor
-      mais divertido, interativo e cheio de vida.
-    </p>
-  </section>
-
-  <section class="features section" id="recursos">
-    <div class="section-heading">
-      <div>
-        <span class="section-label">O QUE VOCÊ ENCONTRA</span>
-        <h2>Feita para ir além.</h2>
-      </div>
-
-      <p>Recursos para diferentes momentos da sua comunidade.</p>
-    </div>
-
-    <div class="feature-grid">
-
-      <article class="feature-card">
-        <div class="feature-icon pink">💕</div>
-        <h3>Relacionamentos</h3>
-        <p>Interações e experiências especiais para aproximar os membros.</p>
-      </article>
-
-      <article class="feature-card">
-        <div class="feature-icon purple">🎮</div>
-        <h3>Jogos e brincadeiras</h3>
-        <p>Atividades para divertir a comunidade e criar momentos memoráveis.</p>
-      </article>
-
-      <article class="feature-card">
-        <div class="feature-icon yellow">🪙</div>
-        <h3>Economia e XP</h3>
-        <p>Uma experiência de progressão com níveis, recompensas e economia.</p>
-      </article>
-
-      <article class="feature-card">
-        <div class="feature-icon blue">🌾</div>
-        <h3>Fazenda compartilhada</h3>
-        <p>Uma experiência colaborativa para cuidar e desenvolver em conjunto.</p>
-      </article>
-
-      <article class="feature-card">
-        <div class="feature-icon peach">🛡️</div>
-        <h3>Moderação</h3>
-        <p>Ferramentas para ajudar a manter a organização do servidor.</p>
-      </article>
-
-      <article class="feature-card">
-        <div class="feature-icon green">✨</div>
-        <h3>Personalidade própria</h3>
-        <p>Respostas e interações que dão identidade à experiência Yumi.</p>
-      </article>
-
-    </div>
-  </section>
-
-  <section class="commands section" id="comandos">
-    <div class="commands-box">
-
-      <div>
-        <span class="section-label">EXPLORE</span>
-        <h2>Descubra o que a Yumi pode fazer.</h2>
-
-        <p>
-          Conheça os comandos e encontre novas maneiras de aproveitar
-          os recursos disponíveis.
-        </p>
-
-        <a href="https://discord.gg/npD7aunX6h" target="_blank" rel="noopener noreferrer" class="button primary discord-link">
-          Acessar comunidade →
-        </a>
-      </div>
-
-      <div class="command-preview">
-        <div class="preview-header">
-          <span class="preview-dot"></span>
-          <span class="preview-dot"></span>
-          <span class="preview-dot"></span>
-          <span class="preview-name">Yumi • Discord</span>
-        </div>
-
-        <div class="preview-message">
-          <span class="preview-avatar">🌸</span>
-
-          <div>
-            <strong>Yumi <small>BOT</small></strong>
-            <p>Olá! Que bom ter você por aqui!</p>
-
-            <div class="command-chip">yajuda</div>
-            <div class="command-chip">yperfil</div>
-            <div class="command-chip">yjogos</div>
-            <div class="command-chip">yfarm</div>
-
-            <p class="preview-hint">Exemplos ilustrativos de comandos.</p>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <section class="final-cta">
-    <div class="cta-decoration">✿</div>
-
-    <span class="section-label">SEU PRÓXIMO CAPÍTULO</span>
-
-    <h2>Vamos tornar seu servidor mais especial?</h2>
-
-    <p>Conheça nossa comunidade e acompanhe o universo da Yumi.</p>
-
-    <a href="https://discord.gg/npD7aunX6h" target="_blank" rel="noopener noreferrer" class="button white-button discord-link">
-      Entrar no servidor oficial ↗
-    </a>
-  </section>
-</main>
-
-<footer class="footer">
-  <a href="#" class="brand">
-    <span class="brand-icon">🌸</span>
-    <span>yumi<span class="brand-dot">.</span></span>
-  </a>
-
-  <p>Feita com carinho para comunidades do Discord.</p>
-
-  <div class="footer-links">
-    <a href="https://discord.gg/npD7aunX6h" target="_blank" rel="noopener noreferrer" class="discord-link">Discord</a>
-    <a href="#sobre">Sobre</a>
-    <a href="#recursos">Recursos</a>
+  <div class="manutencao" id="manutencao">
+    <h1>🌸 Yumi está em manutenção</h1>
+    <p>Estamos preparando algumas melhorias. Volte em breve para conferir as novidades!</p>
   </div>
 
-  <small>© 2026 Yumi. Todos os direitos reservados.</small>
-</footer>
+  <div id="site">
+    <header>
+      <a class="brand" href="/">
+        <img id="logoHeader" alt="Logo">
+        <span id="nomeHeader">🌸 yumi.</span>
+      </a>
 
-<script>
-/* MENU MOBILE */
-(function () {
-  const botao = document.getElementById("menuToggle");
-  const navegacao = document.getElementById("navigation");
+      <nav>
+        <a href="/">Início</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#convite">Adicionar</a>
+        <a class="botao" id="conviteNav" href="https://discord.com/oauth2/authorize?client_id=1576236261356863607&scope=bot%20applications.commands&permissions=8">
+          Adicionar ao Discord
+        </a>
+      </nav>
+    </header>
 
-  if (botao && navegacao) {
-    botao.addEventListener("click", () => {
-      navegacao.classList.toggle("open");
-    });
+    <main>
+      <section class="hero">
+        <img class="hero-logo" id="logoHero" alt="Logo da Yumi">
 
-    navegacao.querySelectorAll("a").forEach(link => {
-      link.addEventListener("click", () => {
-        navegacao.classList.remove("open");
-      });
-    });
-  }
-})();
+        <div class="selo">୨୧ Sua companheira para Discord ୨୧</div>
 
-/* CONFIGURAÇÕES DO PAINEL */
-(async function carregarConfiguracoesYumi() {
-  const seguroHttps = valor => {
-    if (!valor || typeof valor !== "string") return "";
+        <h1>Conheça a <span id="nomeHero">Yumi</span>!</h1>
 
-    try {
-      const url = new URL(valor);
+        <p id="descricaoHero">
+          Uma bot multifuncional feita para deixar seu servidor mais divertido,
+          organizado e cheio de vida.
+        </p>
 
-      if (url.protocol !== "https:") return "";
+        <div class="acoes">
+          <a class="botao" id="conviteHero" href="https://discord.com/oauth2/authorize?client_id=1576236261356863607&scope=bot%20applications.commands&permissions=8">
+            Adicionar Yumi
+          </a>
+          <a class="botao secundario" href="#recursos">Conhecer recursos</a>
+        </div>
+      </section>
 
-      return url.href;
-    } catch {
-      return "";
-    }
-  };
+      <section class="recursos" id="recursos">
+        <div class="titulo">
+          <span>O que a Yumi oferece</span>
+          <h2>Um mundo de possibilidades</h2>
+          <p>Ferramentas para tornar a experiência do seu servidor ainda melhor.</p>
+        </div>
 
-  const coresValidas = valor =>
-    typeof valor === "string" &&
-    /^#[0-9a-fA-F]{6}$/.test(valor);
+        <div class="grade">
+          <article class="card">
+            <div class="icone">🎮</div>
+            <h3>Jogos</h3>
+            <p>Comandos e atividades para divertir os membros do servidor.</p>
+          </article>
 
-  const temas = {
-    sakura: {
-      primaria: "#d66b9e",
-      secundaria: "#a98bd4"
-    },
-    rosa: {
-      primaria: "#e56f9a",
-      secundaria: "#f3a6c8"
-    },
-    lilas: {
-      primaria: "#9b82c8",
-      secundaria: "#c4a5e8"
-    },
-    claro: {
-      primaria: "#c47d9e",
-      secundaria: "#8c91bd"
-    }
-  };
+          <article class="card">
+            <div class="icone">💗</div>
+            <h3>Relacionamentos</h3>
+            <p>Interações e recursos sociais para aproximar a comunidade.</p>
+          </article>
 
-  try {
-    const resposta = await fetch("/api/public/configuracoes", {
-      method: "GET",
-      cache: "no-store"
-    });
+          <article class="card">
+            <div class="icone">💰</div>
+            <h3>Economia</h3>
+            <p>Sistema de moedas, recompensas e atividades econômicas.</p>
+          </article>
 
-    if (!resposta.ok) {
-      throw new Error("Não foi possível carregar as configurações.");
-    }
+          <article class="card">
+            <div class="icone">⭐</div>
+            <h3>Experiência</h3>
+            <p>XP e níveis para reconhecer a participação dos membros.</p>
+          </article>
 
-    const resultado = await resposta.json();
+          <article class="card">
+            <div class="icone">🎫</div>
+            <h3>Tickets</h3>
+            <p>Organize o atendimento e o suporte da sua comunidade.</p>
+          </article>
 
-    if (!resultado.sucesso || !resultado.configuracoes) {
-      throw new Error("Resposta inválida.");
-    }
+          <article class="card">
+            <div class="icone">🛡️</div>
+            <h3>Moderação</h3>
+            <p>Recursos para ajudar a manter seu servidor organizado.</p>
+          </article>
 
-    const config = resultado.configuracoes;
-    const aparencia = config.aparencia || {};
+          <article class="card">
+            <div class="icone">🌱</div>
+            <h3>Fazenda</h3>
+            <p>Plante, cuide e desenvolva sua própria fazenda virtual.</p>
+          </article>
 
-    const nome = String(config.nome || "Yumi");
-    const descricao = String(config.descricao || "");
-    const discord = seguroHttps(config.discord);
+          <article class="card">
+            <div class="icone">🤖</div>
+            <h3>Inteligência artificial</h3>
+            <p>Interações inteligentes para deixar a comunidade mais dinâmica.</p>
+          </article>
+        </div>
+      </section>
 
-    /* NOME DO SITE */
-    document.title = `${nome} — Seu Discord, mais especial`;
+      <section id="sobre">
+        <div class="titulo">
+          <span>Sobre o projeto</span>
+          <h2 id="nomeSobre">Feita com carinho 🌸</h2>
+          <p id="descricaoSobre">
+            A Yumi reúne diversão, organização e ferramentas úteis em um só lugar.
+          </p>
+        </div>
+      </section>
 
-    document.querySelectorAll(".brand").forEach(brand => {
-      const nomeElemento = brand.querySelector("span:last-child");
+      <section class="convite" id="convite">
+        <h2>Vamos levar a Yumi para seu servidor?</h2>
+        <p>Adicione a Yumi e descubra tudo o que ela pode oferecer para sua comunidade.</p>
+        <a class="botao" id="conviteFinal" href="https://discord.com/oauth2/authorize?client_id=1576236261356863607&scope=bot%20applications.commands&permissions=8">
+          Adicionar ao Discord 🌸
+        </a>
+      </section>
+    </main>
 
-      if (nomeElemento) {
-        nomeElemento.textContent = nome.toLowerCase();
+    <footer>
+      <strong id="nomeFooter">🌸 Yumi</strong>
+      <span>Desenvolvido com carinho para a comunidade Discord.</span>
+      <a id="discordFooter" href="https://discord.gg/npD7aunX6h">Servidor oficial</a>
+    </footer>
+  </div>
 
-        const ponto = document.createElement("span");
-        ponto.className = "brand-dot";
-        ponto.textContent = ".";
-
-        nomeElemento.appendChild(ponto);
+  <script>
+    const CONFIG_PADRAO = {
+      nome: "Yumi",
+      descricao: "Uma bot multifuncional feita para deixar seu servidor mais divertido, organizado e cheio de vida.",
+      discord: "https://discord.gg/npD7aunX6h",
+      manutencao: false,
+      aparencia: {
+        tema: "sakura",
+        corPrincipal: "#d66b9e",
+        corSecundaria: "#a98bd4",
+        logo: "",
+        favicon: "",
+        banner: "",
+        animacoes: true
       }
-    });
+    };
 
-    /* DESCRIÇÕES */
-    const heroDescription = document.getElementById("heroDescription");
-    const siteDescription = document.getElementById("siteDescription");
-
-    if (heroDescription && descricao) {
-      heroDescription.textContent = descricao;
+    function urlSegura(valor) {
+      if (!valor || typeof valor !== "string") return "";
+      try {
+        const url = new URL(valor);
+        return url.protocol === "https:" ? url.href : "";
+      } catch {
+        return "";
+      }
     }
 
-    if (siteDescription && descricao) {
-      siteDescription.textContent = descricao;
-    }
+    function aplicarConfiguracoes(config) {
+      const nome = config.nome || CONFIG_PADRAO.nome;
+      const descricao = config.descricao || CONFIG_PADRAO.descricao;
+      const aparencia = {
+        ...CONFIG_PADRAO.aparencia,
+        ...(config.aparencia || {})
+      };
 
-    /* LINKS DO DISCORD */
-    if (discord) {
-      document.querySelectorAll(".discord-link").forEach(link => {
-        link.href = discord;
-      });
-    }
+      document.title = `${nome} — Bot para Discord`;
 
-    /* TEMA E CORES */
-    const tema = temas[aparencia.tema] || temas.sakura;
+      document.getElementById("nomeHeader").textContent = `🌸 ${nome}`;
+      document.getElementById("nomeHero").textContent = nome;
+      document.getElementById("nomeSobre").textContent = nome;
+      document.getElementById("nomeFooter").textContent = `🌸 ${nome}`;
 
-    const primaria = coresValidas(aparencia.corPrincipal)
-      ? aparencia.corPrincipal
-      : tema.primaria;
+      document.getElementById("descricaoHero").textContent = descricao;
+      document.getElementById("descricaoSobre").textContent = descricao;
 
-    const secundaria = coresValidas(aparencia.corSecundaria)
-      ? aparencia.corSecundaria
-      : tema.secundaria;
+      const root = document.documentElement;
+      root.style.setProperty("--rosa", aparencia.corPrincipal || "#d66b9e");
+      root.style.setProperty("--lilas", aparencia.corSecundaria || "#a98bd4");
 
-    const raiz = document.documentElement;
+      const temas = {
+        sakura: "#fff5fa",
+        rosa: "#fff0f6",
+        lilas: "#f7f1ff",
+        claro: "#ffffff"
+      };
 
-    raiz.style.setProperty("--pink", primaria);
-    raiz.style.setProperty("--pink-dark", primaria);
-    raiz.style.setProperty("--pink-light", `${primaria}20`);
-    raiz.style.setProperty("--purple", secundaria);
-    raiz.style.setProperty("--site-primary", primaria);
-    raiz.style.setProperty("--site-secondary", secundaria);
+      root.style.setProperty("--fundo", temas[aparencia.tema] || temas.sakura);
 
-    document.body.dataset.theme = aparencia.tema || "sakura";
-
-    /* COR DO NAVEGADOR */
-    const metaTheme = document.querySelector(
-      'meta[name="theme-color"]'
-    );
-
-    if (metaTheme) {
-      metaTheme.content = primaria;
-    }
-
-    /* LOGO */
-    const logo = seguroHttps(aparencia.logo);
-
-    if (logo) {
-      document.querySelectorAll(".brand-icon").forEach(elemento => {
-        const imagem = document.createElement("img");
-
-        imagem.src = logo;
-        imagem.alt = nome;
-        imagem.className = "site-logo";
-
-        elemento.replaceWith(imagem);
-      });
-    }
-
-    /* FAVICON */
-    const favicon = seguroHttps(aparencia.favicon);
-
-    if (favicon) {
-      let linkIcon = document.querySelector('link[rel="icon"]');
-
-      if (!linkIcon) {
-        linkIcon = document.createElement("link");
-        linkIcon.rel = "icon";
-        document.head.appendChild(linkIcon);
+      if (aparencia.animacoes === false) {
+        document.body.classList.add("sem-animacoes");
       }
 
-      linkIcon.href = favicon;
+      const logo = urlSegura(aparencia.logo);
+      if (logo) {
+        const headerLogo = document.getElementById("logoHeader");
+        const heroLogo = document.getElementById("logoHero");
+
+        headerLogo.src = logo;
+        headerLogo.style.display = "block";
+        document.getElementById("nomeHeader").textContent = nome;
+
+        heroLogo.src = logo;
+        heroLogo.style.display = "block";
+      }
+
+      const favicon = urlSegura(aparencia.favicon);
+      if (favicon) {
+        document.getElementById("favicon").href = favicon;
+      }
+
+      const banner = urlSegura(aparencia.banner);
+      if (banner) {
+        root.style.setProperty("--banner", `url("${banner}")`);
+      }
+
+      const discord = urlSegura(config.discord);
+      if (discord) {
+        document.getElementById("discordFooter").href = discord;
+      }
+
+      if (config.manutencao === true) {
+        document.getElementById("site").style.display = "none";
+        document.getElementById("manutencao").style.display = "flex";
+      }
     }
 
-    /* BANNER */
-    const banner = seguroHttps(aparencia.banner);
+    async function carregarConfiguracoes() {
+      try {
+        const resposta = await fetch("/api/public/configuracoes", {
+          method: "GET",
+          cache: "no-store"
+        });
 
-    if (banner) {
-      raiz.style.setProperty(
-        "--site-banner",
-        `url("${banner}")`
-      );
+        if (!resposta.ok) throw new Error("Não foi possível carregar as configurações.");
 
-      document.body.classList.add("has-site-banner");
+        const dados = await resposta.json();
+
+        if (dados.sucesso && dados.configuracoes) {
+          aplicarConfiguracoes(dados.configuracoes);
+        } else {
+          aplicarConfiguracoes(CONFIG_PADRAO);
+        }
+      } catch (erro) {
+        console.error("Erro ao carregar configurações da Yumi:", erro);
+        aplicarConfiguracoes(CONFIG_PADRAO);
+      }
     }
 
-    /* ANIMAÇÕES */
-    if (aparencia.animacoes === false) {
-      document.body.classList.add("no-animations");
-    } else {
-      document.body.classList.remove("no-animations");
-    }
-
-    /* MANUTENÇÃO */
-    if (config.manutencao === true) {
-      document.title = `${nome} — Em manutenção`;
-
-      document.body.replaceChildren();
-
-      const main = document.createElement("main");
-      main.className = "maintenance-page";
-
-      const card = document.createElement("section");
-      card.className = "maintenance-card";
-
-      const flor = document.createElement("div");
-      flor.className = "maintenance-flower";
-      flor.textContent = "🌸";
-
-      const etiqueta = document.createElement("div");
-      etiqueta.className = "maintenance-label";
-      etiqueta.textContent = "VOLTAMOS EM BREVE";
-
-      const titulo = document.createElement("h1");
-      titulo.textContent = "Estamos preparando novidades!";
-
-      const texto = document.createElement("p");
-      texto.textContent =
-        `O site da ${nome} está temporariamente em manutenção. ` +
-        "Estamos trabalhando para trazer uma experiência ainda melhor.";
-
-      const aviso = document.createElement("div");
-      aviso.className = "maintenance-notice";
-      aviso.textContent = "✨ Obrigado pela compreensão!";
-
-      card.append(
-        flor,
-        etiqueta,
-        titulo,
-        texto,
-        aviso
-      );
-
-      main.appendChild(card);
-      document.body.appendChild(main);
-    }
-
-  } catch (erro) {
-    console.error("YumiSite:", erro);
-  }
-})();
-</script>
-
-<script src="script.js"></script>
-
+    carregarConfiguracoes();
+  </script>
 </body>
 </html>
