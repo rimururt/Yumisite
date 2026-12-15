@@ -1,4 +1,3 @@
-
 // =====================================
 // YUMI SITE — INICIALIZAÇÃO DO PAINEL
 // =====================================
@@ -11,17 +10,39 @@
       return;
     }
 
-    window.YumiAdminIniciado = true;
+    const modulosObrigatorios = [
+      "requisicao",
+      "verificarSessao",
+      "mostrarUsuario",
+      "aplicarPermissoes"
+    ];
 
-    if (typeof window.verificarSessao !== "function") {
+    const ausentes = modulosObrigatorios.filter(
+      nome => typeof window[nome] !== "function"
+    );
+
+    if (ausentes.length) {
       console.error(
-        "Yumi: módulo de autenticação não foi carregado."
+        "Yumi: módulos não carregados:",
+        ausentes.join(", ")
       );
+
       window.YumiAdminIniciado = false;
       return;
     }
 
-    window.verificarSessao();
+    window.YumiAdminIniciado = true;
+
+    Promise.resolve()
+      .then(() => window.verificarSessao())
+      .catch(erro => {
+        console.error(
+          "Yumi: erro ao iniciar o painel:",
+          erro
+        );
+
+        window.mostrarTelaLogin?.();
+      });
   }
 
   if (document.readyState === "loading") {
