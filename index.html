@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#fff5fa">
-  <meta name="description" content="Conheça a Yumi, sua bot multifuncional para Discord.">
+  <meta id="metaDescricao" name="description" content="Conheça a Yumi, sua bot multifuncional para Discord.">
   <title>Yumi — Bot para Discord</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -373,7 +372,7 @@
 
     <main>
       <section class="hero">
-        <img class="hero-logo" id="logoHero" alt="Logo da Yumi">
+        <img class="hero-logo" id="logoHero" alt="Logo">
 
         <div class="selo">୨୧ Sua companheira para Discord ୨୧</div>
 
@@ -461,8 +460,8 @@
       </section>
 
       <section class="convite" id="convite">
-        <h2>Vamos levar a Yumi para seu servidor?</h2>
-        <p>Adicione a Yumi e descubra tudo o que ela pode oferecer para sua comunidade.</p>
+        <h2 id="tituloConvite">Vamos levar a Yumi para seu servidor?</h2>
+        <p id="textoConvite">Adicione a Yumi e descubra tudo o que ela pode oferecer para sua comunidade.</p>
         <a class="botao" id="conviteFinal" href="https://discord.com/oauth2/authorize?client_id=1576236261356863607&scope=bot%20applications.commands&permissions=8">
           Adicionar ao Discord 🌸
         </a>
@@ -495,6 +494,7 @@
 
     function urlSegura(valor) {
       if (!valor || typeof valor !== "string") return "";
+
       try {
         const url = new URL(valor);
         return url.protocol === "https:" ? url.href : "";
@@ -505,25 +505,48 @@
 
     function aplicarConfiguracoes(config) {
       const nome = config.nome || CONFIG_PADRAO.nome;
-      const descricao = config.descricao || CONFIG_PADRAO.descricao;
+      const descricao = config.descricao ?? CONFIG_PADRAO.descricao;
+
       const aparencia = {
         ...CONFIG_PADRAO.aparencia,
         ...(config.aparencia || {})
       };
 
+      // Nome e descrição da página
       document.title = `${nome} — Bot para Discord`;
+      document.getElementById("metaDescricao").content = descricao;
 
       document.getElementById("nomeHeader").textContent = `🌸 ${nome}`;
       document.getElementById("nomeHero").textContent = nome;
       document.getElementById("nomeSobre").textContent = nome;
       document.getElementById("nomeFooter").textContent = `🌸 ${nome}`;
 
+      // Descrição atualizada pelo painel administrativo
       document.getElementById("descricaoHero").textContent = descricao;
       document.getElementById("descricaoSobre").textContent = descricao;
 
+      // Atualiza textos que usam o nome do projeto
+      document.getElementById("tituloConvite").textContent =
+        `Vamos levar a ${nome} para seu servidor?`;
+
+      document.getElementById("textoConvite").textContent =
+        `Adicione ${nome} e descubra tudo o que ela pode oferecer para sua comunidade.`;
+
+      document.getElementById("conviteHero").textContent =
+        `Adicionar ${nome}`;
+
+      // Cores
       const root = document.documentElement;
-      root.style.setProperty("--rosa", aparencia.corPrincipal || "#d66b9e");
-      root.style.setProperty("--lilas", aparencia.corSecundaria || "#a98bd4");
+
+      root.style.setProperty(
+        "--rosa",
+        aparencia.corPrincipal || "#d66b9e"
+      );
+
+      root.style.setProperty(
+        "--lilas",
+        aparencia.corSecundaria || "#a98bd4"
+      );
 
       const temas = {
         sakura: "#fff5fa",
@@ -532,43 +555,69 @@
         claro: "#ffffff"
       };
 
-      root.style.setProperty("--fundo", temas[aparencia.tema] || temas.sakura);
+      root.style.setProperty(
+        "--fundo",
+        temas[aparencia.tema] || temas.sakura
+      );
 
-      if (aparencia.animacoes === false) {
-        document.body.classList.add("sem-animacoes");
-      }
+      // Animações
+      document.body.classList.toggle(
+        "sem-animacoes",
+        aparencia.animacoes === false
+      );
 
+      // Logo
       const logo = urlSegura(aparencia.logo);
-      if (logo) {
-        const headerLogo = document.getElementById("logoHeader");
-        const heroLogo = document.getElementById("logoHero");
 
+      const headerLogo = document.getElementById("logoHeader");
+      const heroLogo = document.getElementById("logoHero");
+
+      if (logo) {
         headerLogo.src = logo;
         headerLogo.style.display = "block";
+
         document.getElementById("nomeHeader").textContent = nome;
 
         heroLogo.src = logo;
         heroLogo.style.display = "block";
+      } else {
+        headerLogo.style.display = "none";
+        heroLogo.style.display = "none";
       }
 
+      // Favicon
       const favicon = urlSegura(aparencia.favicon);
+
       if (favicon) {
         document.getElementById("favicon").href = favicon;
       }
 
+      // Banner
       const banner = urlSegura(aparencia.banner);
+
       if (banner) {
-        root.style.setProperty("--banner", `url("${banner}")`);
+        root.style.setProperty(
+          "--banner",
+          `url("${banner}")`
+        );
+      } else {
+        root.style.setProperty("--banner", "none");
       }
 
+      // Convite do Discord
       const discord = urlSegura(config.discord);
+
       if (discord) {
         document.getElementById("discordFooter").href = discord;
       }
 
+      // Modo manutenção
       if (config.manutencao === true) {
         document.getElementById("site").style.display = "none";
         document.getElementById("manutencao").style.display = "flex";
+      } else {
+        document.getElementById("site").style.display = "block";
+        document.getElementById("manutencao").style.display = "none";
       }
     }
 
@@ -579,7 +628,9 @@
           cache: "no-store"
         });
 
-        if (!resposta.ok) throw new Error("Não foi possível carregar as configurações.");
+        if (!resposta.ok) {
+          throw new Error("Não foi possível carregar as configurações.");
+        }
 
         const dados = await resposta.json();
 
@@ -588,8 +639,13 @@
         } else {
           aplicarConfiguracoes(CONFIG_PADRAO);
         }
+
       } catch (erro) {
-        console.error("Erro ao carregar configurações da Yumi:", erro);
+        console.error(
+          "Erro ao carregar configurações da Yumi:",
+          erro
+        );
+
         aplicarConfiguracoes(CONFIG_PADRAO);
       }
     }
