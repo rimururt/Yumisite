@@ -1,19 +1,30 @@
-
 const COOKIE = "yumi_session";
 const STATE_COOKIE = "yumi_oauth_state";
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 const CONFIG_KEY = "configuracoes_gerais";
+const EQUIPE_KEY = "equipe_administrativa";
 
-const EQUIPE = {
-  "1393606685024587797": {
+const ID_ANA = "1393606685024587797";
+const ID_FUNDADOR_DESENVOLVEDOR = "1552100772466925615";
+
+// Fundadores fixos e protegidos.
+const FUNDADORES = {
+  [ID_ANA]: {
+    nome: "Ana Lopes",
     cargo: "Fundadora",
-    permissoes: ["todas"]
+    permissoes: ["todas"],
+    protegido: true
   },
-  "1552100772466925615": {
-    cargo: "Desenvolvedor",
-    permissoes: ["tecnico", "configuracoes", "logs"]
+  [ID_FUNDADOR_DESENVOLVEDOR]: {
+    nome: "Fundador / Desenvolvedor",
+    cargo: "Fundador / Desenvolvedor",
+    permissoes: ["todas"],
+    protegido: true
   }
 };
+
+const PERMISSOES_DELEGAVEIS = ["configuracoes", "logs"];
+const ID_DISCORD_REGEX = /^\d{17,20}$/;
 
 const APARENCIA_PADRAO = {
   tema: "sakura",
@@ -33,11 +44,97 @@ const CONFIG_PADRAO = {
   aparencia: APARENCIA_PADRAO
 };
 
-function obterCargo(userId) {
-  return EQUIPE[userId] || {
+async function obterEquipe(env) {
+  let salvos = {};
+
+  if (env.YUMI_CONFIG) {
+    salvos = await env.YUMI_CONFIG.get(EQUIPE_KEY, "json") || {};
+  }
+
+  const equipe = {};
+
+  if (salvos && typeof salvos === "object" && !Array.isArray(salvos)) {
+    for (const [id, membro] of Object.entries(salvos)) {
+      if (
+        !ID_DISCORD_REGEX.test(id) ||
+        !membro ||
+        typeof membro !== "object" ||
+        Array.isArray(membro) ||
+        FUNDADORES[id]
+      ) {
+        continue;
+      }
+
+      const permissoes = Array.isArray(membro.permissoes)
+        ? [...new Set(membro.permissoes.filter(p => PERMISSOES_DELEGAVEIS.includes(p)))]
+        : [];
+
+      equipe[id] = {
+        nome: typeof membro.nome === "string" ? membro.nome.slice(0, 80) : "",
+        cargo: "Moderador",
+        permissoes,
+        protegido: false
+      };
+    }
+  }
+
+  return { ...equipe, ...FUNDADORES };
+}
+
+async function obterCargo(userId, env) {
+  const equipe = await obterEquipe(env);
+
+  return equipe[userId] || {
+    nome: "",
     cargo: "Usuário",
-    permissoes: []
+    permissoes: [],
+    protegido: false
   };
+}
+
+async function salvarEquipe(env, equipe) {
+  const membrosSalvos = {};
+
+  for (const [id, membro] of Object.entries(equipe)) {
+    if (FUNDADORES[id]) continue;
+
+    membrosSalvos[id] = {
+      nome: membro.nome,
+      cargo: "Moderador",
+      permissoes: membro.permissoes.filter(p => PERMISSOES_DELEGAVEIS.includes(p))
+    };
+  }
+
+  await env.YUMI_CONFIG.put(EQUIPE_KEY, JSON.stringify(membrosSalvos));
+}
+
+async function exigirFundadora(request, env) {
+  if (!env.SESSION_SECRET) {
+    return {
+      autorizada: false,
+      resposta: json({ erro: "Sessão não configurada." }, 503)
+    };
+  }
+
+  const user = await readSession(request, env.SESSION_SECRET);
+
+  if (!user) {
+    return {
+      autorizada: false,
+      resposta: json({ erro: "Não autenticado." }, 401)
+    };
+  }
+
+  if (user.id !== ID_ANA) {
+    return {
+      autorizada: false,
+      resposta: json({
+        erro: "Somente a Fundadora pode gerenciar a equipe."
+      }, 403)
+    };
+  }
+
+  return { autorizada: true, usuario: user };
 }
 
 function json(data, status = 200) {
@@ -203,7 +300,7 @@ async function exigirPermissao(request, env, permissao) {
     };
   }
 
-  const acesso = obterCargo(user.id);
+  const acesso = await obterCargo(user.id, env);
 
   const autorizado =
     acesso.permissoes.includes("todas") ||
@@ -698,6 +795,138 @@ export default {
       }
     }
 
+    // GERENCIAR EQUIPE DO SITE (somente Ana / Fundadora)
+    if (url.pathname === "/api/admin/equipe") {
+      if (request.method !== "GET" && request.method !== "POST") {
+        return json({ erro: "Método não permitido." }, 405);
+      }
+
+      const acessoEquipe = await exigirFundadora(request, env);
+      if (!acessoEquipe.autorizada) return acessoEquipe.resposta;
+
+      if (!env.YUMI_CONFIG) {
+        return json({ erro: "KV não está conectado ao Worker." }, 503);
+      }
+
+      if (request.method === "GET") {
+        try {
+          const equipe = await obterEquipe(env);
+
+          const membros = Object.entries(equipe).map(([id, membro]) => ({
+            id,
+            nome: membro.nome || "",
+            cargo: membro.cargo,
+            permissoes: membro.permissoes,
+            protegido: membro.protegido === true
+          }));
+
+          return json({
+            sucesso: true,
+            membros,
+            permissoesDisponiveis: PERMISSOES_DELEGAVEIS
+          });
+        } catch {
+          return json({
+            erro: "Não foi possível carregar a equipe."
+          }, 500);
+        }
+      }
+
+      let dados;
+
+      try {
+        dados = await request.json();
+      } catch {
+        return json({
+          erro: "JSON inválido."
+        }, 400);
+      }
+
+      const acao = dados?.acao;
+      const id = typeof dados?.id === "string" ? dados.id.trim() : "";
+
+      if (!ID_DISCORD_REGEX.test(id)) {
+        return json({
+          erro: "Informe um ID de usuário Discord válido (17 a 20 números)."
+        }, 400);
+      }
+
+      if (FUNDADORES[id]) {
+        return json({
+          erro: "Os fundadores são protegidos e não podem ser alterados por esta área."
+        }, 403);
+      }
+
+      try {
+        const equipe = await obterEquipe(env);
+
+        if (acao === "remover") {
+          if (!equipe[id]) {
+            return json({
+              erro: "Esse membro não está cadastrado."
+            }, 404);
+          }
+
+          delete equipe[id];
+          await salvarEquipe(env, equipe);
+
+          return json({
+            sucesso: true,
+            mensagem: "Membro removido da equipe."
+          });
+        }
+
+        if (acao !== "salvar") {
+          return json({
+            erro: "Ação inválida."
+          }, 400);
+        }
+
+        const nome = typeof dados.nome === "string" ? dados.nome.trim() : "";
+
+        if (!nome || nome.length > 80) {
+          return json({
+            erro: "Informe um nome de exibição com até 80 caracteres."
+          }, 400);
+        }
+
+        if (!Array.isArray(dados.permissoes)) {
+          return json({
+            erro: "Selecione as permissões do membro."
+          }, 400);
+        }
+
+        const permissoes = [...new Set(dados.permissoes)];
+
+        if (
+          permissoes.length === 0 ||
+          permissoes.some(p => !PERMISSOES_DELEGAVEIS.includes(p))
+        ) {
+          return json({
+            erro: "Permissões inválidas. Acesso técnico e acesso total são exclusivos dos fundadores."
+          }, 400);
+        }
+
+        equipe[id] = {
+          nome,
+          cargo: "Moderador",
+          permissoes,
+          protegido: false
+        };
+
+        await salvarEquipe(env, equipe);
+
+        return json({
+          sucesso: true,
+          mensagem: "Membro da equipe salvo."
+        });
+      } catch {
+        return json({
+          erro: "Não foi possível atualizar a equipe."
+        }, 500);
+      }
+    }
+
     // IDENTIFICAR USUÁRIO E PERMISSÕES
     if (url.pathname === "/api/me") {
       if (!env.SESSION_SECRET) {
@@ -718,7 +947,7 @@ export default {
         }, 401);
       }
 
-      const acesso = obterCargo(user.id);
+      const acesso = await obterCargo(user.id, env);
 
       const autorizado =
         acesso.permissoes.includes("todas") ||
