@@ -9,447 +9,362 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
+    :root {
+      --rosa: #d66b9e;
+      --lilas: #a98bd4;
+      --fundo: #fff5fa;
+      --texto: #493744;
+      --branco: #fff;
+      --borda: #f1dfeb;
+      --sucesso: #399b75;
+      --erro: #cf5265;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    :root {
-      --primary: #d66b9e;
-      --secondary: #a98bd4;
-      --background: #fff5fa;
-      --text: #493746;
-      --muted: #806d7b;
-      --border: #f1e3ec;
+    body {
+      font-family: "Nunito", sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
+      min-height: 100vh;
     }
 
-    body {
-      min-height: 100vh;
-      font-family: 'DM Sans', sans-serif;
-      color: var(--text);
-      background: linear-gradient(135deg, var(--background), #f8f2ff);
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
     }
 
     header {
+      padding: 17px 6%;
+      background: rgba(255,255,255,.88);
+      border-bottom: 1px solid var(--borda);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 20px 7%;
-      background: #ffffffdf;
-      border-bottom: 1px solid var(--border);
+      gap: 15px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      backdrop-filter: blur(12px);
     }
 
     .brand {
-      font: 900 27px 'Nunito', sans-serif;
-      color: var(--primary);
-      text-decoration: none;
+      color: var(--rosa);
+      font-weight: 900;
+      font-size: 1.45rem;
     }
 
     .back {
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 700;
-      padding: 11px 17px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
-
-    main {
-      width: min(1050px, 90%);
-      margin: 55px auto;
-    }
-
-    .eyebrow {
-      color: var(--primary);
-      font-size: 12px;
+      color: var(--rosa);
       font-weight: 800;
-      letter-spacing: 2px;
     }
 
-    h1 {
-      font: 900 clamp(30px, 5vw, 46px) 'Nunito', sans-serif;
-      margin: 12px 0;
+    .container {
+      width: min(1100px, 92%);
+      margin: 35px auto;
     }
 
     .intro {
-      color: var(--muted);
-      line-height: 1.7;
-      max-width: 650px;
+      margin-bottom: 25px;
     }
 
-    .notice {
-      margin: 25px 0 35px;
-      padding: 17px 19px;
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      line-height: 1.6;
-      font-size: 14px;
+    .intro h1 {
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      font-weight: 900;
+    }
+
+    .intro p {
+      opacity: .7;
+      margin-top: 5px;
+    }
+
+    .card {
+      background: var(--branco);
+      border: 1px solid var(--borda);
+      border-radius: 20px;
+      padding: 25px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 25px rgba(100, 60, 90, .04);
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 7px;
+    }
+
+    .subtitulo {
+      opacity: .7;
+      font-size: .92rem;
+      margin-bottom: 20px;
+    }
+
+    .login {
+      text-align: center;
+      padding: 45px 25px;
+    }
+
+    .login .flor {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    .login p {
+      max-width: 450px;
+      margin: 10px auto 22px;
+      line-height: 1.7;
+      opacity: .75;
+    }
+
+    .botao {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 20px;
+      background: linear-gradient(135deg, var(--rosa), var(--lilas));
+      color: white;
+      font-weight: 900;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .botao:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.03);
+    }
+
+    .botao.secundario {
+      background: #fff2f8;
+      color: var(--rosa);
+    }
+
+    .botao.perigo {
+      background: #fff0f1;
+      color: var(--erro);
+    }
+
+    .perfil {
+      display: none;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #f8e7f1;
+      object-fit: cover;
+    }
+
+    .perfil-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .perfil-info strong {
+      display: block;
+      font-size: 1.1rem;
+    }
+
+    .perfil-info span {
+      opacity: .7;
+      font-size: .9rem;
+    }
+
+    .permissoes {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .permissao {
+      background: #f8edf5;
+      color: #9c5b83;
+      border-radius: 20px;
+      padding: 5px 10px;
+      font-size: .78rem;
+      font-weight: 800;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 18px;
-      margin-top: 25px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px;
     }
 
-    .card {
-      background: white;
-      padding: 25px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      box-shadow: 0 10px 30px #74445d0b;
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 17px;
     }
 
-    .icon {
-      font-size: 30px;
-      margin-bottom: 15px;
-    }
-
-    h2 {
-      font: 800 20px 'Nunito', sans-serif;
-      margin-bottom: 9px;
-    }
-
-    .card p {
-      color: var(--muted);
-      line-height: 1.65;
-      font-size: 14px;
-    }
-
-    .tag {
-      display: inline-block;
-      margin-top: 18px;
-      padding: 7px 11px;
-      background: #fff0f6;
-      color: var(--primary);
-      border-radius: 20px;
-      font-size: 11px;
+    .campo label {
       font-weight: 800;
+      font-size: .9rem;
     }
 
-    .section-title {
-      font: 800 24px 'Nunito', sans-serif;
-      margin-top: 45px;
-    }
-
-    .login-button,
-    .logout-button,
-    .save-button {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      gap: 9px;
-      padding: 13px 20px;
-      margin-top: 20px;
-      border: 0;
-      border-radius: 12px;
-      background: var(--primary);
-      color: white;
-      font-size: 14px;
-      font-weight: 800;
-      text-decoration: none;
-      cursor: pointer;
-      transition: opacity .2s, transform .2s;
-    }
-
-    .logout-button {
-      background: #806d7b;
-    }
-
-    .login-button:hover,
-    .logout-button:hover,
-    .save-button:hover {
-      opacity: .88;
-    }
-
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    .profile {
-      display: none;
-      align-items: center;
-      gap: 15px;
-      margin-top: 20px;
-      flex-wrap: wrap;
-    }
-
-    .avatar {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #fff0f6;
-    }
-
-    .profile-name {
-      font-weight: 800;
-    }
-
-    .profile-id {
-      color: #987f90;
-      font-size: 12px;
-      margin-top: 4px;
-      overflow-wrap: anywhere;
-    }
-
-    .role {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 6px 10px;
-      background: #fff0f6;
-      color: var(--primary);
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    #status {
-      margin-top: 15px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .settings {
-      display: none;
-      margin-top: 35px;
-    }
-
-    .settings-card {
-      background: white;
-      padding: 28px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      box-shadow: 0 10px 30px #74445d0b;
-      margin-bottom: 22px;
-    }
-
-    .settings-card > p {
-      color: var(--muted);
-      line-height: 1.6;
-      font-size: 14px;
-      margin-bottom: 22px;
-    }
-
-    .field {
-      margin-top: 19px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 13px;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-
-    .field input:not([type="color"]),
-    .field textarea,
-    .field select {
+    .campo input,
+    .campo textarea,
+    .campo select {
       width: 100%;
-      padding: 13px 15px;
-      border: 1px solid #ecd7e3;
+      padding: 12px 13px;
+      border: 1px solid var(--borda);
       border-radius: 11px;
       background: #fffafd;
-      color: var(--text);
-      font: 14px 'DM Sans', sans-serif;
+      color: var(--texto);
       outline: none;
     }
 
-    .field input:focus,
-    .field textarea:focus,
-    .field select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px #d66b9e20;
+    .campo input:focus,
+    .campo textarea:focus,
+    .campo select:focus {
+      border-color: var(--rosa);
+      box-shadow: 0 0 0 3px rgba(214,107,158,.1);
     }
 
-    .field textarea {
+    .campo textarea {
       min-height: 105px;
       resize: vertical;
     }
 
-    .field small {
-      display: block;
-      margin-top: 7px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
+    .campo small {
+      opacity: .65;
     }
 
-    .toggle-field {
+    .linha {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-top: 22px;
-      padding: 16px;
-      border-radius: 12px;
-      background: #fff5fa;
-    }
-
-    .toggle-field input {
-      width: 19px;
-      height: 19px;
-      accent-color: var(--primary);
-    }
-
-    .toggle-field label {
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .save-button {
-      width: 100%;
-      margin-top: 25px;
-    }
-
-    #settings-status {
-      margin-top: 15px;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .permission-denied {
-      display: none;
-      margin-top: 25px;
-      padding: 20px;
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    .color-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      justify-content: space-between;
       gap: 15px;
+      flex-wrap: wrap;
     }
 
-    .color-control {
+    .check {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px;
-      border: 1px solid var(--border);
+      gap: 10px;
+      font-weight: 800;
+      margin: 12px 0;
+    }
+
+    .check input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--rosa);
+    }
+
+    .acoes {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .status {
+      display: none;
+      margin: 15px 0;
+      padding: 12px 15px;
       border-radius: 12px;
-      background: #fffafd;
+      font-weight: 800;
+      font-size: .9rem;
     }
 
-    .color-control input {
-      width: 48px;
-      height: 42px;
-      border: 0;
-      background: transparent;
-      cursor: pointer;
+    .status.ok {
+      display: block;
+      color: var(--sucesso);
+      background: #eaf8f1;
     }
 
-    .color-control span {
-      font-size: 13px;
-      font-weight: 700;
+    .status.erro {
+      display: block;
+      color: var(--erro);
+      background: #fff0f1;
+    }
+
+    .status.aviso {
+      display: block;
+      color: #946a28;
+      background: #fff8e8;
+    }
+
+    .oculto {
+      display: none !important;
     }
 
     .preview {
-      margin-top: 24px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      background: #fffafd;
+      border: 1px solid var(--borda);
+      border-radius: 17px;
+      padding: 25px;
+      text-align: center;
+      background: var(--fundo);
     }
 
-    .preview-banner {
-      height: 130px;
-      background: linear-gradient(120deg, var(--primary), var(--secondary));
-      background-size: cover;
-      background-position: center;
-    }
-
-    .preview-content {
-      padding: 22px;
-    }
-
-    .preview-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font: 900 24px 'Nunito', sans-serif;
-      color: var(--primary);
-    }
-
-    .preview-logo {
-      display: none;
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
+    .preview img {
+      width: 75px;
+      height: 75px;
+      border-radius: 22px;
       object-fit: cover;
+      display: none;
+      margin: 0 auto 12px;
     }
 
-    .preview-content p {
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.6;
-      margin-top: 9px;
+    .preview h3 {
+      font-size: 1.5rem;
+      color: var(--rosa);
+      margin-bottom: 7px;
     }
 
-    .preview-action {
-      display: inline-block;
-      margin-top: 16px;
-      padding: 10px 16px;
-      color: white;
-      background: var(--primary);
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .preview.animated .preview-action {
-      animation: previewPulse 2s ease-in-out infinite;
-    }
-
-    @keyframes previewPulse {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-3px); }
-    }
-
-    .preview-note {
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.5;
+    .preview p {
+      opacity: .75;
     }
 
     footer {
+      padding: 25px;
       text-align: center;
-      padding: 30px 15px;
-      color: #987f90;
-      font-size: 13px;
+      opacity: .6;
+      font-size: .85rem;
     }
 
-    @media(max-width: 600px) {
+    @media (max-width: 700px) {
       header {
-        padding: 17px 5%;
+        padding: 15px 5%;
       }
 
-      main {
-        margin: 38px auto;
+      .container {
+        width: 94%;
+        margin: 22px auto;
       }
 
-      .back {
-        font-size: 13px;
+      .card {
+        padding: 19px;
       }
 
-      .settings-card {
-        padding: 20px;
-      }
-
-      .color-grid {
+      .grid {
         grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .perfil {
+        flex-wrap: wrap;
+      }
+
+      .perfil .botao {
+        width: 100%;
       }
     }
   </style>
@@ -457,619 +372,459 @@
 
 <body>
   <header>
-    <a class="brand" href="index.html">🌸 yumi.</a>
-    <a class="back" href="index.html">← Voltar ao site</a>
+    <a class="brand" href="/">🌸 yumi.</a>
+    <a class="back" href="/">← Voltar ao site oficial</a>
   </header>
 
-  <main>
-    <span class="eyebrow">CENTRAL DE CONTROLE</span>
-
-    <h1>Painel administrativo</h1>
-
-    <p class="intro">
-      Um espaço central para administrar a Yumi, organizar equipes
-      e gerenciar as comunidades que utilizam o bot.
-    </p>
-
-    <div class="notice" id="notice">
-      <strong>💜 Verificação de acesso</strong><br>
-      Entre com sua conta Discord para identificarmos seu perfil.
+  <main class="container">
+    <div class="intro">
+      <h1>Central de controle 🌸</h1>
+      <p>Gerencie as configurações e a aparência do site da Yumi.</p>
     </div>
 
-    <section class="card">
-      <div class="icon">💜</div>
+    <section class="card login" id="loginCard">
+      <div class="flor">🌸</div>
+      <h2>Acesso administrativo</h2>
+      <p>Conecte sua conta Discord para acessar as ferramentas administrativas da Yumi.</p>
+      <a class="botao" href="/auth/discord">Entrar com Discord</a>
+      <div id="loginStatus" class="status"></div>
+    </section>
 
-      <h2>Acesso pelo Discord</h2>
-
-      <p id="login-description">
-        Conecte sua conta Discord para iniciar a autenticação segura.
-      </p>
-
-      <a class="login-button" id="login" href="/auth/discord">
-        Entrar com Discord
-      </a>
-
-      <div class="profile" id="profile">
+    <section class="card oculto" id="perfilCard">
+      <div class="perfil" id="perfil">
         <img class="avatar" id="avatar" alt="Avatar do Discord">
-
-        <div>
-          <div class="profile-name" id="username"></div>
-          <div class="profile-id" id="user-id"></div>
-          <div class="role" id="user-role"></div>
-          <div class="profile-id" id="user-permissions"></div>
+        <div class="perfil-info">
+          <strong id="usuario">Usuário</strong>
+          <span id="cargo">Cargo não identificado</span>
+          <div class="permissoes" id="permissoes"></div>
         </div>
-
-        <button class="logout-button" id="logout">
-          Sair
-        </button>
+        <button class="botao perigo" id="sairBtn" type="button">Sair</button>
       </div>
-
-      <p id="status" role="status" aria-live="polite">
-        Verificando sessão...
-      </p>
     </section>
 
-    <h2 class="section-title">Áreas de administração</h2>
+    <div id="painel" class="oculto">
+      <section class="card" id="geralCard">
+        <h2>⚙️ Personalização geral</h2>
+        <p class="subtitulo">Altere as informações públicas do projeto.</p>
 
-    <div class="grid">
-      <article class="card">
-        <div class="icon">👑</div>
-        <h2>Administração principal</h2>
-        <p>Área reservada à equipe principal do projeto Yumi.</p>
-        <span class="tag">ACESSO RESTRITO</span>
-      </article>
-
-      <article class="card">
-        <div class="icon">🛡️</div>
-        <h2>Equipe de moderação</h2>
-        <p>Ferramentas de moderação conforme as permissões atribuídas.</p>
-        <span class="tag">PERMISSÕES LIMITADAS</span>
-      </article>
-
-      <article class="card">
-        <div class="icon">🏠</div>
-        <h2>Servidores</h2>
-        <p>Gestão individual das comunidades que utilizam a Yumi.</p>
-        <span class="tag">GESTÃO INDIVIDUAL</span>
-      </article>
-
-      <article class="card">
-        <div class="icon">📋</div>
-        <h2>Registros e atividades</h2>
-        <p>Consulta de ações administrativas e alterações de permissões.</p>
-        <span class="tag">EM PLANEJAMENTO</span>
-      </article>
-    </div>
-
-    <section class="settings" id="settings">
-      <h2 class="section-title">⚙️ Configurações gerais</h2>
-
-      <div class="settings-card">
-        <h2>Informações do projeto</h2>
-
-        <p>
-          Altere as informações gerais da YumiSite.
-          As alterações serão armazenadas no Cloudflare KV.
-        </p>
-
-        <div class="field">
-          <label for="config-name">Nome do projeto</label>
-          <input id="config-name" type="text" maxlength="80" required>
+        <div class="campo">
+          <label for="nome">Nome do projeto</label>
+          <input id="nome" maxlength="80" placeholder="Yumi">
         </div>
 
-        <div class="field">
-          <label for="config-description">Descrição</label>
-          <textarea id="config-description" maxlength="500" required></textarea>
+        <div class="campo">
+          <label for="descricao">Descrição</label>
+          <textarea id="descricao" maxlength="500" placeholder="Descrição do projeto"></textarea>
         </div>
 
-        <div class="field">
-          <label for="config-discord">Convite do Discord</label>
-          <input
-            id="config-discord"
-            type="url"
-            maxlength="300"
-            placeholder="https://discord.gg/..."
-          >
+        <div class="campo">
+          <label for="discord">Convite do Discord</label>
+          <input id="discord" type="url" placeholder="https://discord.gg/...">
         </div>
 
-        <div class="toggle-field">
-          <input id="config-maintenance" type="checkbox">
-          <label for="config-maintenance">
-            Ativar modo de manutenção
-          </label>
+        <label class="check">
+          <input id="manutencao" type="checkbox">
+          Ativar modo de manutenção
+        </label>
+
+        <div class="acoes">
+          <button class="botao" id="salvarGeral" type="button">Salvar configurações</button>
         </div>
-      </div>
+      </section>
 
-      <div class="settings-card">
-        <h2>🎨 Aparência da YumiSite</h2>
+      <section class="card" id="aparenciaCard">
+        <h2>🎨 Aparência do site</h2>
+        <p class="subtitulo">Personalize as cores, imagens e o tema visual da Yumi.</p>
 
-        <p>
-          Personalize o visual do projeto. Você pode escolher um tema,
-          alterar as cores e adicionar suas próprias imagens.
-        </p>
+        <div class="grid">
+          <div class="campo">
+            <label for="tema">Tema</label>
+            <select id="tema">
+              <option value="sakura">Sakura</option>
+              <option value="rosa">Rosa</option>
+              <option value="lilas">Lilás</option>
+              <option value="claro">Claro</option>
+            </select>
+          </div>
 
-        <div class="field">
-          <label for="appearance-theme">Tema visual</label>
-          <select id="appearance-theme">
-            <option value="sakura">🌸 Sakura</option>
-            <option value="rosa">💗 Rosa</option>
-            <option value="lilas">💜 Lilás</option>
-            <option value="claro">🤍 Claro</option>
-          </select>
-        </div>
+          <div class="campo">
+            <label for="corPrincipal">Cor principal</label>
+            <input id="corPrincipal" type="color" value="#d66b9e">
+          </div>
 
-        <div class="field">
-          <label>Cores personalizadas</label>
-
-          <div class="color-grid">
-            <div class="color-control">
-              <input id="appearance-primary" type="color" value="#d66b9e">
-              <span>Cor principal</span>
-            </div>
-
-            <div class="color-control">
-              <input id="appearance-secondary" type="color" value="#a98bd4">
-              <span>Cor secundária</span>
-            </div>
+          <div class="campo">
+            <label for="corSecundaria">Cor secundária</label>
+            <input id="corSecundaria" type="color" value="#a98bd4">
           </div>
         </div>
 
-        <div class="field">
-          <label for="appearance-logo">URL da logo</label>
-          <input
-            id="appearance-logo"
-            type="url"
-            placeholder="https://exemplo.com/logo.png"
-          >
-          <small>Use um endereço HTTPS direto para a imagem.</small>
+        <div class="campo">
+          <label for="logo">URL da logo</label>
+          <input id="logo" type="url" placeholder="https://...">
+          <small>Use uma imagem pública com endereço HTTPS.</small>
         </div>
 
-        <div class="field">
-          <label for="appearance-favicon">URL do favicon</label>
-          <input
-            id="appearance-favicon"
-            type="url"
-            placeholder="https://exemplo.com/favicon.png"
-          >
-          <small>Imagem pequena usada como ícone da página.</small>
+        <div class="campo">
+          <label for="favicon">URL do favicon</label>
+          <input id="favicon" type="url" placeholder="https://...">
         </div>
 
-        <div class="field">
-          <label for="appearance-banner">URL do banner</label>
-          <input
-            id="appearance-banner"
-            type="url"
-            placeholder="https://exemplo.com/banner.png"
-          >
-          <small>Imagem de capa exibida na pré-visualização.</small>
+        <div class="campo">
+          <label for="banner">URL do banner</label>
+          <input id="banner" type="url" placeholder="https://...">
         </div>
 
-        <div class="toggle-field">
-          <input id="appearance-animations" type="checkbox" checked>
-          <label for="appearance-animations">
-            Ativar efeitos e animações
-          </label>
+        <label class="check">
+          <input id="animacoes" type="checkbox" checked>
+          Ativar animações
+        </label>
+
+        <div class="acoes">
+          <button class="botao" id="salvarAparencia" type="button">Salvar aparência</button>
+          <button class="botao secundario" id="atualizarPreview" type="button">Atualizar prévia</button>
         </div>
 
-        <h2 style="margin-top:30px;">👀 Pré-visualização</h2>
-
-        <p>
-          Veja uma amostra das cores, logo e banner antes de salvar.
-        </p>
-
-        <div class="preview animated" id="appearance-preview">
-          <div class="preview-banner" id="preview-banner"></div>
-
-          <div class="preview-content">
-            <div class="preview-brand">
-              <img
-                class="preview-logo"
-                id="preview-logo"
-                alt="Prévia da logo"
-              >
-              <span id="preview-name">Yumi</span>
-            </div>
-
-            <p id="preview-description">
-              Seu bot multifuncional para Discord.
-            </p>
-
-            <span class="preview-action">Conheça a Yumi</span>
+        <div style="margin-top:25px">
+          <h3 style="margin-bottom:12px">Prévia</h3>
+          <div class="preview" id="preview">
+            <img id="previewLogo" alt="Prévia da logo">
+            <h3 id="previewNome">Yumi 🌸</h3>
+            <p id="previewDescricao">Sua companheira multifuncional para Discord.</p>
           </div>
         </div>
+      </section>
 
-        <p class="preview-note">
-          Esta é uma prévia ilustrativa dentro do painel.
-          As alterações ainda precisam ser aplicadas ao site público.
-        </p>
-      </div>
-
-      <button class="save-button" id="save-button" type="button">
-        💾 Salvar todas as alterações
-      </button>
-
-      <p id="settings-status" role="status" aria-live="polite"></p>
-    </section>
-
-    <div class="permission-denied" id="permission-denied">
-      <strong>🔒 Acesso restrito</strong><br>
-      Sua conta não possui permissão para acessar as configurações.
+      <section class="card" id="informacoesCard">
+        <h2>📋 Informações da conta</h2>
+        <p class="subtitulo">Sua identidade e permissões administrativas são verificadas pelo servidor.</p>
+        <div id="detalhesConta">Carregando informações...</div>
+      </section>
     </div>
+
+    <div id="mensagem" class="status"></div>
   </main>
 
-  <footer>
-    © 2026 Yumi — Central administrativa
-  </footer>
+  <footer>Yumi — Central administrativa 🌸</footer>
 
   <script>
-    const login = document.getElementById("login");
-    const profile = document.getElementById("profile");
-    const statusText = document.getElementById("status");
-    const notice = document.getElementById("notice");
-    const settings = document.getElementById("settings");
-    const denied = document.getElementById("permission-denied");
-    const settingsStatus = document.getElementById("settings-status");
-    const saveButton = document.getElementById("save-button");
+    const $ = id => document.getElementById(id);
 
-    let podeConfigurar = false;
+    let configuracoesAtuais = null;
+    let usuarioAtual = null;
+    let permissoesAtuais = [];
 
-    const temas = {
-      sakura: {
-        principal: "#d66b9e",
-        secundaria: "#a98bd4"
-      },
-      rosa: {
-        principal: "#e56f9a",
-        secundaria: "#f3a6c8"
-      },
-      lilas: {
-        principal: "#9b82c8",
-        secundaria: "#c4a5e8"
-      },
-      claro: {
-        principal: "#c47d9e",
-        secundaria: "#8c91bd"
-      }
-    };
+    function mostrarMensagem(texto, tipo = "ok") {
+      const elemento = $("mensagem");
+      elemento.textContent = texto;
+      elemento.className = `status ${tipo}`;
 
-    function obterValor(id) {
-      return document.getElementById(id).value;
-    }
-
-    function definirValor(id, valor) {
-      document.getElementById(id).value = valor;
-    }
-
-    function urlSegura(valor) {
-      if (!valor) return "";
-
-      try {
-        const url = new URL(valor);
-
-        if (url.protocol !== "https:") {
-          return "";
-        }
-
-        return url.href;
-      } catch {
-        return "";
-      }
-    }
-
-    function aplicarPrevia() {
-      const primaria = obterValor("appearance-primary");
-      const secundaria = obterValor("appearance-secondary");
-      const logo = urlSegura(obterValor("appearance-logo"));
-      const banner = urlSegura(obterValor("appearance-banner"));
-      const animacoes = document.getElementById(
-        "appearance-animations"
-      ).checked;
-
-      const nome = obterValor("config-name") || "Yumi";
-      const descricao = obterValor("config-description") ||
-        "Seu bot multifuncional para Discord.";
-
-      document.documentElement.style.setProperty(
-        "--primary",
-        primaria
-      );
-
-      document.documentElement.style.setProperty(
-        "--secondary",
-        secundaria
-      );
-
-      document.getElementById("preview-name").textContent = nome;
-
-      document.getElementById("preview-description").textContent =
-        descricao;
-
-      const preview = document.getElementById("appearance-preview");
-
-      preview.classList.toggle("animated", animacoes);
-
-      const bannerElement = document.getElementById("preview-banner");
-
-      bannerElement.style.backgroundImage = banner
-        ? `url("${banner}")`
-        : `linear-gradient(120deg, ${primaria}, ${secundaria})`;
-
-      const logoElement = document.getElementById("preview-logo");
-
-      if (logo) {
-        logoElement.src = logo;
-        logoElement.style.display = "block";
-      } else {
-        logoElement.removeAttribute("src");
-        logoElement.style.display = "none";
-      }
-    }
-
-    function aplicarTemaSelecionado() {
-      const tema = obterValor("appearance-theme");
-      const cores = temas[tema];
-
-      if (!cores) return;
-
-      definirValor("appearance-primary", cores.principal);
-      definirValor("appearance-secondary", cores.secundaria);
-
-      aplicarPrevia();
-    }
-
-    document.getElementById("appearance-theme")
-      .addEventListener("change", aplicarTemaSelecionado);
-
-    [
-      "appearance-primary",
-      "appearance-secondary",
-      "appearance-logo",
-      "appearance-banner",
-      "appearance-animations",
-      "config-name",
-      "config-description"
-    ].forEach(id => {
-      const elemento = document.getElementById(id);
-
-      elemento.addEventListener("input", aplicarPrevia);
-      elemento.addEventListener("change", aplicarPrevia);
-    });
-
-    async function api(url, options = {}) {
-      return fetch(url, {
-        ...options,
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: {
-          ...(options.headers || {})
-        }
+      window.scrollTo({
+        top: elemento.getBoundingClientRect().top + window.scrollY - 100,
+        behavior: "smooth"
       });
     }
 
-    async function carregarConfiguracoes() {
-      settingsStatus.textContent = "Carregando configurações...";
+    function temPermissao(nome) {
+      return permissoesAtuais.includes("todas") ||
+        permissoesAtuais.includes(nome);
+    }
 
-      try {
-        const response = await api("/api/admin/configuracoes");
+    function aplicarPermissoes() {
+      const podeConfigurar = temPermissao("configuracoes");
 
-        if (response.status === 401) {
-          settingsStatus.textContent =
-            "Sua sessão expirou. Entre novamente.";
-          return;
-        }
+      $("geralCard").classList.toggle("oculto", !podeConfigurar);
+      $("aparenciaCard").classList.toggle("oculto", !podeConfigurar);
 
-        if (response.status === 403) {
-          settings.style.display = "none";
-          denied.style.display = "block";
-          return;
-        }
-
-        const data = await response.json();
-
-        if (!response.ok || !data.sucesso) {
-          throw new Error(
-            data.erro || "Não foi possível carregar as configurações."
-          );
-        }
-
-        const config = data.configuracoes;
-        const aparencia = config.aparencia || {};
-
-        definirValor("config-name", config.nome || "");
-        definirValor("config-description", config.descricao || "");
-        definirValor("config-discord", config.discord || "");
-
-        document.getElementById("config-maintenance").checked =
-          Boolean(config.manutencao);
-
-        definirValor(
-          "appearance-theme",
-          aparencia.tema || "sakura"
-        );
-
-        definirValor(
-          "appearance-primary",
-          aparencia.corPrincipal || "#d66b9e"
-        );
-
-        definirValor(
-          "appearance-secondary",
-          aparencia.corSecundaria || "#a98bd4"
-        );
-
-        definirValor(
-          "appearance-logo",
-          aparencia.logo || ""
-        );
-
-        definirValor(
-          "appearance-favicon",
-          aparencia.favicon || ""
-        );
-
-        definirValor(
-          "appearance-banner",
-          aparencia.banner || ""
-        );
-
-        document.getElementById("appearance-animations").checked =
-          aparencia.animacoes !== false;
-
-        aplicarPrevia();
-
-        settingsStatus.textContent =
-          "Configurações carregadas com sucesso.";
-      } catch (error) {
-        settingsStatus.textContent = error.message;
+      if (!podeConfigurar) {
+        mostrarMensagem("Sua conta não possui permissão para editar configurações.", "aviso");
       }
     }
 
-    saveButton.addEventListener("click", async () => {
-      if (!podeConfigurar) {
-        settingsStatus.textContent =
-          "Você não possui permissão para salvar.";
+    function mostrarUsuario(dados) {
+      const usuario = dados.usuario || dados.user || dados.discord || dados;
+
+      usuarioAtual = usuario;
+
+      const nome = usuario.global_name ||
+        usuario.username ||
+        usuario.nome ||
+        "Usuário Discord";
+
+      const id = usuario.id || usuario.discord_id || "";
+
+      const avatar = usuario.avatar_url ||
+        (usuario.avatar && id
+          ? `https://cdn.discordapp.com/avatars/${id}/${usuario.avatar}.png`
+          : "");
+
+      $("usuario").textContent = nome;
+      $("avatar").src = avatar ||
+        "https://cdn.discordapp.com/embed/avatars/0.png";
+
+      const cargo = dados.cargo || dados.role || "Membro da equipe";
+      $("cargo").textContent = `Cargo: ${cargo}`;
+
+      const permissoes = dados.permissoes ||
+        dados.permissions ||
+        [];
+
+      permissoesAtuais = Array.isArray(permissoes)
+        ? permissoes
+        : [];
+
+      $("permissoes").innerHTML = "";
+
+      if (permissoesAtuais.length) {
+        permissoesAtuais.forEach(permissao => {
+          const tag = document.createElement("span");
+          tag.className = "permissao";
+          tag.textContent = permissao;
+          $("permissoes").appendChild(tag);
+        });
+      } else {
+        const tag = document.createElement("span");
+        tag.className = "permissao";
+        tag.textContent = "Sem permissões";
+        $("permissoes").appendChild(tag);
+      }
+
+      $("perfilCard").classList.remove("oculto");
+      $("loginCard").classList.add("oculto");
+      $("painel").classList.remove("oculto");
+
+      aplicarPermissoes();
+
+      $("detalhesConta").textContent =
+        `Conta: ${nome} | ID: ${id || "Não informado"} | Cargo: ${cargo}`;
+    }
+
+    async function requisicao(url, opcoes = {}) {
+      const resposta = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...opcoes,
+        headers: {
+          ...(opcoes.headers || {})
+        }
+      });
+
+      let dados = {};
+
+      try {
+        dados = await resposta.json();
+      } catch {
+        throw new Error("O servidor retornou uma resposta inválida.");
+      }
+
+      if (!resposta.ok) {
+        throw new Error(
+          dados.mensagem ||
+          dados.erro ||
+          `Erro HTTP ${resposta.status}`
+        );
+      }
+
+      return dados;
+    }
+
+    async function verificarSessao() {
+      try {
+        const dados = await requisicao("/api/me");
+
+        if (dados.autenticado !== true &&
+            dados.autorizado !== true &&
+            dados.sucesso !== true) {
+          throw new Error("Sessão não autenticada.");
+        }
+
+        if (dados.autorizado === false) {
+          throw new Error("Sua conta não possui autorização administrativa.");
+        }
+
+        mostrarUsuario(dados);
+        await carregarConfiguracoes();
+
+      } catch (erro) {
+        $("loginCard").classList.remove("oculto");
+        $("perfilCard").classList.add("oculto");
+        $("painel").classList.add("oculto");
+
+        $("loginStatus").textContent = erro.message;
+        $("loginStatus").className = "status aviso";
+      }
+    }
+
+    async function carregarConfiguracoes() {
+      if (!temPermissao("configuracoes")) return;
+
+      try {
+        const dados = await requisicao("/api/admin/configuracoes");
+
+        if (!dados.sucesso || !dados.configuracoes) {
+          throw new Error(dados.mensagem || "Não foi possível carregar as configurações.");
+        }
+
+        configuracoesAtuais = dados.configuracoes;
+        preencherFormulario(configuracoesAtuais);
+
+      } catch (erro) {
+        mostrarMensagem(`Erro ao carregar: ${erro.message}`, "erro");
+      }
+    }
+
+    function preencherFormulario(config) {
+      const aparencia = config.aparencia || {};
+
+      $("nome").value = config.nome || "";
+      $("descricao").value = config.descricao || "";
+      $("discord").value = config.discord || "";
+      $("manutencao").checked = config.manutencao === true;
+
+      $("tema").value = aparencia.tema || "sakura";
+      $("corPrincipal").value = aparencia.corPrincipal || "#d66b9e";
+      $("corSecundaria").value = aparencia.corSecundaria || "#a98bd4";
+      $("logo").value = aparencia.logo || "";
+      $("favicon").value = aparencia.favicon || "";
+      $("banner").value = aparencia.banner || "";
+      $("animacoes").checked = aparencia.animacoes !== false;
+
+      atualizarPreview();
+    }
+
+    function coletarConfiguracoes() {
+      return {
+        nome: $("nome").value.trim(),
+        descricao: $("descricao").value.trim(),
+        discord: $("discord").value.trim(),
+        manutencao: $("manutencao").checked,
+        aparencia: {
+          tema: $("tema").value,
+          corPrincipal: $("corPrincipal").value,
+          corSecundaria: $("corSecundaria").value,
+          logo: $("logo").value.trim(),
+          favicon: $("favicon").value.trim(),
+          banner: $("banner").value.trim(),
+          animacoes: $("animacoes").checked
+        }
+      };
+    }
+
+    function validarFormulario(config) {
+      if (!config.nome) {
+        throw new Error("Informe o nome do projeto.");
+      }
+
+      if (!config.descricao) {
+        throw new Error("Informe a descrição do projeto.");
+      }
+
+      for (const [nome, valor] of Object.entries({
+        "Convite do Discord": config.discord,
+        "Logo": config.aparencia.logo,
+        "Favicon": config.aparencia.favicon,
+        "Banner": config.aparencia.banner
+      })) {
+        if (!valor) continue;
+
+        let url;
+
+        try {
+          url = new URL(valor);
+        } catch {
+          throw new Error(`${nome}: endereço inválido.`);
+        }
+
+        if (url.protocol !== "https:") {
+          throw new Error(`${nome}: utilize um endereço HTTPS.`);
+        }
+      }
+    }
+
+    async function salvarConfiguracoes() {
+      if (!temPermissao("configuracoes")) {
+        mostrarMensagem("Você não tem permissão para salvar configurações.", "erro");
         return;
       }
 
-      const dados = {
-        nome: obterValor("config-name").trim(),
-        descricao: obterValor("config-description"),
-        discord: obterValor("config-discord").trim(),
-        manutencao: document.getElementById(
-          "config-maintenance"
-        ).checked,
-
-        aparencia: {
-          tema: obterValor("appearance-theme"),
-          corPrincipal: obterValor("appearance-primary"),
-          corSecundaria: obterValor("appearance-secondary"),
-          logo: obterValor("appearance-logo").trim(),
-          favicon: obterValor("appearance-favicon").trim(),
-          banner: obterValor("appearance-banner").trim(),
-          animacoes: document.getElementById(
-            "appearance-animations"
-          ).checked
-        }
-      };
-
-      saveButton.disabled = true;
-      saveButton.textContent = "Salvando...";
-      settingsStatus.textContent = "Enviando alterações...";
-
       try {
-        const response = await api("/api/admin/configuracoes", {
+        const config = coletarConfiguracoes();
+        validarFormulario(config);
+
+        const dados = await requisicao("/api/admin/configuracoes", {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(dados)
+          body: JSON.stringify(config)
         });
 
-        const result = await response.json();
-
-        if (response.status === 401) {
-          throw new Error("Sessão expirada. Entre novamente.");
+        if (!dados.sucesso) {
+          throw new Error(dados.mensagem || "O servidor não confirmou o salvamento.");
         }
 
-        if (response.status === 403) {
-          podeConfigurar = false;
-          settings.style.display = "none";
-          denied.style.display = "block";
-          throw new Error("Acesso negado pelo servidor.");
-        }
+        configuracoesAtuais = config;
 
-        if (!response.ok || !result.sucesso) {
-          throw new Error(
-            result.erro || "Não foi possível salvar."
-          );
-        }
+        mostrarMensagem(
+          "Configurações salvas! O site público carregará as alterações.",
+          "ok"
+        );
 
-        settingsStatus.textContent =
-          "✅ " + result.mensagem;
+        atualizarPreview();
 
-      } catch (error) {
-        settingsStatus.textContent =
-          "❌ " + error.message;
-      } finally {
-        saveButton.disabled = false;
-        saveButton.textContent = "💾 Salvar todas as alterações";
-      }
-    });
-
-    async function checkSession() {
-      try {
-        const response = await api("/api/me");
-
-        if (response.status === 401) {
-          login.style.display = "inline-flex";
-          profile.style.display = "none";
-          statusText.textContent = "Você ainda não entrou.";
-          return;
-        }
-
-        if (!response.ok) {
-          throw new Error("Falha ao verificar a sessão.");
-        }
-
-        const data = await response.json();
-
-        if (!data.autenticado || !data.usuario) {
-          throw new Error("Resposta de sessão inválida.");
-        }
-
-        const user = data.usuario;
-        const permissoes = user.permissoes || [];
-
-        document.getElementById("username").textContent =
-          user.username || "Usuário Discord";
-
-        document.getElementById("user-id").textContent =
-          "ID: " + user.id;
-
-        document.getElementById("user-role").textContent =
-          "Cargo: " + (user.cargo || "Usuário");
-
-        document.getElementById("user-permissions").textContent =
-          "Permissões: " + (permissoes.join(", ") || "Nenhuma");
-
-        document.getElementById("avatar").src = user.avatar
-          ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png`
-          : "https://cdn.discordapp.com/embed/avatars/0.png";
-
-        login.style.display = "none";
-        profile.style.display = "flex";
-
-        statusText.textContent =
-          "Identidade confirmada. Cargo: " +
-          (user.cargo || "Usuário");
-
-        notice.textContent =
-          "Conta Discord conectada. Sua identidade e seu cargo foram identificados.";
-
-        podeConfigurar =
-          permissoes.includes("todas") ||
-          permissoes.includes("configuracoes");
-
-        if (podeConfigurar) {
-          settings.style.display = "block";
-          denied.style.display = "none";
-          await carregarConfiguracoes();
-        } else {
-          settings.style.display = "none";
-          denied.style.display = "block";
-        }
-
-      } catch (error) {
-        statusText.textContent =
-          error.message || "Não foi possível verificar sua sessão.";
+      } catch (erro) {
+        mostrarMensagem(`Não foi possível salvar: ${erro.message}`, "erro");
       }
     }
 
-    document.getElementById("logout").addEventListener("click", () => {
+    function atualizarPreview() {
+      const config = coletarConfiguracoes();
+
+      $("previewNome").textContent = config.nome || "Yumi 🌸";
+      $("previewDescricao").textContent =
+        config.descricao || "Sua companheira multifuncional para Discord.";
+
+      $("preview").style.setProperty("--rosa", config.aparencia.corPrincipal);
+      $("preview").style.background =
+        config.aparencia.tema === "lilas" ? "#f7f1ff" :
+        config.aparencia.tema === "rosa" ? "#fff0f6" :
+        config.aparencia.tema === "claro" ? "#ffffff" :
+        "#fff5fa";
+
+      $("previewNome").style.color = config.aparencia.corPrincipal;
+
+      const logo = config.aparencia.logo;
+
+      if (logo) {
+        try {
+          const url = new URL(logo);
+          if (url.protocol !== "https:") throw new Error();
+
+          $("previewLogo").src = url.href;
+          $("previewLogo").style.display = "block";
+        } catch {
+          $("previewLogo").style.display = "none";
+        }
+      } else {
+        $("previewLogo").style.display = "none";
+      }
+    }
+
+    $("salvarGeral").addEventListener("click", salvarConfiguracoes);
+    $("salvarAparencia").addEventListener("click", salvarConfiguracoes);
+    $("atualizarPreview").addEventListener("click", atualizarPreview);
+
+    $("sairBtn").addEventListener("click", () => {
       window.location.href = "/auth/logout";
     });
 
-    checkSession();
+    [
+      "nome", "descricao", "tema", "corPrincipal",
+      "corSecundaria", "logo", "favicon", "banner"
+    ].forEach(id => {
+      $(id).addEventListener("input", atualizarPreview);
+    });
+
+    verificarSessao();
   </script>
 </body>
 </html>
