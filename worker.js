@@ -102,6 +102,7 @@ async function createSession(user, secret) {
       JSON.stringify({
         id: user.id,
         username: user.username,
+        global_name: user.global_name,
         avatar: user.avatar,
         exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
       })
@@ -383,7 +384,7 @@ export default {
       });
     }
 
-    // CONFIGURAÇÕES PÚBLICAS DO SITE
+    // CONFIGURAÇÕES PÚBLICAS
     if (url.pathname === "/api/public/configuracoes") {
       if (request.method !== "GET") {
         return json({
@@ -411,7 +412,7 @@ export default {
       }
     }
 
-    // INICIAR LOGIN DO DISCORD
+    // INICIAR LOGIN
     if (url.pathname === "/auth/discord") {
       if (!env.DISCORD_CLIENT_ID) {
         return json({
@@ -465,7 +466,7 @@ export default {
       });
     }
 
-    // RETORNO DO LOGIN DO DISCORD
+    // RETORNO DO LOGIN
     if (url.pathname === "/auth/discord/callback") {
       if (
         !env.DISCORD_CLIENT_ID ||
@@ -697,7 +698,7 @@ export default {
       }
     }
 
-    // IDENTIFICAR USUÁRIO LOGADO
+    // IDENTIFICAR USUÁRIO E PERMISSÕES
     if (url.pathname === "/api/me") {
       if (!env.SESSION_SECRET) {
         return json({
@@ -712,19 +713,29 @@ export default {
 
       if (!user) {
         return json({
-          autenticado: false
+          autenticado: false,
+          autorizado: false
         }, 401);
       }
 
       const acesso = obterCargo(user.id);
 
+      const autorizado =
+        acesso.permissoes.includes("todas") ||
+        acesso.permissoes.includes("configuracoes") ||
+        acesso.permissoes.includes("tecnico") ||
+        acesso.permissoes.includes("logs");
+
       return json({
         autenticado: true,
+        autorizado,
         usuario: {
           ...user,
           cargo: acesso.cargo,
           permissoes: acesso.permissoes
-        }
+        },
+        cargo: acesso.cargo,
+        permissoes: acesso.permissoes
       });
     }
 
