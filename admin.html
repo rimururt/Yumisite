@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,18 +8,22 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --rosa: #d66b9e;
-      --lilas: #a98bd4;
-      --fundo: #fff5fa;
-      --texto: #493744;
-      --branco: #fff;
-      --borda: #f1dfeb;
-      --sucesso: #399b75;
-      --erro: #cf5265;
+      --pink: #ed91b7;
+      --pink-dark: #d96f9d;
+      --pink-light: #fff0f6;
+      --purple: #a995d5;
+      --text: #554653;
+      --muted: #927f90;
+      --white: #ffffff;
+      --background: #fff8fb;
+      --border: #f4e2ec;
+      --success: #4baf83;
+      --danger: #dc647b;
+      --shadow: 0 12px 35px rgba(180, 120, 155, .10);
     }
 
     * {
@@ -30,173 +33,229 @@
     }
 
     body {
-      font-family: "Nunito", sans-serif;
-      background: var(--fundo);
-      color: var(--texto);
       min-height: 100vh;
+      font-family: "DM Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 5%, #ffe6f1 0, transparent 30%),
+        radial-gradient(circle at 90% 90%, #eee7ff 0, transparent 30%),
+        var(--background);
     }
 
     button, input, textarea, select {
       font: inherit;
     }
 
-    a {
-      color: inherit;
-      text-decoration: none;
+    button {
+      cursor: pointer;
     }
 
-    header {
-      padding: 17px 6%;
-      background: rgba(255,255,255,.88);
-      border-bottom: 1px solid var(--borda);
+    .topbar {
+      min-height: 76px;
+      padding: 15px 6%;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 15px;
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      backdrop-filter: blur(12px);
+      justify-content: space-between;
+      gap: 20px;
+      background: rgba(255,255,255,.85);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(15px);
     }
 
     .brand {
-      color: var(--rosa);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: "Nunito", sans-serif;
+      font-size: 23px;
       font-weight: 900;
-      font-size: 1.45rem;
+      color: var(--pink-dark);
     }
 
-    .back {
-      color: var(--rosa);
-      font-weight: 800;
+    .brand-icon {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      background: var(--pink-light);
+      border-radius: 15px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-mini {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .user-mini img {
+      width: 37px;
+      height: 37px;
+      border-radius: 50%;
     }
 
     .container {
       width: min(1100px, 92%);
-      margin: 35px auto;
+      margin: 40px auto;
     }
 
-    .intro {
-      margin-bottom: 25px;
+    .welcome {
+      margin-bottom: 30px;
     }
 
-    .intro h1 {
-      font-size: clamp(1.8rem, 5vw, 2.5rem);
-      font-weight: 900;
+    .eyebrow {
+      color: var(--pink-dark);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
     }
 
-    .intro p {
-      opacity: .7;
-      margin-top: 5px;
+    h1 {
+      font-family: "Nunito", sans-serif;
+      font-size: clamp(28px, 5vw, 40px);
+      margin: 8px 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      line-height: 1.7;
     }
 
     .card {
-      background: var(--branco);
-      border: 1px solid var(--borda);
-      border-radius: 20px;
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--border);
+      border-radius: 23px;
       padding: 25px;
-      margin-bottom: 20px;
-      box-shadow: 0 8px 25px rgba(100, 60, 90, .04);
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
     }
 
     .card h2 {
-      font-size: 1.25rem;
+      font-family: "Nunito", sans-serif;
+      font-size: 21px;
       margin-bottom: 7px;
     }
 
-    .subtitulo {
-      opacity: .7;
-      font-size: .92rem;
-      margin-bottom: 20px;
+    .card-description {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 23px;
     }
 
-    .login {
+    .login-card {
+      max-width: 490px;
+      margin: 80px auto;
       text-align: center;
-      padding: 45px 25px;
+      padding: 40px 30px;
     }
 
-    .login .flor {
-      font-size: 3rem;
-      margin-bottom: 12px;
+    .login-icon {
+      width: 75px;
+      height: 75px;
+      margin: 0 auto 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 25px;
+      background: var(--pink-light);
+      font-size: 35px;
     }
 
-    .login p {
-      max-width: 450px;
-      margin: 10px auto 22px;
-      line-height: 1.7;
-      opacity: .75;
-    }
-
-    .botao {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .button {
       border: 0;
-      border-radius: 12px;
-      padding: 12px 20px;
-      background: linear-gradient(135deg, var(--rosa), var(--lilas));
-      color: white;
-      font-weight: 900;
-      cursor: pointer;
+      border-radius: 13px;
+      padding: 12px 19px;
+      font-weight: 800;
       transition: .2s;
     }
 
-    .botao:hover {
+    .button:hover {
       transform: translateY(-2px);
-      filter: brightness(1.03);
+      filter: brightness(.98);
     }
 
-    .botao.secundario {
-      background: #fff2f8;
-      color: var(--rosa);
+    .primary {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      color: white;
+      box-shadow: 0 7px 17px rgba(217,111,157,.2);
     }
 
-    .botao.perigo {
-      background: #fff0f1;
-      color: var(--erro);
+    .secondary {
+      background: var(--pink-light);
+      color: var(--pink-dark);
     }
 
-    .perfil {
-      display: none;
-      align-items: center;
-      gap: 15px;
+    .danger {
+      background: #fff0f2;
+      color: var(--danger);
     }
 
-    .avatar {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      background: #f8e7f1;
-      object-fit: cover;
+    .discord-button {
+      width: 100%;
+      margin-top: 25px;
+      background: #5865f2;
+      color: white;
+      padding: 15px;
     }
 
-    .perfil-info {
-      flex: 1;
-      min-width: 0;
+    .logout {
+      background: #fff0f2;
+      color: var(--danger);
+      padding: 9px 13px;
+      font-size: 12px;
     }
 
-    .perfil-info strong {
-      display: block;
-      font-size: 1.1rem;
-    }
-
-    .perfil-info span {
-      opacity: .7;
-      font-size: .9rem;
-    }
-
-    .permissoes {
+    .profile {
       display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      margin-top: 10px;
+      align-items: center;
+      gap: 17px;
+      padding: 20px;
+      background: var(--pink-light);
+      border-radius: 17px;
+      margin-bottom: 25px;
     }
 
-    .permissao {
-      background: #f8edf5;
-      color: #9c5b83;
+    .profile img {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      border: 3px solid white;
+    }
+
+    .profile-name {
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .profile-role {
+      color: var(--pink-dark);
+      font-size: 13px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .permission-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 9px;
       border-radius: 20px;
-      padding: 5px 10px;
-      font-size: .78rem;
+      background: white;
+      color: var(--purple);
+      font-size: 11px;
       font-weight: 800;
     }
 
@@ -206,625 +265,773 @@
       gap: 17px;
     }
 
-    .campo {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    .field {
       margin-bottom: 17px;
     }
 
-    .campo label {
+    .field label {
+      display: block;
       font-weight: 800;
-      font-size: .9rem;
+      font-size: 13px;
+      margin-bottom: 8px;
     }
 
-    .campo input,
-    .campo textarea,
-    .campo select {
+    .field input,
+    .field textarea,
+    .field select {
       width: 100%;
-      padding: 12px 13px;
-      border: 1px solid var(--borda);
-      border-radius: 11px;
+      border: 1px solid var(--border);
       background: #fffafd;
-      color: var(--texto);
+      border-radius: 12px;
+      padding: 13px;
+      color: var(--text);
       outline: none;
+      transition: .2s;
     }
 
-    .campo input:focus,
-    .campo textarea:focus,
-    .campo select:focus {
-      border-color: var(--rosa);
-      box-shadow: 0 0 0 3px rgba(214,107,158,.1);
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 3px rgba(237,145,183,.12);
     }
 
-    .campo textarea {
-      min-height: 105px;
+    .field textarea {
+      min-height: 95px;
       resize: vertical;
     }
 
-    .campo small {
-      opacity: .65;
-    }
-
-    .linha {
+    .check-row {
       display: flex;
       align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff7fa;
+      margin-bottom: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .check-row input {
+      accent-color: var(--pink-dark);
+      width: 17px;
+      height: 17px;
+    }
+
+    .team-member {
+      display: flex;
       justify-content: space-between;
-      gap: 15px;
-      flex-wrap: wrap;
-    }
-
-    .check {
-      display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      margin: 12px 0;
+      gap: 15px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      margin-bottom: 12px;
+      background: #fffafd;
     }
 
-    .check input {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--rosa);
+    .team-info strong {
+      display: block;
+      margin-bottom: 5px;
     }
 
-    .acoes {
+    .team-info small {
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .team-actions {
       display: flex;
-      gap: 10px;
+      gap: 7px;
       flex-wrap: wrap;
-      margin-top: 10px;
+    }
+
+    .team-actions button {
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+
+    .protected {
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .notice {
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: #fff6e9;
+      color: #a27638;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 18px;
     }
 
     .status {
-      display: none;
-      margin: 15px 0;
       padding: 12px 15px;
       border-radius: 12px;
-      font-weight: 800;
-      font-size: .9rem;
-    }
-
-    .status.ok {
-      display: block;
-      color: var(--sucesso);
-      background: #eaf8f1;
-    }
-
-    .status.erro {
-      display: block;
-      color: var(--erro);
-      background: #fff0f1;
-    }
-
-    .status.aviso {
-      display: block;
-      color: #946a28;
-      background: #fff8e8;
-    }
-
-    .oculto {
-      display: none !important;
-    }
-
-    .preview {
-      border: 1px solid var(--borda);
-      border-radius: 17px;
-      padding: 25px;
-      text-align: center;
-      background: var(--fundo);
-    }
-
-    .preview img {
-      width: 75px;
-      height: 75px;
-      border-radius: 22px;
-      object-fit: cover;
+      margin-bottom: 15px;
+      font-size: 13px;
       display: none;
-      margin: 0 auto 12px;
     }
 
-    .preview h3 {
-      font-size: 1.5rem;
-      color: var(--rosa);
-      margin-bottom: 7px;
+    .status.success {
+      display: block;
+      color: #267d59;
+      background: #eaf9f1;
     }
 
-    .preview p {
-      opacity: .75;
+    .status.error {
+      display: block;
+      color: #b7435d;
+      background: #fff0f2;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 25px;
+      background: #fffafd;
+      border-radius: 13px;
     }
 
     footer {
-      padding: 25px;
       text-align: center;
-      opacity: .6;
-      font-size: .85rem;
+      padding: 30px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    [hidden] {
+      display: none !important;
     }
 
     @media (max-width: 700px) {
-      header {
-        padding: 15px 5%;
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        padding: 13px 4%;
       }
 
       .container {
-        width: 94%;
-        margin: 22px auto;
+        margin-top: 25px;
       }
 
       .card {
         padding: 19px;
       }
 
-      .grid {
-        grid-template-columns: 1fr;
-        gap: 0;
-      }
-
-      .perfil {
-        flex-wrap: wrap;
-      }
-
-      .perfil .botao {
-        width: 100%;
+      .team-member {
+        align-items: flex-start;
+        flex-direction: column;
       }
     }
   </style>
 </head>
 
 <body>
-  <header>
-    <a class="brand" href="/">🌸 yumi.</a>
-    <a class="back" href="/">← Voltar ao site oficial</a>
-  </header>
 
-  <main class="container">
-    <div class="intro">
-      <h1>Central de controle 🌸</h1>
-      <p>Gerencie as configurações e a aparência do site da Yumi.</p>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon">🌸</span>
+    Yumi
+  </div>
+
+  <div class="top-actions">
+    <div class="user-mini" id="userMini">
+      <img id="miniAvatar" src="" alt="Avatar">
+      <span id="miniName"></span>
     </div>
 
-    <section class="card login" id="loginCard">
-      <div class="flor">🌸</div>
-      <h2>Acesso administrativo</h2>
-      <p>Conecte sua conta Discord para acessar as ferramentas administrativas da Yumi.</p>
-      <a class="botao" href="/auth/discord">Entrar com Discord</a>
-      <div id="loginStatus" class="status"></div>
-    </section>
+    <button class="button logout" id="logoutButton" hidden onclick="sair()">
+      Sair
+    </button>
+  </div>
+</header>
 
-    <section class="card oculto" id="perfilCard">
-      <div class="perfil" id="perfil">
-        <img class="avatar" id="avatar" alt="Avatar do Discord">
-        <div class="perfil-info">
-          <strong id="usuario">Usuário</strong>
-          <span id="cargo">Cargo não identificado</span>
-          <div class="permissoes" id="permissoes"></div>
+<main class="container">
+
+  <section id="loginSection" class="card login-card" hidden>
+    <div class="login-icon">🌸</div>
+    <p class="eyebrow">Central de controle</p>
+    <h1>Painel administrativo</h1>
+    <p class="subtitle">
+      Conecte sua conta Discord para acessar as ferramentas administrativas da Yumi.
+    </p>
+
+    <button class="button discord-button" onclick="entrarDiscord()">
+      Entrar com Discord
+    </button>
+  </section>
+
+  <section id="deniedSection" class="card login-card" hidden>
+    <div class="login-icon">🔒</div>
+    <h1>Acesso não autorizado</h1>
+    <p class="subtitle">
+      Sua conta Discord foi identificada, mas não possui permissão para acessar este painel.
+    </p>
+    <button class="button logout" onclick="sair()">Sair</button>
+  </section>
+
+  <section id="panelSection" hidden>
+
+    <div class="welcome">
+      <p class="eyebrow">Yumi • Administração</p>
+      <h1>Central de controle</h1>
+      <p class="subtitle">
+        Gerencie as configurações e a equipe administrativa do projeto.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>♡ Identidade administrativa</h2>
+      <p class="card-description">
+        Conta Discord autenticada e permissões reconhecidas.
+      </p>
+
+      <div class="profile">
+        <img id="profileAvatar" src="" alt="Avatar">
+        <div>
+          <div class="profile-name" id="profileName">Carregando...</div>
+          <div class="profile-role" id="profileRole"></div>
+          <div class="permission-tags" id="profilePermissions"></div>
         </div>
-        <button class="botao perigo" id="sairBtn" type="button">Sair</button>
       </div>
-    </section>
-
-    <div id="painel" class="oculto">
-      <section class="card" id="geralCard">
-        <h2>⚙️ Personalização geral</h2>
-        <p class="subtitulo">Altere as informações públicas do projeto.</p>
-
-        <div class="campo">
-          <label for="nome">Nome do projeto</label>
-          <input id="nome" maxlength="80" placeholder="Yumi">
-        </div>
-
-        <div class="campo">
-          <label for="descricao">Descrição</label>
-          <textarea id="descricao" maxlength="500" placeholder="Descrição do projeto"></textarea>
-        </div>
-
-        <div class="campo">
-          <label for="discord">Convite do Discord</label>
-          <input id="discord" type="url" placeholder="https://discord.gg/...">
-        </div>
-
-        <label class="check">
-          <input id="manutencao" type="checkbox">
-          Ativar modo de manutenção
-        </label>
-
-        <div class="acoes">
-          <button class="botao" id="salvarGeral" type="button">Salvar configurações</button>
-        </div>
-      </section>
-
-      <section class="card" id="aparenciaCard">
-        <h2>🎨 Aparência do site</h2>
-        <p class="subtitulo">Personalize as cores, imagens e o tema visual da Yumi.</p>
-
-        <div class="grid">
-          <div class="campo">
-            <label for="tema">Tema</label>
-            <select id="tema">
-              <option value="sakura">Sakura</option>
-              <option value="rosa">Rosa</option>
-              <option value="lilas">Lilás</option>
-              <option value="claro">Claro</option>
-            </select>
-          </div>
-
-          <div class="campo">
-            <label for="corPrincipal">Cor principal</label>
-            <input id="corPrincipal" type="color" value="#d66b9e">
-          </div>
-
-          <div class="campo">
-            <label for="corSecundaria">Cor secundária</label>
-            <input id="corSecundaria" type="color" value="#a98bd4">
-          </div>
-        </div>
-
-        <div class="campo">
-          <label for="logo">URL da logo</label>
-          <input id="logo" type="url" placeholder="https://...">
-          <small>Use uma imagem pública com endereço HTTPS.</small>
-        </div>
-
-        <div class="campo">
-          <label for="favicon">URL do favicon</label>
-          <input id="favicon" type="url" placeholder="https://...">
-        </div>
-
-        <div class="campo">
-          <label for="banner">URL do banner</label>
-          <input id="banner" type="url" placeholder="https://...">
-        </div>
-
-        <label class="check">
-          <input id="animacoes" type="checkbox" checked>
-          Ativar animações
-        </label>
-
-        <div class="acoes">
-          <button class="botao" id="salvarAparencia" type="button">Salvar aparência</button>
-          <button class="botao secundario" id="atualizarPreview" type="button">Atualizar prévia</button>
-        </div>
-
-        <div style="margin-top:25px">
-          <h3 style="margin-bottom:12px">Prévia</h3>
-          <div class="preview" id="preview">
-            <img id="previewLogo" alt="Prévia da logo">
-            <h3 id="previewNome">Yumi 🌸</h3>
-            <p id="previewDescricao">Sua companheira multifuncional para Discord.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="card" id="informacoesCard">
-        <h2>📋 Informações da conta</h2>
-        <p class="subtitulo">Sua identidade e permissões administrativas são verificadas pelo servidor.</p>
-        <div id="detalhesConta">Carregando informações...</div>
-      </section>
     </div>
 
-    <div id="mensagem" class="status"></div>
-  </main>
+    <div id="settingsSection" class="card" hidden>
+      <h2>⚙️ Personalização geral</h2>
+      <p class="card-description">
+        Altere as informações gerais do projeto.
+      </p>
 
-  <footer>Yumi — Central administrativa 🌸</footer>
+      <div id="settingsStatus" class="status"></div>
 
-  <script>
-    const $ = id => document.getElementById(id);
+      <div class="field">
+        <label for="projectName">Nome do projeto</label>
+        <input id="projectName" maxlength="60" placeholder="Yumi">
+      </div>
 
-    let configuracoesAtuais = null;
-    let usuarioAtual = null;
-    let permissoesAtuais = [];
+      <div class="field">
+        <label for="projectDescription">Descrição</label>
+        <textarea id="projectDescription" maxlength="500"></textarea>
+      </div>
 
-    function mostrarMensagem(texto, tipo = "ok") {
-      const elemento = $("mensagem");
-      elemento.textContent = texto;
-      elemento.className = `status ${tipo}`;
+      <div class="field">
+        <label for="discordInvite">Convite do Discord</label>
+        <input id="discordInvite" placeholder="https://discord.gg/...">
+      </div>
 
-      window.scrollTo({
-        top: elemento.getBoundingClientRect().top + window.scrollY - 100,
-        behavior: "smooth"
-      });
-    }
+      <label class="check-row">
+        <input type="checkbox" id="maintenance">
+        Ativar modo de manutenção
+      </label>
 
-    function temPermissao(nome) {
-      return permissoesAtuais.includes("todas") ||
-        permissoesAtuais.includes(nome);
-    }
+      <button class="button primary" onclick="salvarConfiguracoes()">
+        Salvar configurações
+      </button>
+    </div>
 
-    function aplicarPermissoes() {
-      const podeConfigurar = temPermissao("configuracoes");
+    <div id="appearanceSection" class="card" hidden>
+      <h2>🎀 Aparência do site</h2>
+      <p class="card-description">
+        Personalize as cores, imagens e elementos visuais da Yumi.
+      </p>
 
-      $("geralCard").classList.toggle("oculto", !podeConfigurar);
-      $("aparenciaCard").classList.toggle("oculto", !podeConfigurar);
+      <div id="appearanceStatus" class="status"></div>
 
-      if (!podeConfigurar) {
-        mostrarMensagem("Sua conta não possui permissão para editar configurações.", "aviso");
+      <div class="grid">
+        <div class="field">
+          <label for="theme">Tema</label>
+          <select id="theme">
+            <option value="rosa">Rosa Sakura</option>
+            <option value="lilas">Lilás</option>
+            <option value="claro">Claro</option>
+            <option value="escuro">Escuro</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="primaryColor">Cor principal</label>
+          <input type="color" id="primaryColor" value="#ed91b7">
+        </div>
+
+        <div class="field">
+          <label for="secondaryColor">Cor secundária</label>
+          <input type="color" id="secondaryColor" value="#a995d5">
+        </div>
+
+        <div class="field">
+          <label for="logoUrl">URL da logo</label>
+          <input id="logoUrl" placeholder="https://...">
+        </div>
+
+        <div class="field">
+          <label for="faviconUrl">URL do favicon</label>
+          <input id="faviconUrl" placeholder="https://...">
+        </div>
+
+        <div class="field">
+          <label for="bannerUrl">URL do banner</label>
+          <input id="bannerUrl" placeholder="https://...">
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="animations" checked>
+        Ativar animações
+      </label>
+
+      <button class="button primary" onclick="salvarConfiguracoes()">
+        Salvar aparência
+      </button>
+    </div>
+
+    <div id="teamSection" class="card" hidden>
+      <h2>👥 Equipe do site</h2>
+      <p class="card-description">
+        Adicione, edite e remova membros da equipe administrativa da Yumi.
+      </p>
+
+      <div class="notice">
+        🌸 Os cargos dos dois fundadores são protegidos e não podem ser removidos ou alterados por este painel.
+      </div>
+
+      <div id="teamStatus" class="status"></div>
+
+      <form id="teamForm">
+        <div class="grid">
+          <div class="field">
+            <label for="memberId">ID do Discord</label>
+            <input
+              id="memberId"
+              inputmode="numeric"
+              pattern="[0-9]{17,20}"
+              maxlength="20"
+              placeholder="Ex: 123456789012345678"
+              required
+            >
+          </div>
+
+          <div class="field">
+            <label for="memberName">Nome de exibição</label>
+            <input
+              id="memberName"
+              maxlength="80"
+              placeholder="Nome do membro"
+              required
+            >
+          </div>
+        </div>
+
+        <p style="font-weight:800;font-size:13px;margin-bottom:10px">
+          Permissões do membro
+        </p>
+
+        <label class="check-row">
+          <input type="checkbox" name="memberPermission" value="configuracoes">
+          Gerenciar configurações do site
+        </label>
+
+        <label class="check-row">
+          <input type="checkbox" name="memberPermission" value="logs">
+          Acesso à área de registros
+        </label>
+
+        <div class="notice">
+          As permissões técnicas e de fundador são exclusivas dos fundadores.
+        </div>
+
+        <button class="button primary" type="submit">
+          Salvar membro
+        </button>
+
+        <button class="button secondary" type="button" onclick="limparFormulario()">
+          Limpar
+        </button>
+      </form>
+
+      <hr style="border:0;border-top:1px solid var(--border);margin:25px 0">
+
+      <h2 style="font-size:17px;margin-bottom:15px">Membros cadastrados</h2>
+
+      <div id="teamList">
+        <div class="empty">Carregando equipe...</div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer>
+  🌸 Yumi • Universo Digital — Painel administrativo
+</footer>
+
+<script>
+  const ANA_ID = "1393606685024587797";
+
+  let usuarioAtual = null;
+  let equipeAtual = [];
+
+  async function requisicao(url, options = {}) {
+    const resposta = await fetch(url, {
+      credentials: "same-origin",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
       }
+    });
+
+    let dados = {};
+
+    try {
+      dados = await resposta.json();
+    } catch {}
+
+    if (!resposta.ok) {
+      throw new Error(dados.erro || dados.mensagem || "Ocorreu um erro na solicitação.");
     }
 
-    function mostrarUsuario(dados) {
-      const usuario = dados.usuario || dados.user || dados.discord || dados;
+    return dados;
+  }
 
-      usuarioAtual = usuario;
+  function mostrarStatus(id, mensagem, tipo = "success") {
+    const elemento = document.getElementById(id);
+    elemento.textContent = mensagem;
+    elemento.className = "status " + tipo;
+  }
 
-      const nome = usuario.global_name ||
-        usuario.username ||
-        usuario.nome ||
-        "Usuário Discord";
+  function esconderStatus(id) {
+    const elemento = document.getElementById(id);
+    elemento.className = "status";
+    elemento.textContent = "";
+  }
 
-      const id = usuario.id || usuario.discord_id || "";
+  function entrarDiscord() {
+    window.location.href = "/auth/discord";
+  }
 
-      const avatar = usuario.avatar_url ||
-        (usuario.avatar && id
-          ? `https://cdn.discordapp.com/avatars/${id}/${usuario.avatar}.png`
-          : "");
+  function sair() {
+    window.location.href = "/auth/logout";
+  }
 
-      $("usuario").textContent = nome;
-      $("avatar").src = avatar ||
-        "https://cdn.discordapp.com/embed/avatars/0.png";
-
-      const cargo = dados.cargo || dados.role || "Membro da equipe";
-      $("cargo").textContent = `Cargo: ${cargo}`;
-
-      const permissoes = dados.permissoes ||
-        dados.permissions ||
-        [];
-
-      permissoesAtuais = Array.isArray(permissoes)
-        ? permissoes
-        : [];
-
-      $("permissoes").innerHTML = "";
-
-      if (permissoesAtuais.length) {
-        permissoesAtuais.forEach(permissao => {
-          const tag = document.createElement("span");
-          tag.className = "permissao";
-          tag.textContent = permissao;
-          $("permissoes").appendChild(tag);
-        });
-      } else {
-        const tag = document.createElement("span");
-        tag.className = "permissao";
-        tag.textContent = "Sem permissões";
-        $("permissoes").appendChild(tag);
-      }
-
-      $("perfilCard").classList.remove("oculto");
-      $("loginCard").classList.add("oculto");
-      $("painel").classList.remove("oculto");
-
-      aplicarPermissoes();
-
-      $("detalhesConta").textContent =
-        `Conta: ${nome} | ID: ${id || "Não informado"} | Cargo: ${cargo}`;
+  function avatarDiscord(usuario) {
+    if (usuario.avatar) {
+      return `https://cdn.discordapp.com/avatars/${usuario.id}/${usuario.avatar}.png?size=128`;
     }
 
-    async function requisicao(url, opcoes = {}) {
-      const resposta = await fetch(url, {
-        credentials: "same-origin",
-        cache: "no-store",
-        ...opcoes,
-        headers: {
-          ...(opcoes.headers || {})
-        }
-      });
+    const numero = Number(usuario.discriminator || 0) % 5;
+    return `https://cdn.discordapp.com/embed/avatars/${numero}.png`;
+  }
 
-      let dados = {};
+  function mostrarUsuario(dados) {
+    const usuario = dados.usuario || dados.user || dados.discord || dados;
 
-      try {
-        dados = await resposta.json();
-      } catch {
-        throw new Error("O servidor retornou uma resposta inválida.");
-      }
+    usuarioAtual = usuario;
 
-      if (!resposta.ok) {
-        throw new Error(
-          dados.mensagem ||
-          dados.erro ||
-          `Erro HTTP ${resposta.status}`
-        );
-      }
+    const nome = usuario.global_name || usuario.username || usuario.nome || "Usuário";
+    const avatar = avatarDiscord(usuario);
+    const cargo = usuario.cargo || dados.cargo || "Membro";
+    const permissoes = usuario.permissoes || dados.permissoes || [];
 
-      return dados;
+    document.getElementById("profileName").textContent = nome;
+    document.getElementById("profileRole").textContent = cargo;
+    document.getElementById("profileAvatar").src = avatar;
+
+    document.getElementById("miniName").textContent = nome;
+    document.getElementById("miniAvatar").src = avatar;
+
+    document.getElementById("userMini").style.display = "flex";
+    document.getElementById("logoutButton").hidden = false;
+
+    document.getElementById("profilePermissions").innerHTML = "";
+
+    permissoes.forEach(permissao => {
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = permissao;
+      document.getElementById("profilePermissions").appendChild(tag);
+    });
+
+    const temConfiguracoes =
+      permissoes.includes("todas") ||
+      permissoes.includes("configuracoes");
+
+    document.getElementById("settingsSection").hidden = !temConfiguracoes;
+    document.getElementById("appearanceSection").hidden = !temConfiguracoes;
+
+    // Somente Ana recebe a interface de gerenciamento da equipe.
+    const podeGerenciarEquipe = usuario.id === ANA_ID;
+
+    document.getElementById("teamSection").hidden = !podeGerenciarEquipe;
+
+    if (podeGerenciarEquipe) {
+      carregarEquipe();
     }
+  }
 
-    async function verificarSessao() {
-      try {
-        const dados = await requisicao("/api/me");
+  async function iniciarPainel() {
+    try {
+      const dados = await requisicao("/api/me");
 
-        if (dados.autenticado !== true &&
-            dados.autorizado !== true &&
-            dados.sucesso !== true) {
-          throw new Error("Sessão não autenticada.");
-        }
-
-        if (dados.autorizado === false) {
-          throw new Error("Sua conta não possui autorização administrativa.");
-        }
-
-        mostrarUsuario(dados);
-        await carregarConfiguracoes();
-
-      } catch (erro) {
-        $("loginCard").classList.remove("oculto");
-        $("perfilCard").classList.add("oculto");
-        $("painel").classList.add("oculto");
-
-        $("loginStatus").textContent = erro.message;
-        $("loginStatus").className = "status aviso";
-      }
-    }
-
-    async function carregarConfiguracoes() {
-      if (!temPermissao("configuracoes")) return;
-
-      try {
-        const dados = await requisicao("/api/admin/configuracoes");
-
-        if (!dados.sucesso || !dados.configuracoes) {
-          throw new Error(dados.mensagem || "Não foi possível carregar as configurações.");
-        }
-
-        configuracoesAtuais = dados.configuracoes;
-        preencherFormulario(configuracoesAtuais);
-
-      } catch (erro) {
-        mostrarMensagem(`Erro ao carregar: ${erro.message}`, "erro");
-      }
-    }
-
-    function preencherFormulario(config) {
-      const aparencia = config.aparencia || {};
-
-      $("nome").value = config.nome || "";
-      $("descricao").value = config.descricao || "";
-      $("discord").value = config.discord || "";
-      $("manutencao").checked = config.manutencao === true;
-
-      $("tema").value = aparencia.tema || "sakura";
-      $("corPrincipal").value = aparencia.corPrincipal || "#d66b9e";
-      $("corSecundaria").value = aparencia.corSecundaria || "#a98bd4";
-      $("logo").value = aparencia.logo || "";
-      $("favicon").value = aparencia.favicon || "";
-      $("banner").value = aparencia.banner || "";
-      $("animacoes").checked = aparencia.animacoes !== false;
-
-      atualizarPreview();
-    }
-
-    function coletarConfiguracoes() {
-      return {
-        nome: $("nome").value.trim(),
-        descricao: $("descricao").value.trim(),
-        discord: $("discord").value.trim(),
-        manutencao: $("manutencao").checked,
-        aparencia: {
-          tema: $("tema").value,
-          corPrincipal: $("corPrincipal").value,
-          corSecundaria: $("corSecundaria").value,
-          logo: $("logo").value.trim(),
-          favicon: $("favicon").value.trim(),
-          banner: $("banner").value.trim(),
-          animacoes: $("animacoes").checked
-        }
-      };
-    }
-
-    function validarFormulario(config) {
-      if (!config.nome) {
-        throw new Error("Informe o nome do projeto.");
-      }
-
-      if (!config.descricao) {
-        throw new Error("Informe a descrição do projeto.");
-      }
-
-      for (const [nome, valor] of Object.entries({
-        "Convite do Discord": config.discord,
-        "Logo": config.aparencia.logo,
-        "Favicon": config.aparencia.favicon,
-        "Banner": config.aparencia.banner
-      })) {
-        if (!valor) continue;
-
-        let url;
-
-        try {
-          url = new URL(valor);
-        } catch {
-          throw new Error(`${nome}: endereço inválido.`);
-        }
-
-        if (url.protocol !== "https:") {
-          throw new Error(`${nome}: utilize um endereço HTTPS.`);
-        }
-      }
-    }
-
-    async function salvarConfiguracoes() {
-      if (!temPermissao("configuracoes")) {
-        mostrarMensagem("Você não tem permissão para salvar configurações.", "erro");
+      if (!dados.autenticado || !dados.autorizado) {
+        document.getElementById("deniedSection").hidden = false;
         return;
       }
 
-      try {
-        const config = coletarConfiguracoes();
-        validarFormulario(config);
+      document.getElementById("panelSection").hidden = false;
+      mostrarUsuario(dados);
 
-        const dados = await requisicao("/api/admin/configuracoes", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(config)
-        });
-
-        if (!dados.sucesso) {
-          throw new Error(dados.mensagem || "O servidor não confirmou o salvamento.");
-        }
-
-        configuracoesAtuais = config;
-
-        mostrarMensagem(
-          "Configurações salvas! O site público carregará as alterações.",
-          "ok"
-        );
-
-        atualizarPreview();
-
-      } catch (erro) {
-        mostrarMensagem(`Não foi possível salvar: ${erro.message}`, "erro");
+      if (
+        dados.permissoes?.includes("configuracoes") ||
+        dados.permissoes?.includes("todas")
+      ) {
+        await carregarConfiguracoes();
       }
+
+    } catch (erro) {
+      document.getElementById("loginSection").hidden = false;
+    }
+  }
+
+  async function carregarConfiguracoes() {
+    try {
+      const dados = await requisicao("/api/admin/configuracoes");
+      const config = dados.configuracoes || {};
+
+      document.getElementById("projectName").value = config.nome || "";
+      document.getElementById("projectDescription").value = config.descricao || "";
+      document.getElementById("discordInvite").value = config.discord || "";
+      document.getElementById("maintenance").checked = Boolean(config.manutencao);
+
+      const aparencia = config.aparencia || {};
+
+      document.getElementById("theme").value = aparencia.tema || "rosa";
+      document.getElementById("primaryColor").value = aparencia.cor_primaria || "#ed91b7";
+      document.getElementById("secondaryColor").value = aparencia.cor_secundaria || "#a995d5";
+      document.getElementById("logoUrl").value = aparencia.logo || "";
+      document.getElementById("faviconUrl").value = aparencia.favicon || "";
+      document.getElementById("bannerUrl").value = aparencia.banner || "";
+      document.getElementById("animations").checked = aparencia.animacoes !== false;
+
+    } catch (erro) {
+      mostrarStatus("settingsStatus", erro.message, "error");
+    }
+  }
+
+  async function salvarConfiguracoes() {
+    esconderStatus("settingsStatus");
+    esconderStatus("appearanceStatus");
+
+    const dados = {
+      nome: document.getElementById("projectName").value.trim(),
+      descricao: document.getElementById("projectDescription").value.trim(),
+      discord: document.getElementById("discordInvite").value.trim(),
+      manutencao: document.getElementById("maintenance").checked,
+
+      aparencia: {
+        tema: document.getElementById("theme").value,
+        cor_primaria: document.getElementById("primaryColor").value,
+        cor_secundaria: document.getElementById("secondaryColor").value,
+        logo: document.getElementById("logoUrl").value.trim(),
+        favicon: document.getElementById("faviconUrl").value.trim(),
+        banner: document.getElementById("bannerUrl").value.trim(),
+        animacoes: document.getElementById("animations").checked
+      }
+    };
+
+    try {
+      const resposta = await requisicao("/api/admin/configuracoes", {
+        method: "POST",
+        body: JSON.stringify(dados)
+      });
+
+      mostrarStatus(
+        "settingsStatus",
+        resposta.mensagem || "Configurações salvas!"
+      );
+
+      mostrarStatus(
+        "appearanceStatus",
+        resposta.mensagem || "Aparência salva!"
+      );
+
+    } catch (erro) {
+      mostrarStatus("settingsStatus", erro.message, "error");
+    }
+  }
+
+  function limparFormulario() {
+    document.getElementById("teamForm").reset();
+    document.getElementById("memberId").disabled = false;
+    esconderStatus("teamStatus");
+  }
+
+  async function carregarEquipe() {
+    const lista = document.getElementById("teamList");
+
+    try {
+      const dados = await requisicao("/api/admin/equipe");
+
+      equipeAtual = dados.equipe || dados.membros || [];
+
+      renderizarEquipe();
+
+    } catch (erro) {
+      lista.innerHTML = "";
+
+      const aviso = document.createElement("div");
+      aviso.className = "empty";
+      aviso.textContent = erro.message;
+
+      lista.appendChild(aviso);
+    }
+  }
+
+  function renderizarEquipe() {
+    const lista = document.getElementById("teamList");
+    lista.innerHTML = "";
+
+    if (!equipeAtual.length) {
+      lista.innerHTML = '<div class="empty">Nenhum membro cadastrado.</div>';
+      return;
     }
 
-    function atualizarPreview() {
-      const config = coletarConfiguracoes();
+    equipeAtual.forEach(membro => {
+      const item = document.createElement("div");
+      item.className = "team-member";
 
-      $("previewNome").textContent = config.nome || "Yumi 🌸";
-      $("previewDescricao").textContent =
-        config.descricao || "Sua companheira multifuncional para Discord.";
+      const informacoes = document.createElement("div");
+      informacoes.className = "team-info";
 
-      $("preview").style.setProperty("--rosa", config.aparencia.corPrincipal);
-      $("preview").style.background =
-        config.aparencia.tema === "lilas" ? "#f7f1ff" :
-        config.aparencia.tema === "rosa" ? "#fff0f6" :
-        config.aparencia.tema === "claro" ? "#ffffff" :
-        "#fff5fa";
+      const nome = document.createElement("strong");
+      nome.textContent = membro.nome || membro.username || membro.cargo || "Membro";
 
-      $("previewNome").style.color = config.aparencia.corPrincipal;
+      const id = document.createElement("small");
+      id.textContent = "ID: " + membro.id;
 
-      const logo = config.aparencia.logo;
+      const cargo = document.createElement("div");
+      cargo.className = "tag";
+      cargo.textContent = membro.cargo || "Equipe";
 
-      if (logo) {
-        try {
-          const url = new URL(logo);
-          if (url.protocol !== "https:") throw new Error();
+      informacoes.append(nome, id, cargo);
 
-          $("previewLogo").src = url.href;
-          $("previewLogo").style.display = "block";
-        } catch {
-          $("previewLogo").style.display = "none";
-        }
+      const acoes = document.createElement("div");
+      acoes.className = "team-actions";
+
+      if (membro.protegido || membro.fundador || membro.id === ANA_ID || membro.id === "1552100772466925615") {
+        const protecao = document.createElement("span");
+        protecao.className = "protected";
+        protecao.textContent = "✦ Fundador protegido";
+        acoes.appendChild(protecao);
       } else {
-        $("previewLogo").style.display = "none";
+        const editar = document.createElement("button");
+        editar.className = "button secondary";
+        editar.textContent = "Editar";
+        editar.addEventListener("click", () => editarMembro(membro));
+
+        const remover = document.createElement("button");
+        remover.className = "button danger";
+        remover.textContent = "Remover";
+        remover.addEventListener("click", () => removerMembro(membro.id));
+
+        acoes.append(editar, remover);
       }
+
+      item.append(informacoes, acoes);
+      lista.appendChild(item);
+    });
+  }
+
+  function editarMembro(membro) {
+    document.getElementById("memberId").value = membro.id;
+    document.getElementById("memberId").disabled = true;
+    document.getElementById("memberName").value = membro.nome || "";
+
+    document.querySelectorAll('input[name="memberPermission"]').forEach(input => {
+      input.checked = (membro.permissoes || []).includes(input.value);
+    });
+
+    document.getElementById("teamForm").scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }
+
+  document.getElementById("teamForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    esconderStatus("teamStatus");
+
+    const id = document.getElementById("memberId").value.trim();
+    const nome = document.getElementById("memberName").value.trim();
+
+    const permissoes = Array.from(
+      document.querySelectorAll('input[name="memberPermission"]:checked')
+    ).map(input => input.value);
+
+    if (!/^\d{17,20}$/.test(id)) {
+      mostrarStatus("teamStatus", "Informe um ID Discord válido.", "error");
+      return;
     }
 
-    $("salvarGeral").addEventListener("click", salvarConfiguracoes);
-    $("salvarAparencia").addEventListener("click", salvarConfiguracoes);
-    $("atualizarPreview").addEventListener("click", atualizarPreview);
+    if (!nome) {
+      mostrarStatus("teamStatus", "Informe o nome do membro.", "error");
+      return;
+    }
 
-    $("sairBtn").addEventListener("click", () => {
-      window.location.href = "/auth/logout";
-    });
+    if (!permissoes.length) {
+      mostrarStatus("teamStatus", "Selecione pelo menos uma permissão.", "error");
+      return;
+    }
 
-    [
-      "nome", "descricao", "tema", "corPrincipal",
-      "corSecundaria", "logo", "favicon", "banner"
-    ].forEach(id => {
-      $(id).addEventListener("input", atualizarPreview);
-    });
+    try {
+      const resposta = await requisicao("/api/admin/equipe", {
+        method: "POST",
+        body: JSON.stringify({
+          acao: "salvar",
+          id,
+          nome,
+          permissoes
+        })
+      });
 
-    verificarSessao();
-  </script>
+      mostrarStatus("teamStatus", resposta.mensagem || "Membro salvo!");
+      limparFormulario();
+      await carregarEquipe();
+
+    } catch (erro) {
+      mostrarStatus("teamStatus", erro.message, "error");
+    }
+  });
+
+  async function removerMembro(id) {
+    if (!confirm("Deseja realmente remover este membro da equipe?")) {
+      return;
+    }
+
+    try {
+      const resposta = await requisicao("/api/admin/equipe", {
+        method: "POST",
+        body: JSON.stringify({
+          acao: "remover",
+          id
+        })
+      });
+
+      mostrarStatus("teamStatus", resposta.mensagem || "Membro removido!");
+      await carregarEquipe();
+
+    } catch (erro) {
+      mostrarStatus("teamStatus", erro.message, "error");
+    }
+  }
+
+  iniciarPainel();
+</script>
+
 </body>
 </html>
