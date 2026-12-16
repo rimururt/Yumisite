@@ -1,7 +1,9 @@
+
 // YUMISITE — SERVIDOR PRINCIPAL
 
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
+import { botRoute } from "./routes/bot.js";
 
 export default {
   async fetch(request, env) {
@@ -12,7 +14,11 @@ export default {
     }
 
     if (url.pathname === "/api/stats") {
-      return statsRoute();
+      return statsRoute(env);
+    }
+
+    if (url.pathname === "/api/bot/stats") {
+      return botRoute(request, env);
     }
 
     return env.ASSETS.fetch(request);
