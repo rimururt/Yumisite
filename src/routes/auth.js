@@ -1,5 +1,4 @@
-
- // YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
+// YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
 import {
   gerarToken,
@@ -79,6 +78,18 @@ function redirecionar(url, headers = {}) {
   });
 }
 
+function origemPermitida(request) {
+  const origem = request.headers.get("Origin");
+
+  if (!origem) return false;
+
+  try {
+    return origem === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 // INICIAR LOGIN
 async function iniciarLogin(request, env) {
   if (
@@ -126,6 +137,7 @@ async function callbackLogin(request, env) {
 
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
+  const erroDiscord = url.searchParams.get("error");
   const stateCookie = lerCookie(request, COOKIE_STATE);
 
   const headers = {
@@ -133,7 +145,6 @@ async function callbackLogin(request, env) {
   };
 
   if (
-    !code ||
     !state ||
     !stateCookie ||
     state !== stateCookie
@@ -166,6 +177,17 @@ async function callbackLogin(request, env) {
     return respostaJSON({
       sucesso: false,
       erro: "Solicitação expirada ou já utilizada."
+    }, 400, headers);
+  }
+
+  if (erroDiscord) {
+    return redirecionar("/admin.html?login=cancelado", headers);
+  }
+
+  if (!code) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Código de autorização não recebido."
     }, 400, headers);
   }
 
@@ -214,7 +236,7 @@ async function callbackLogin(request, env) {
     });
 
     if (!respostaUsuario.ok) {
-      throw new Error("Não foi possível identificar o usuário.");
+      throw new Error("Falha ao consultar usuário Discord.");
     }
 
     const usuario = await respostaUsuario.json();
@@ -315,6 +337,13 @@ async function consultarSessao(request, env) {
 
 // ENCERRAR SESSÃO
 async function encerrarSessao(request, env) {
+  if (!origemPermitida(request)) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Origem da solicitação não autorizada."
+    }, 403);
+  }
+
   try {
     const sessao = await verificarSessao(request, env);
 
@@ -352,19 +381,31 @@ async function encerrarSessao(request, env) {
 export async function authRoute(request, env) {
   const url = new URL(request.url);
 
-  if (url.pathname === "/api/auth/discord" && request.method === "GET") {
+  if (
+    url.pathname === "/api/auth/discord" &&
+    request.method === "GET"
+  ) {
     return iniciarLogin(request, env);
   }
 
-  if (url.pathname === "/api/auth/callback" && request.method === "GET") {
+  if (
+    url.pathname === "/api/auth/callback" &&
+    request.method === "GET"
+  ) {
     return callbackLogin(request, env);
   }
 
-  if (url.pathname === "/api/auth/me" && request.method === "GET") {
+  if (
+    url.pathname === "/api/auth/me" &&
+    request.method === "GET"
+  ) {
     return consultarSessao(request, env);
   }
 
-  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+  if (
+    url.pathname === "/api/auth/logout" &&
+    request.method === "POST"
+  ) {
     return encerrarSessao(request, env);
   }
 
