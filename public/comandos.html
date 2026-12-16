@@ -261,47 +261,58 @@
   </footer>
 
   <script>
-    const search = document.getElementById("commandSearch");
-    const cards = [...document.querySelectorAll(".command-card")];
-    const buttons = document.querySelectorAll(".category-button");
-    const empty = document.querySelector(".command-empty");
+    
+const search = document.getElementById("commandSearch");
+const cards = [...document.querySelectorAll(".command-card")];
+const buttons = document.querySelectorAll(".category-button");
+const empty = document.querySelector(".command-empty");
 
-    let category = "todos";
+let category = "todos";
 
-    function filterCommands() {
-      const term = search.value.toLowerCase();
-      let visible = 0;
+function normalizeText(text) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
 
-      cards.forEach(card => {
-        const matchesCategory =
-          category === "todos" ||
-          card.dataset.category === category;
+function filterCommands() {
+  const term = normalizeText(search.value.trim());
+  let visible = 0;
 
-        const matchesSearch =
-          card.textContent.toLowerCase().includes(term);
+  cards.forEach(card => {
+    const matchesCategory =
+      category === "todos" ||
+      card.dataset.category === category;
 
-        const show = matchesCategory && matchesSearch;
+    const matchesSearch =
+      normalizeText(card.textContent).includes(term);
 
-        card.hidden = !show;
+    const show = matchesCategory && matchesSearch;
 
-        if (show) visible++;
-      });
+    card.hidden = !show;
 
-      empty.hidden = visible > 0;
-    }
+    if (show) visible++;
+  });
 
-    search.addEventListener("input", filterCommands);
+  empty.hidden = visible > 0;
+}
 
-    buttons.forEach(button => {
-      button.addEventListener("click", () => {
-        buttons.forEach(item => item.classList.remove("active"));
+search.addEventListener("input", filterCommands);
 
-        button.classList.add("active");
-        category = button.dataset.category;
+buttons.forEach(button => {
+  button.addEventListener("click", () => {
+    buttons.forEach(item => item.classList.remove("active"));
 
-        filterCommands();
-      });
-    });
+    button.classList.add("active");
+    category = button.dataset.category;
+
+    filterCommands();
+  });
+});
+
+filterCommands();
+
   </script>
 
 </body>
