@@ -10,877 +10,328 @@
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/header.css">
-  <link rel="stylesheet" href="css/home.css">
-  <link rel="stylesheet" href="css/footer.css">
-  <link rel="stylesheet" href="css/sections.css">
-  <link rel="stylesheet" href="css/cards.css">
   <link rel="stylesheet" href="css/buttons.css">
-  <link rel="stylesheet" href="css/stats.css">
-
-<style>
-/* YUMISITE — BIBLIOTECA DE COMANDOS */
-
-.commands-page {
-  width: min(1100px, 92%);
-  max-width: 100%;
-  margin: 60px auto;
-  min-width: 0;
-}
-
-.commands-intro {
-  text-align: center;
-  margin-bottom: 35px;
-}
-
-.commands-intro h1 {
-  font-size: clamp(1.7rem, 5vw, 3rem);
-  margin-bottom: 12px;
-  overflow-wrap: anywhere;
-}
-
-.commands-intro p {
-  opacity: .8;
-  line-height: 1.6;
-}
-
-.commands-search {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 16px 20px;
-  border: 1px solid #edc4d8;
-  border-radius: 14px;
-  background: rgba(255,255,255,.8);
-  font-size: 1rem;
-  outline: none;
-  margin-bottom: 25px;
-}
-
-.commands-search:focus {
-  border-color: #d879a2;
-  box-shadow: 0 0 0 3px rgba(216,121,162,.12);
-}
-
-.commands-categories {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 35px;
-}
-
-.category-button {
-  border: 1px solid #edc4d8;
-  border-radius: 30px;
-  padding: 10px 18px;
-  background: white;
-  color: #a34f78;
-  cursor: pointer;
-  font-size: 14px;
-  transition: .2s ease;
-}
-
-.category-button.active {
-  background: #e9a9c7;
-  color: white;
-}
-
-.category-button:hover {
-  transform: translateY(-2px);
-}
-
-.commands-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 20px;
-  width: 100%;
-  min-width: 0;
-}
-
-.command-card {
-  min-width: 0;
-  width: 100%;
-  background: rgba(255,255,255,.85);
-  border: 1px solid #f0d1df;
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 5px 20px rgba(180,100,140,.08);
-  overflow-wrap: anywhere;
-}
-
-.command-card h3 {
-  color: #b45d85;
-  margin-bottom: 10px;
-}
-
-.command-card p {
-  margin-bottom: 14px;
-  line-height: 1.5;
-}
-
-.command-card code {
-  display: inline-block;
-  max-width: 100%;
-  background: #fff0f6;
-  padding: 8px 12px;
-  border-radius: 8px;
-  color: #a34f78;
-  overflow-wrap: anywhere;
-}
-
-.command-empty {
-  text-align: center;
-  grid-column: 1 / -1;
-  padding: 30px;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-@media (max-width: 600px) {
-  .commands-page {
-    width: 90%;
-    margin: 35px auto;
-  }
-
-  .commands-intro {
-    margin-bottom: 25px;
-  }
-
-  .commands-intro h1 {
-    font-size: clamp(25px, 7vw, 34px);
-  }
-
-  .commands-search {
-    padding: 14px;
-    font-size: 15px;
-  }
-
-  .commands-categories {
-    gap: 8px;
-    margin-bottom: 25px;
-  }
-
-  .category-button {
-    padding: 9px 14px;
-    font-size: 13px;
-  }
-
-  .commands-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 15px;
-  }
-
-  .command-card {
-    padding: 20px;
-  }
-}
-</style>
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/footer.css">
 </head>
 
 <body>
 
-  <header class="site-header">
-    <div class="logo">🌸 Yumi</div>
+<header class="site-header">
+  <div class="logo">🌸 Yumi</div>
 
-    <nav class="site-nav">
-      <a href="index.html#inicio">Início</a>
-      <a href="index.html#sobre">Sobre</a>
-      <a href="index.html#recursos">Recursos</a>
-      <a href="comandos.html">Comandos</a>
-      <a href="admin.html">Painel</a>
-    </nav>
-  </header>
+  <nav class="site-nav">
+    <a href="index.html#inicio">Início</a>
+    <a href="index.html#sobre">Sobre</a>
+    <a href="index.html#recursos">Recursos</a>
+    <a href="comandos.html">Comandos</a>
+    <a href="admin.html">Painel</a>
+  </nav>
+</header>
 
-  <main class="commands-page">
+<main class="commands-page">
 
-    <section class="commands-intro">
-      <h1>୨୧ Biblioteca de Comandos</h1>
-      <p>Descubra tudo o que a Yumi pode fazer no seu servidor!</p>
-    </section>
+  <section class="commands-intro">
+    <h1>🌸 Biblioteca de Comandos</h1>
+    <p>
+      Conheça os comandos da Yumi e descubra tudo
+      que ela pode fazer no seu servidor!
+    </p>
+  </section>
+
+  <section class="commands-controls">
 
     <input
-      type="search"
+      type="text"
       id="commandSearch"
-      class="commands-search"
-      placeholder="🔎 Pesquise um comando..."
-      aria-label="Pesquisar comandos"
+      placeholder="🔎 Pesquisar comando..."
+      autocomplete="off"
     >
 
-   <div class="commands-categories">
-  <button class="category-button active" data-category="todos">Todos</button>
-  <button class="category-button" data-category="utilidades">Utilidades</button>
-  <button class="category-button" data-category="diversao">Diversão</button>
-  <button class="category-button" data-category="economia">Economia</button>
-  <button class="category-button" data-category="fazenda">Fazenda</button>
-  <button class="category-button" data-category="relacionamentos">Relacionamentos</button>
-  <button class="category-button" data-category="moderacao">Moderação</button>
-  <button class="category-button" data-category="administracao">Administração</button>
-  <button class="category-button" data-category="ia">Inteligência Artificial</button>
-  <button class="category-button" data-category="suporte">Suporte</button>
-  <button class="category-button" data-category="lembretes">Lembretes</button>
-  <button class="category-button" data-category="xp">XP e Níveis</button>
-</div>
-    
-<section class="commands-grid" id="commandsGrid">
-
-  <!-- UTILIDADES -->
-  <article class="command-card" data-category="utilidades">
-    <h3>/ping</h3>
-    <p>Verifica a latência da Yumi.</p>
-    <code>/ping</code>
-    <p>Também disponível: <code>yping</code></p>
-  </article>
-
-  <article class="command-card" data-category="utilidades">
-    <h3>/perfil</h3>
-    <p>Exibe seu perfil e suas informações.</p>
-    <code>/perfil</code>
-    <p>Também disponível: <code>yperfil</code></p>
-  </article>
-
-  <article class="command-card" data-category="utilidades">
-    <h3>/servidor</h3>
-    <p>Exibe informações sobre o servidor.</p>
-    <code>/servidor</code>
-    <p>Também disponível: <code>yservidor</code></p>
-  </article>
-
-  <article class="command-card" data-category="utilidades">
-    <h3>Ajuda</h3>
-    <p>Mostra o painel de ajuda e os comandos disponíveis.</p>
-    <code>yhelp</code>
-    <p>Aliases: <code>yajuda</code> e <code>ycomandos</code></p>
-  </article>
-
-  <!-- DIVERSÃO -->
-  <article class="command-card" data-category="diversao">
-    <h3>/jogos</h3>
-    <p>Abre o menu de jogos disponíveis.</p>
-    <code>/jogos</code>
-    <p>Também: <code>yjogos</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/ppt</h3>
-    <p>Pedra, Papel e Tesoura com outro membro.</p>
-    <code>/ppt</code>
-    <p>Também: <code>yppt</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/velha</h3>
-    <p>Inicia uma partida de Jogo da Velha.</p>
-    <code>/velha</code>
-    <p>Também: <code>yvelha</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/uno</h3>
-    <p>Inicia ou participa de uma partida de UNO.</p>
-    <code>/uno</code>
-    <p>Também: <code>yuno</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/batalha</h3>
-    <p>Inicia ou acessa uma partida de Batalha Naval.</p>
-    <code>/batalha</code>
-    <p>Também: <code>ybatalha</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/damas</h3>
-    <p>Inicia uma partida de Damas.</p>
-    <code>/damas</code>
-    <p>Também: <code>ydamas</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/ligue4</h3>
-    <p>Inicia uma partida de Ligue 4.</p>
-    <code>/ligue4</code>
-    <p>Também: <code>yligue4</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/minhascartas</h3>
-    <p>Consulta suas cartas da partida de UNO.</p>
-    <code>/minhascartas</code>
-    <p>Também: <code>yminhascartas</code>, <code>ymao</code> e <code>ymaouno</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/minhabatalha</h3>
-    <p>Consulta seu mapa e sua frota na Batalha Naval.</p>
-    <code>/minhabatalha</code>
-    <p>Também: <code>yminhabatalha</code> e <code>ycampobatalha</code></p>
-  </article>
-
-  <article class="command-card" data-category="diversao">
-    <h3>/sair</h3>
-    <p>Sai da sua partida ativa, quando permitido.</p>
-    <code>/sair</code>
-    <p>Também: <code>ysair</code></p>
-  </article>
-
-  <!-- ECONOMIA -->
-  <article class="command-card" data-category="economia">
-    <h3>Saldo</h3>
-    <p>Consulta seu saldo de moedas.</p>
-    <code>ysaldo</code>
-    <p>Alias: <code>ycarteira</code></p>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Diário</h3>
-    <p>Comando de recompensa diária.</p>
-    <code>ydiario</code>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Atividade</h3>
-    <p>Consulta informações de atividade da economia.</p>
-    <code>yatividade</code>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Transferência</h3>
-    <p>Transfere moedas para outro membro.</p>
-    <code>ypix</code>
-    <p>Alias: <code>ytransferir</code></p>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Cofre</h3>
-    <p>Consulta seu cofre.</p>
-    <code>ycofre</code>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Depositar</h3>
-    <p>Deposita moedas no cofre.</p>
-    <code>ydepositar</code>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Sacar</h3>
-    <p>Retira moedas do cofre.</p>
-    <code>ysacar</code>
-  </article>
-
-  <article class="command-card" data-category="economia">
-    <h3>Histórico</h3>
-    <p>Consulta o histórico de movimentações.</p>
-    <code>yhistorico</code>
-  </article>
-
-  <!-- FAZENDA -->
-  <article class="command-card" data-category="fazenda">
-    <h3>Fazenda</h3>
-    <p>Consulta sua fazenda.</p>
-    <code>yfazenda</code>
-    <p>Alias: <code>yfaz</code></p>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Sementes</h3>
-    <p>Consulta as sementes disponíveis.</p>
-    <code>ysementes</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Plantar</h3>
-    <p>Planta sementes na fazenda.</p>
-    <code>yplantar</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Colher</h3>
-    <p>Colhe a produção da fazenda.</p>
-    <code>ycolher</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Comprar sementes</h3>
-    <p>Compra sementes para plantar.</p>
-    <code>ycomprarsemente</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Animais</h3>
-    <p>Consulta seus animais.</p>
-    <code>yanimais</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Loja de animais</h3>
-    <p>Consulta a loja de animais.</p>
-    <code>ylojaanimais</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Comprar animal</h3>
-    <p>Compra animais para sua fazenda.</p>
-    <code>ycompraranimal</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Coletar animais</h3>
-    <p>Coleta a produção dos animais.</p>
-    <code>ycoletaranimais</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Produtos da fazenda</h3>
-    <p>Consulta os produtos disponíveis.</p>
-    <code>yprodutosfazenda</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Vender produto</h3>
-    <p>Vende produtos da fazenda.</p>
-    <code>yvenderproduto</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Construções</h3>
-    <p>Consulta as construções da fazenda.</p>
-    <code>yconstrucoes</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Construir</h3>
-    <p>Constrói estruturas na fazenda.</p>
-    <code>yconstruir</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Melhorar</h3>
-    <p>Melhora suas construções.</p>
-    <code>ymelhorar</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Missões</h3>
-    <p>Consulta as missões da fazenda.</p>
-    <code>ymissoes</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Diário da fazenda</h3>
-    <p>Consulta o diário da fazenda.</p>
-    <code>ydiariofazenda</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Reclamar missão</h3>
-    <p>Resgata uma recompensa de missão.</p>
-    <code>yreclamarmissao</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Receitas</h3>
-    <p>Consulta as receitas de fabricação.</p>
-    <code>yreceitas</code>
-  </article>
-
-  <article class="command-card" data-category="fazenda">
-    <h3>Fabricar</h3>
-    <p>Fabrica itens usando receitas.</p>
-    <code>yfabricar</code>
-  </article>
-
-  <!-- RELACIONAMENTOS -->
-  <article class="command-card" data-category="relacionamentos">
-    <h3>/casar</h3>
-    <p>Envia um pedido de casamento para outro membro.</p>
-    <code>/casar</code>
-    <p>Também: <code>ycasar</code></p>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>/casal</h3>
-    <p>Consulta as informações do casal.</p>
-    <code>/casal</code>
-    <p>Também: <code>ycasal</code></p>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>/casamento</h3>
-    <p>Consulta os detalhes do casamento.</p>
-    <code>/casamento</code>
-    <p>Também: <code>ycasamento</code></p>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>/terminar</h3>
-    <p>Inicia o processo de término de um relacionamento.</p>
-    <code>/terminar</code>
-    <p>Também: <code>yterminar</code></p>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Fazenda compartilhada</h3>
-    <p>Cria ou consulta a fazenda compartilhada do casal.</p>
-    <code>yfazendacasal</code>
-    <p>Alias: <code>yfzc</code></p>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Convidar para fazenda</h3>
-    <p>Convida alguém para a fazenda compartilhada.</p>
-    <code>yconvitefazenda</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Encerrar fazenda</h3>
-    <p>Encerra a fazenda compartilhada.</p>
-    <code>yencerrarfazenda</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Depósito do casal</h3>
-    <p>Deposita recursos na fazenda compartilhada.</p>
-    <code>ydepositarcasal</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Histórico de depósitos</h3>
-    <p>Consulta os depósitos compartilhados.</p>
-    <code>yhistoricodepositos</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Retirada do casal</h3>
-    <p>Retira recursos da fazenda compartilhada.</p>
-    <code>yretiracasal</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Histórico de retiradas</h3>
-    <p>Consulta as retiradas compartilhadas.</p>
-    <code>yhistoricoretiradas</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Sementes do casal</h3>
-    <p>Consulta as sementes compartilhadas.</p>
-    <code>ysementescasal</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Comprar sementes do casal</h3>
-    <p>Compra sementes para a fazenda compartilhada.</p>
-    <code>ycomprarsementecasal</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Plantar em casal</h3>
-    <p>Planta na fazenda compartilhada.</p>
-    <code>yplantarcasal</code>
-  </article>
-
-  <article class="command-card" data-category="relacionamentos">
-    <h3>Colher em casal</h3>
-    <p>Colhe na fazenda compartilhada.</p>
-    <code>ycolhercasal</code>
-  </article>
-
-  <!-- MODERAÇÃO -->
-  <article class="command-card" data-category="moderacao">
-    <h3>/advertir</h3>
-    <p>Registra uma advertência para um membro.</p>
-    <code>/advertir</code>
-    <p>Também: <code>yadvertir</code></p>
-  </article>
-
-  <article class="command-card" data-category="moderacao">
-    <h3>/avisos</h3>
-    <p>Consulta as advertências de um membro.</p>
-    <code>/avisos</code>
-    <p>Também: <code>yavisos</code></p>
-  </article>
-
-  <article class="command-card" data-category="moderacao">
-    <h3>/expulsar</h3>
-    <p>Expulsa um membro do servidor.</p>
-    <code>/expulsar</code>
-    <p>Também: <code>yexpulsar</code></p>
-  </article>
-
-  <article class="command-card" data-category="moderacao">
-    <h3>/banir</h3>
-    <p>Bane um membro do servidor.</p>
-    <code>/banir</code>
-    <p>Também: <code>ybanir</code></p>
-  </article>
-
-  <article class="command-card" data-category="moderacao">
-    <h3>/timeout</h3>
-    <p>Aplica timeout temporário em um membro.</p>
-    <code>/timeout</code>
-    <p>Também: <code>ytimeout</code></p>
-  </article>
-
-  <article class="command-card" data-category="moderacao">
-    <h3>/retirartimeout</h3>
-    <p>Retira o timeout de um membro.</p>
-    <code>/retirartimeout</code>
-    <p>Também: <code>yretirartimeout</code></p>
-  </article>
-
-  <!-- ADMINISTRAÇÃO -->
-  <article class="command-card" data-category="administracao">
-    <h3>/admin</h3>
-    <p>Abre o painel administrativo da Yumi.</p>
-    <code>/admin</code>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Administração</h3>
-    <p>Abre o grupo de comandos administrativos.</p>
-    <code>yadmin</code>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Adicionar cargo</h3>
-    <p>Adiciona um cargo usando o painel de administração.</p>
-    <code>yadmin cargo adicionar</code>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Remover cargo</h3>
-    <p>Remove um cargo pelo painel administrativo.</p>
-    <code>yadmin cargo remover</code>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Listar cargos</h3>
-    <p>Lista os cargos do servidor.</p>
-    <code>yadmin cargos</code>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Publicar cargos</h3>
-    <p>Cria cargos públicos e publica o painel da comunidade.</p>
-    <code>/publicarcargos</code>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>AntiSpam</h3>
-    <p>Abre o painel de proteção AntiSpam.</p>
-    <code>/antispam</code>
-    <p>Também: <code>yantispam</code></p>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Ativar AntiSpam</h3>
-    <p>Ativa a proteção contra spam.</p>
-    <code>/antispam ativar</code>
-    <p>Também: <code>yantispam ativar</code></p>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Desativar AntiSpam</h3>
-    <p>Desativa a proteção contra spam.</p>
-    <code>/antispam desativar</code>
-    <p>Também: <code>yantispam desativar</code></p>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Status AntiSpam</h3>
-    <p>Mostra as configurações do AntiSpam.</p>
-    <code>/antispam status</code>
-    <p>Também: <code>yantispam status</code></p>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Limites AntiSpam</h3>
-    <p>Configura os limites de spam.</p>
-    <code>/antispam limites</code>
-    <p>Também: <code>yantispam limites</code></p>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Manutenção</h3>
-    <p>Gerencia o modo de manutenção da Yumi.</p>
-    <code>ymanutencao iniciar</code>
-    <p>Também: <code>ymanutencao encerrar</code></p>
-  </article>
-
-  <article class="command-card" data-category="administracao">
-    <h3>Configurar servidor</h3>
-    <p>Cria a estrutura inicial do servidor sem apagar a atual.</p>
-    <code>/prepararyumi</code>
-    <p>Também: <code>yprepararyumi</code></p>
-  </article>
-
-  <!-- SUPORTE -->
-  <article class="command-card" data-category="suporte">
-    <h3>Sugerir</h3>
-    <p>Envia uma sugestão para a comunidade.</p>
-    <code>ysugerir</code>
-  </article>
-
-  <article class="command-card" data-category="suporte">
-    <h3>Denunciar</h3>
-    <p>Envia uma denúncia.</p>
-    <code>ydenunciar</code>
-  </article>
-
-  <article class="command-card" data-category="suporte">
-    <h3>Central</h3>
-    <p>Acessa a central da Yumi.</p>
-    <code>ycentral</code>
-  </article>
-
-  <article class="command-card" data-category="suporte">
-    <h3>Novidades</h3>
-    <p>Consulta o changelog da Yumi.</p>
-    <code>ychangelog</code>
-  </article>
-
-  <article class="command-card" data-category="suporte">
-    <h3>Tickets</h3>
-    <p>Abre o grupo de configuração de tickets.</p>
-    <code>yticket</code>
-    <p>Alias: <code>ytickets</code></p>
-  </article>
-
-  <article class="command-card" data-category="suporte">
-    <h3>Modelo de tickets</h3>
-    <p>Cria o modelo de canais de atendimento.</p>
-    <code>yticket modelo</code>
-  </article>
-
-  <article class="command-card" data-category="suporte">
-    <h3>Configurar tickets</h3>
-    <p>Comandos para gerenciar o sistema de tickets.</p>
-    <code>yticket painel</code>
-    <p>Outros: <code>yticket modo</code>, <code>yticket logs</code>, <code>yticket titulo</code>, <code>yticket descricao</code>, <code>yticket pergunta1</code>, <code>yticket pergunta2</code>, <code>yticket excluir</code></p>
-  </article>
-
-  <!-- IA -->
-  <article class="command-card" data-category="ia">
-    <h3>Inteligência Artificial</h3>
-    <p>Conversa com a IA da Yumi.</p>
-    <code>yia</code>
-  </article>
-
-  <article class="command-card" data-category="ia">
-    <h3>Memória</h3>
-    <p>Acessa o comando de memória da IA.</p>
-    <code>ymemoria</code>
-  </article>
-
-  <article class="command-card" data-category="ia">
-    <h3>Limpar conversa</h3>
-    <p>Limpa o histórico de conversa com a IA.</p>
-    <code>ylimparconversa</code>
-  </article>
-
-  <!-- LEMBRETES -->
-  <article class="command-card" data-category="lembretes">
-    <h3>Lembrar</h3>
-    <p>Cria um lembrete.</p>
-    <code>ylembrar</code>
-  </article>
-
-  <article class="command-card" data-category="lembretes">
-    <h3>Lembretes</h3>
-    <p>Consulta seus lembretes.</p>
-    <code>ylembretes</code>
-  </article>
-
-  <article class="command-card" data-category="lembretes">
-    <h3>Cancelar lembrete</h3>
-    <p>Cancela um lembrete.</p>
-    <code>ycancelarlembrete</code>
-  </article>
-
-  <!-- XP -->
-  <article class="command-card" data-category="xp">
-    <h3>Nível</h3>
-    <p>Consulta seu nível e experiência.</p>
-    <code>ynivel</code>
-    <p>Alias: <code>yxp</code></p>
-  </article>
-
-  <article class="command-card" data-category="xp">
-    <h3>Ranking</h3>
-    <p>Consulta o ranking de experiência.</p>
-    <code>yranking</code>
-    <p>Aliases: <code>ytopxp</code> e <code>yrank</code></p>
-  </article>
-
-  <p class="command-empty" hidden>
-    Nenhum comando encontrado. 🌸
-  </p>
-
-</section>
-
-  </main>
-
-  <footer class="site-footer">
-    <p>🌸 Yumi — Feita com carinho para sua comunidade.</p>
-  </footer>
-
-  <script>
-    
-const search = document.getElementById("commandSearch");
-const cards = [...document.querySelectorAll(".command-card")];
-const buttons = document.querySelectorAll(".category-button");
-const empty = document.querySelector(".command-empty");
-
-let category = "todos";
-
-function normalizeText(text) {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-function filterCommands() {
-  const term = normalizeText(search.value.trim());
-  let visible = 0;
-
-  cards.forEach(card => {
-    const matchesCategory =
-      category === "todos" ||
-      card.dataset.category === category;
-
-    const matchesSearch =
-      normalizeText(card.textContent).includes(term);
-
-    const show = matchesCategory && matchesSearch;
-
-    card.hidden = !show;
-
-    if (show) visible++;
-  });
-
-  empty.hidden = visible > 0;
-}
-
-search.addEventListener("input", filterCommands);
-
-buttons.forEach(button => {
-  button.addEventListener("click", () => {
-    buttons.forEach(item => item.classList.remove("active"));
-
-    button.classList.add("active");
-    category = button.dataset.category;
-
-    filterCommands();
+    <div class="category-filters">
+      <button class="filter-btn active" data-filter="todos">Todos</button>
+      <button class="filter-btn" data-filter="utilidades">Utilidades</button>
+      <button class="filter-btn" data-filter="diversao">Diversão</button>
+      <button class="filter-btn" data-filter="economia">Economia</button>
+      <button class="filter-btn" data-filter="fazenda">Fazenda</button>
+      <button class="filter-btn" data-filter="relacionamentos">Relacionamentos</button>
+      <button class="filter-btn" data-filter="moderacao">Moderação</button>
+      <button class="filter-btn" data-filter="administracao">Administração</button>
+      <button class="filter-btn" data-filter="ia">Inteligência Artificial</button>
+      <button class="filter-btn" data-filter="suporte">Suporte</button>
+      <button class="filter-btn" data-filter="lembretes">Lembretes</button>
+      <button class="filter-btn" data-filter="xp">XP e Níveis</button>
+    </div>
+
+  </section>
+
+  <section class="commands-grid" id="commandsGrid">
+
+    <!-- UTILIDADES -->
+    <article class="command-card" data-category="utilidades">
+      <h3>📌 Informações</h3>
+      <p>Consulte informações pessoais e do servidor.</p>
+      <code>/perfil</code>
+      <code>yperfil</code>
+      <code>/servidor</code>
+      <code>yservidor</code>
+      <code>yping</code>
+      <code>/ping</code>
+      <code>yhelp</code>
+      <code>yajuda</code>
+      <code>ycomandos</code>
+      <code>yadmins</code>
+    </article>
+
+    <!-- DIVERSÃO -->
+    <article class="command-card" data-category="diversao">
+      <h3>🎮 Jogos</h3>
+      <p>Jogue com os membros do servidor.</p>
+      <code>/jogos</code>
+      <code>yjogos</code>
+      <code>/ppt</code>
+      <code>yppt</code>
+      <code>/velha</code>
+      <code>yvelha</code>
+      <code>/uno</code>
+      <code>yuno</code>
+      <code>/minhascartas</code>
+      <code>yminhascartas</code>
+      <code>ymao</code>
+      <code>ymaouno</code>
+      <code>/batalha</code>
+      <code>ybatalha</code>
+      <code>/minhabatalha</code>
+      <code>yminhabatalha</code>
+      <code>ycampobatalha</code>
+      <code>/damas</code>
+      <code>ydamas</code>
+      <code>/ligue4</code>
+      <code>yligue4</code>
+      <code>/sair</code>
+      <code>ysair</code>
+    </article>
+
+    <!-- ECONOMIA -->
+    <article class="command-card" data-category="economia">
+      <h3>💰 Economia</h3>
+      <p>Gerencie moedas, saldo e transferências.</p>
+      <code>ysaldo</code>
+      <code>ycarteira</code>
+      <code>ydiario</code>
+      <code>yatividade</code>
+      <code>ypix</code>
+      <code>ytransferir</code>
+      <code>ycofre</code>
+      <code>ydepositar</code>
+      <code>ysacar</code>
+      <code>yhistorico</code>
+      <code>yaddmoedas</code>
+      <code>yremovermoedas</code>
+      <code>ydefinirmoedas</code>
+    </article>
+
+    <!-- FAZENDA -->
+    <article class="command-card" data-category="fazenda">
+      <h3>🌱 Fazenda</h3>
+      <p>Cuide da sua fazenda, plante e colha recursos.</p>
+      <code>yfazenda</code>
+      <code>yfaz</code>
+      <code>ysementes</code>
+      <code>yplantar</code>
+      <code>ycolher</code>
+      <code>ycomprarsemente</code>
+      <code>ydiariofazenda</code>
+      <code>ymissoes</code>
+      <code>yreclamarmissao</code>
+      <code>yanimais</code>
+      <code>ylojaanimais</code>
+      <code>ycompraranimal</code>
+      <code>ycoletaranimais</code>
+      <code>yprodutosfazenda</code>
+      <code>yvenderproduto</code>
+      <code>yconstrucoes</code>
+      <code>yconstruir</code>
+      <code>ymelhorar</code>
+      <code>yreceitas</code>
+      <code>yfabricar</code>
+    </article>
+
+    <!-- RELACIONAMENTOS -->
+    <article class="command-card" data-category="relacionamentos">
+      <h3>💞 Fazenda compartilhada</h3>
+      <p>Compartilhe e administre uma fazenda com outra pessoa.</p>
+      <code>yfazendacasal</code>
+      <code>yfzc</code>
+      <code>yconvitefazenda</code>
+      <code>yencerrarfazenda</code>
+      <code>ydepositarcasal</code>
+      <code>yhistoricodepositos</code>
+      <code>yretiracasal</code>
+      <code>yhistoricoretiradas</code>
+      <code>ysementescasal</code>
+      <code>ycomprarsementecasal</code>
+      <code>yplantarcasal</code>
+      <code>ycolhercasal</code>
+    </article>
+
+    <!-- MODERAÇÃO -->
+    <article class="command-card" data-category="moderacao">
+      <h3>🛡️ Moderação</h3>
+      <p>Ferramentas para manter o servidor organizado.</p>
+      <code>/advertir</code>
+      <code>yadvertir</code>
+      <code>/avisos</code>
+      <code>yavisos</code>
+      <code>/expulsar</code>
+      <code>yexpulsar</code>
+      <code>/banir</code>
+      <code>ybanir</code>
+      <code>/timeout</code>
+      <code>ytimeout</code>
+      <code>/retirartimeout</code>
+      <code>yretirartimeout</code>
+      <code>/antispam</code>
+      <code>yantispam</code>
+      <code>yantispam ativar</code>
+      <code>yantispam desativar</code>
+      <code>yantispam status</code>
+      <code>yantispam limites</code>
+    </article>
+
+    <!-- ADMINISTRAÇÃO -->
+    <article class="command-card" data-category="administracao">
+      <h3>⚙️ Administração</h3>
+      <p>Configure cargos e ferramentas administrativas.</p>
+      <code>/admin</code>
+      <code>yadmin</code>
+      <code>yadmin cargos</code>
+      <code>yadmin cargo adicionar</code>
+      <code>yadmin cargo remover</code>
+      <code>/publicarcargos</code>
+      <code>ycentral</code>
+      <code>ychangelog</code>
+      <code>yprepararyumi</code>
+      <code>/prepararyumi</code>
+      <code>ymanutencao</code>
+      <code>ymanutencao iniciar</code>
+      <code>ymanutencao encerrar</code>
+    </article>
+
+    <!-- INTELIGÊNCIA ARTIFICIAL -->
+    <article class="command-card" data-category="ia">
+      <h3>🤖 Inteligência Artificial</h3>
+      <p>Converse com a Yumi e gerencie sua memória.</p>
+      <code>yia</code>
+      <code>ymemoria</code>
+      <code>ylimparconversa</code>
+    </article>
+
+    <!-- SUPORTE -->
+    <article class="command-card" data-category="suporte">
+      <h3>🎫 Suporte e comunidade</h3>
+      <p>Envie sugestões, denúncias e gerencie tickets.</p>
+      <code>ysugerir</code>
+      <code>ydenunciar</code>
+      <code>yticket</code>
+      <code>ytickets</code>
+      <code>yticket modelo</code>
+      <code>yticket excluir</code>
+      <code>yticket logs</code>
+      <code>yticket modo</code>
+      <code>yticket titulo</code>
+      <code>yticket descricao</code>
+      <code>yticket pergunta1</code>
+      <code>yticket pergunta2</code>
+      <code>yticket painel</code>
+    </article>
+
+    <!-- LEMBRETES -->
+    <article class="command-card" data-category="lembretes">
+      <h3>⏰ Lembretes</h3>
+      <p>Crie e organize seus lembretes.</p>
+      <code>ylembrar</code>
+      <code>ylembretes</code>
+      <code>ycancelarlembrete</code>
+    </article>
+
+    <!-- XP -->
+    <article class="command-card" data-category="xp">
+      <h3>⭐ XP e níveis</h3>
+      <p>Acompanhe sua experiência e posição no ranking.</p>
+      <code>ynivel</code>
+      <code>yxp</code>
+      <code>yranking</code>
+      <code>ytopxp</code>
+      <code>yrank</code>
+    </article>
+
+    <!-- PERSONALIDADE E RESPOSTAS -->
+    <article class="command-card" data-category="utilidades">
+      <h3>🌷 Personalidade e respostas</h3>
+      <p>Personalize a personalidade e as respostas da Yumi.</p>
+      <code>ypersonalidade</code>
+      <code>yresposta</code>
+      <code>yboasvindas</code>
+    </article>
+
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>🌸 Feito com carinho pela equipe da <strong>Yumi</strong>.</p>
+  <p>© 2026 Yumi — Todos os direitos reservados.</p>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const searchInput = document.getElementById("commandSearch");
+  const filterButtons = document.querySelectorAll(".filter-btn");
+  const cards = document.querySelectorAll(".command-card");
+
+  let activeFilter = "todos";
+
+  function normalizeText(text) {
+    return text
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function filterCommands() {
+    const search = normalizeText(searchInput.value.trim());
+
+    cards.forEach(card => {
+      const category = card.dataset.category;
+      const content = normalizeText(card.textContent);
+
+      const matchesCategory =
+        activeFilter === "todos" || category === activeFilter;
+
+      const matchesSearch = content.includes(search);
+
+      card.style.display =
+        matchesCategory && matchesSearch ? "" : "none";
+    });
+  }
+
+  searchInput.addEventListener("input", filterCommands);
+
+  filterButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      filterButtons.forEach(item =>
+        item.classList.remove("active")
+      );
+
+      button.classList.add("active");
+      activeFilter = button.dataset.filter;
+
+      filterCommands();
+    });
   });
 });
-
-filterCommands();
-
-  </script>
+</script>
 
 </body>
 </html>
