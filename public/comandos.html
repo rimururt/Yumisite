@@ -222,44 +222,604 @@
   <button class="category-button" data-category="lembretes">Lembretes</button>
   <button class="category-button" data-category="xp">XP e Níveis</button>
 </div>
+    
+<section class="commands-grid" id="commandsGrid">
 
-    <section class="commands-grid" id="commandsGrid">
+  <!-- UTILIDADES -->
+  <article class="command-card" data-category="utilidades">
+    <h3>/ping</h3>
+    <p>Verifica a latência da Yumi.</p>
+    <code>/ping</code>
+    <p>Também disponível: <code>yping</code></p>
+  </article>
 
-      <article class="command-card" data-category="utilidades">
-        <h3>/help</h3>
-        <p>Mostra informações sobre os comandos disponíveis.</p>
-        <code>/help</code>
-      </article>
+  <article class="command-card" data-category="utilidades">
+    <h3>/perfil</h3>
+    <p>Exibe seu perfil e suas informações.</p>
+    <code>/perfil</code>
+    <p>Também disponível: <code>yperfil</code></p>
+  </article>
 
-      <article class="command-card" data-category="utilidades">
-        <h3>/userinfo</h3>
-        <p>Consulte informações de um usuário.</p>
-        <code>/userinfo @usuário</code>
-      </article>
+  <article class="command-card" data-category="utilidades">
+    <h3>/servidor</h3>
+    <p>Exibe informações sobre o servidor.</p>
+    <code>/servidor</code>
+    <p>Também disponível: <code>yservidor</code></p>
+  </article>
 
-      <article class="command-card" data-category="diversao">
-        <h3>Jogos</h3>
-        <p>Explore os jogos e atividades disponíveis na Yumi.</p>
-        <code>yhelp</code>
-      </article>
+  <article class="command-card" data-category="utilidades">
+    <h3>Ajuda</h3>
+    <p>Mostra o painel de ajuda e os comandos disponíveis.</p>
+    <code>yhelp</code>
+    <p>Aliases: <code>yajuda</code> e <code>ycomandos</code></p>
+  </article>
 
-      <article class="command-card" data-category="economia">
-        <h3>Economia</h3>
-        <p>Explore o sistema de economia do servidor.</p>
-        <code>yhelp</code>
-      </article>
+  <!-- DIVERSÃO -->
+  <article class="command-card" data-category="diversao">
+    <h3>/jogos</h3>
+    <p>Abre o menu de jogos disponíveis.</p>
+    <code>/jogos</code>
+    <p>Também: <code>yjogos</code></p>
+  </article>
 
-      <article class="command-card" data-category="moderacao">
-        <h3>Moderação</h3>
-        <p>Conheça os recursos de administração e moderação.</p>
-        <code>yhelp</code>
-      </article>
+  <article class="command-card" data-category="diversao">
+    <h3>/ppt</h3>
+    <p>Pedra, Papel e Tesoura com outro membro.</p>
+    <code>/ppt</code>
+    <p>Também: <code>yppt</code></p>
+  </article>
 
-      <p class="command-empty" hidden>
-        Nenhum comando encontrado. 🌸
-      </p>
+  <article class="command-card" data-category="diversao">
+    <h3>/velha</h3>
+    <p>Inicia uma partida de Jogo da Velha.</p>
+    <code>/velha</code>
+    <p>Também: <code>yvelha</code></p>
+  </article>
 
-    </section>
+  <article class="command-card" data-category="diversao">
+    <h3>/uno</h3>
+    <p>Inicia ou participa de uma partida de UNO.</p>
+    <code>/uno</code>
+    <p>Também: <code>yuno</code></p>
+  </article>
+
+  <article class="command-card" data-category="diversao">
+    <h3>/batalha</h3>
+    <p>Inicia ou acessa uma partida de Batalha Naval.</p>
+    <code>/batalha</code>
+    <p>Também: <code>ybatalha</code></p>
+  </article>
+
+  <article class="command-card" data-category="diversao">
+    <h3>/damas</h3>
+    <p>Inicia uma partida de Damas.</p>
+    <code>/damas</code>
+    <p>Também: <code>ydamas</code></p>
+  </article>
+
+  <article class="command-card" data-category="diversao">
+    <h3>/ligue4</h3>
+    <p>Inicia uma partida de Ligue 4.</p>
+    <code>/ligue4</code>
+    <p>Também: <code>yligue4</code></p>
+  </article>
+
+  <article class="command-card" data-category="diversao">
+    <h3>/minhascartas</h3>
+    <p>Consulta suas cartas da partida de UNO.</p>
+    <code>/minhascartas</code>
+    <p>Também: <code>yminhascartas</code>, <code>ymao</code> e <code>ymaouno</code></p>
+  </article>
+
+  <article class="command-card" data-category="diversao">
+    <h3>/minhabatalha</h3>
+    <p>Consulta seu mapa e sua frota na Batalha Naval.</p>
+    <code>/minhabatalha</code>
+    <p>Também: <code>yminhabatalha</code> e <code>ycampobatalha</code></p>
+  </article>
+
+  <article class="command-card" data-category="diversao">
+    <h3>/sair</h3>
+    <p>Sai da sua partida ativa, quando permitido.</p>
+    <code>/sair</code>
+    <p>Também: <code>ysair</code></p>
+  </article>
+
+  <!-- ECONOMIA -->
+  <article class="command-card" data-category="economia">
+    <h3>Saldo</h3>
+    <p>Consulta seu saldo de moedas.</p>
+    <code>ysaldo</code>
+    <p>Alias: <code>ycarteira</code></p>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Diário</h3>
+    <p>Comando de recompensa diária.</p>
+    <code>ydiario</code>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Atividade</h3>
+    <p>Consulta informações de atividade da economia.</p>
+    <code>yatividade</code>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Transferência</h3>
+    <p>Transfere moedas para outro membro.</p>
+    <code>ypix</code>
+    <p>Alias: <code>ytransferir</code></p>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Cofre</h3>
+    <p>Consulta seu cofre.</p>
+    <code>ycofre</code>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Depositar</h3>
+    <p>Deposita moedas no cofre.</p>
+    <code>ydepositar</code>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Sacar</h3>
+    <p>Retira moedas do cofre.</p>
+    <code>ysacar</code>
+  </article>
+
+  <article class="command-card" data-category="economia">
+    <h3>Histórico</h3>
+    <p>Consulta o histórico de movimentações.</p>
+    <code>yhistorico</code>
+  </article>
+
+  <!-- FAZENDA -->
+  <article class="command-card" data-category="fazenda">
+    <h3>Fazenda</h3>
+    <p>Consulta sua fazenda.</p>
+    <code>yfazenda</code>
+    <p>Alias: <code>yfaz</code></p>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Sementes</h3>
+    <p>Consulta as sementes disponíveis.</p>
+    <code>ysementes</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Plantar</h3>
+    <p>Planta sementes na fazenda.</p>
+    <code>yplantar</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Colher</h3>
+    <p>Colhe a produção da fazenda.</p>
+    <code>ycolher</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Comprar sementes</h3>
+    <p>Compra sementes para plantar.</p>
+    <code>ycomprarsemente</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Animais</h3>
+    <p>Consulta seus animais.</p>
+    <code>yanimais</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Loja de animais</h3>
+    <p>Consulta a loja de animais.</p>
+    <code>ylojaanimais</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Comprar animal</h3>
+    <p>Compra animais para sua fazenda.</p>
+    <code>ycompraranimal</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Coletar animais</h3>
+    <p>Coleta a produção dos animais.</p>
+    <code>ycoletaranimais</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Produtos da fazenda</h3>
+    <p>Consulta os produtos disponíveis.</p>
+    <code>yprodutosfazenda</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Vender produto</h3>
+    <p>Vende produtos da fazenda.</p>
+    <code>yvenderproduto</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Construções</h3>
+    <p>Consulta as construções da fazenda.</p>
+    <code>yconstrucoes</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Construir</h3>
+    <p>Constrói estruturas na fazenda.</p>
+    <code>yconstruir</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Melhorar</h3>
+    <p>Melhora suas construções.</p>
+    <code>ymelhorar</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Missões</h3>
+    <p>Consulta as missões da fazenda.</p>
+    <code>ymissoes</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Diário da fazenda</h3>
+    <p>Consulta o diário da fazenda.</p>
+    <code>ydiariofazenda</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Reclamar missão</h3>
+    <p>Resgata uma recompensa de missão.</p>
+    <code>yreclamarmissao</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Receitas</h3>
+    <p>Consulta as receitas de fabricação.</p>
+    <code>yreceitas</code>
+  </article>
+
+  <article class="command-card" data-category="fazenda">
+    <h3>Fabricar</h3>
+    <p>Fabrica itens usando receitas.</p>
+    <code>yfabricar</code>
+  </article>
+
+  <!-- RELACIONAMENTOS -->
+  <article class="command-card" data-category="relacionamentos">
+    <h3>/casar</h3>
+    <p>Envia um pedido de casamento para outro membro.</p>
+    <code>/casar</code>
+    <p>Também: <code>ycasar</code></p>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>/casal</h3>
+    <p>Consulta as informações do casal.</p>
+    <code>/casal</code>
+    <p>Também: <code>ycasal</code></p>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>/casamento</h3>
+    <p>Consulta os detalhes do casamento.</p>
+    <code>/casamento</code>
+    <p>Também: <code>ycasamento</code></p>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>/terminar</h3>
+    <p>Inicia o processo de término de um relacionamento.</p>
+    <code>/terminar</code>
+    <p>Também: <code>yterminar</code></p>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Fazenda compartilhada</h3>
+    <p>Cria ou consulta a fazenda compartilhada do casal.</p>
+    <code>yfazendacasal</code>
+    <p>Alias: <code>yfzc</code></p>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Convidar para fazenda</h3>
+    <p>Convida alguém para a fazenda compartilhada.</p>
+    <code>yconvitefazenda</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Encerrar fazenda</h3>
+    <p>Encerra a fazenda compartilhada.</p>
+    <code>yencerrarfazenda</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Depósito do casal</h3>
+    <p>Deposita recursos na fazenda compartilhada.</p>
+    <code>ydepositarcasal</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Histórico de depósitos</h3>
+    <p>Consulta os depósitos compartilhados.</p>
+    <code>yhistoricodepositos</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Retirada do casal</h3>
+    <p>Retira recursos da fazenda compartilhada.</p>
+    <code>yretiracasal</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Histórico de retiradas</h3>
+    <p>Consulta as retiradas compartilhadas.</p>
+    <code>yhistoricoretiradas</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Sementes do casal</h3>
+    <p>Consulta as sementes compartilhadas.</p>
+    <code>ysementescasal</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Comprar sementes do casal</h3>
+    <p>Compra sementes para a fazenda compartilhada.</p>
+    <code>ycomprarsementecasal</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Plantar em casal</h3>
+    <p>Planta na fazenda compartilhada.</p>
+    <code>yplantarcasal</code>
+  </article>
+
+  <article class="command-card" data-category="relacionamentos">
+    <h3>Colher em casal</h3>
+    <p>Colhe na fazenda compartilhada.</p>
+    <code>ycolhercasal</code>
+  </article>
+
+  <!-- MODERAÇÃO -->
+  <article class="command-card" data-category="moderacao">
+    <h3>/advertir</h3>
+    <p>Registra uma advertência para um membro.</p>
+    <code>/advertir</code>
+    <p>Também: <code>yadvertir</code></p>
+  </article>
+
+  <article class="command-card" data-category="moderacao">
+    <h3>/avisos</h3>
+    <p>Consulta as advertências de um membro.</p>
+    <code>/avisos</code>
+    <p>Também: <code>yavisos</code></p>
+  </article>
+
+  <article class="command-card" data-category="moderacao">
+    <h3>/expulsar</h3>
+    <p>Expulsa um membro do servidor.</p>
+    <code>/expulsar</code>
+    <p>Também: <code>yexpulsar</code></p>
+  </article>
+
+  <article class="command-card" data-category="moderacao">
+    <h3>/banir</h3>
+    <p>Bane um membro do servidor.</p>
+    <code>/banir</code>
+    <p>Também: <code>ybanir</code></p>
+  </article>
+
+  <article class="command-card" data-category="moderacao">
+    <h3>/timeout</h3>
+    <p>Aplica timeout temporário em um membro.</p>
+    <code>/timeout</code>
+    <p>Também: <code>ytimeout</code></p>
+  </article>
+
+  <article class="command-card" data-category="moderacao">
+    <h3>/retirartimeout</h3>
+    <p>Retira o timeout de um membro.</p>
+    <code>/retirartimeout</code>
+    <p>Também: <code>yretirartimeout</code></p>
+  </article>
+
+  <!-- ADMINISTRAÇÃO -->
+  <article class="command-card" data-category="administracao">
+    <h3>/admin</h3>
+    <p>Abre o painel administrativo da Yumi.</p>
+    <code>/admin</code>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Administração</h3>
+    <p>Abre o grupo de comandos administrativos.</p>
+    <code>yadmin</code>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Adicionar cargo</h3>
+    <p>Adiciona um cargo usando o painel de administração.</p>
+    <code>yadmin cargo adicionar</code>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Remover cargo</h3>
+    <p>Remove um cargo pelo painel administrativo.</p>
+    <code>yadmin cargo remover</code>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Listar cargos</h3>
+    <p>Lista os cargos do servidor.</p>
+    <code>yadmin cargos</code>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Publicar cargos</h3>
+    <p>Cria cargos públicos e publica o painel da comunidade.</p>
+    <code>/publicarcargos</code>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>AntiSpam</h3>
+    <p>Abre o painel de proteção AntiSpam.</p>
+    <code>/antispam</code>
+    <p>Também: <code>yantispam</code></p>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Ativar AntiSpam</h3>
+    <p>Ativa a proteção contra spam.</p>
+    <code>/antispam ativar</code>
+    <p>Também: <code>yantispam ativar</code></p>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Desativar AntiSpam</h3>
+    <p>Desativa a proteção contra spam.</p>
+    <code>/antispam desativar</code>
+    <p>Também: <code>yantispam desativar</code></p>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Status AntiSpam</h3>
+    <p>Mostra as configurações do AntiSpam.</p>
+    <code>/antispam status</code>
+    <p>Também: <code>yantispam status</code></p>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Limites AntiSpam</h3>
+    <p>Configura os limites de spam.</p>
+    <code>/antispam limites</code>
+    <p>Também: <code>yantispam limites</code></p>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Manutenção</h3>
+    <p>Gerencia o modo de manutenção da Yumi.</p>
+    <code>ymanutencao iniciar</code>
+    <p>Também: <code>ymanutencao encerrar</code></p>
+  </article>
+
+  <article class="command-card" data-category="administracao">
+    <h3>Configurar servidor</h3>
+    <p>Cria a estrutura inicial do servidor sem apagar a atual.</p>
+    <code>/prepararyumi</code>
+    <p>Também: <code>yprepararyumi</code></p>
+  </article>
+
+  <!-- SUPORTE -->
+  <article class="command-card" data-category="suporte">
+    <h3>Sugerir</h3>
+    <p>Envia uma sugestão para a comunidade.</p>
+    <code>ysugerir</code>
+  </article>
+
+  <article class="command-card" data-category="suporte">
+    <h3>Denunciar</h3>
+    <p>Envia uma denúncia.</p>
+    <code>ydenunciar</code>
+  </article>
+
+  <article class="command-card" data-category="suporte">
+    <h3>Central</h3>
+    <p>Acessa a central da Yumi.</p>
+    <code>ycentral</code>
+  </article>
+
+  <article class="command-card" data-category="suporte">
+    <h3>Novidades</h3>
+    <p>Consulta o changelog da Yumi.</p>
+    <code>ychangelog</code>
+  </article>
+
+  <article class="command-card" data-category="suporte">
+    <h3>Tickets</h3>
+    <p>Abre o grupo de configuração de tickets.</p>
+    <code>yticket</code>
+    <p>Alias: <code>ytickets</code></p>
+  </article>
+
+  <article class="command-card" data-category="suporte">
+    <h3>Modelo de tickets</h3>
+    <p>Cria o modelo de canais de atendimento.</p>
+    <code>yticket modelo</code>
+  </article>
+
+  <article class="command-card" data-category="suporte">
+    <h3>Configurar tickets</h3>
+    <p>Comandos para gerenciar o sistema de tickets.</p>
+    <code>yticket painel</code>
+    <p>Outros: <code>yticket modo</code>, <code>yticket logs</code>, <code>yticket titulo</code>, <code>yticket descricao</code>, <code>yticket pergunta1</code>, <code>yticket pergunta2</code>, <code>yticket excluir</code></p>
+  </article>
+
+  <!-- IA -->
+  <article class="command-card" data-category="ia">
+    <h3>Inteligência Artificial</h3>
+    <p>Conversa com a IA da Yumi.</p>
+    <code>yia</code>
+  </article>
+
+  <article class="command-card" data-category="ia">
+    <h3>Memória</h3>
+    <p>Acessa o comando de memória da IA.</p>
+    <code>ymemoria</code>
+  </article>
+
+  <article class="command-card" data-category="ia">
+    <h3>Limpar conversa</h3>
+    <p>Limpa o histórico de conversa com a IA.</p>
+    <code>ylimparconversa</code>
+  </article>
+
+  <!-- LEMBRETES -->
+  <article class="command-card" data-category="lembretes">
+    <h3>Lembrar</h3>
+    <p>Cria um lembrete.</p>
+    <code>ylembrar</code>
+  </article>
+
+  <article class="command-card" data-category="lembretes">
+    <h3>Lembretes</h3>
+    <p>Consulta seus lembretes.</p>
+    <code>ylembretes</code>
+  </article>
+
+  <article class="command-card" data-category="lembretes">
+    <h3>Cancelar lembrete</h3>
+    <p>Cancela um lembrete.</p>
+    <code>ycancelarlembrete</code>
+  </article>
+
+  <!-- XP -->
+  <article class="command-card" data-category="xp">
+    <h3>Nível</h3>
+    <p>Consulta seu nível e experiência.</p>
+    <code>ynivel</code>
+    <p>Alias: <code>yxp</code></p>
+  </article>
+
+  <article class="command-card" data-category="xp">
+    <h3>Ranking</h3>
+    <p>Consulta o ranking de experiência.</p>
+    <code>yranking</code>
+    <p>Aliases: <code>ytopxp</code> e <code>yrank</code></p>
+  </article>
+
+  <p class="command-empty" hidden>
+    Nenhum comando encontrado. 🌸
+  </p>
+
+</section>
 
   </main>
 
