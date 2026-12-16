@@ -1,3 +1,4 @@
+
 // YUMISITE — UTILITÁRIOS DE AUTENTICAÇÃO DISCORD
 
 const encoder = new TextEncoder();
@@ -5,7 +6,6 @@ const encoder = new TextEncoder();
 // GERA TOKEN ALEATÓRIO
 export function gerarToken(tamanho = 32) {
   const bytes = new Uint8Array(tamanho);
-
   crypto.getRandomValues(bytes);
 
   return Array.from(bytes)
@@ -16,37 +16,33 @@ export function gerarToken(tamanho = 32) {
 // GERA HASH SHA-256
 export async function gerarHash(valor) {
   const dados = encoder.encode(valor);
-
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    dados
-  );
+  const hash = await crypto.subtle.digest("SHA-256", dados);
 
   return Array.from(new Uint8Array(hash))
     .map(byte => byte.toString(16).padStart(2, "0"))
     .join("");
 }
 
-// LÊ COOKIE
+// LÊ COOKIE COM SEGURANÇA
 export function lerCookie(request, nome) {
   const cookies = request.headers.get("Cookie");
 
-  if (!cookies) {
-    return null;
-  }
+  if (!cookies) return null;
 
   const encontrado = cookies
     .split(";")
     .map(cookie => cookie.trim())
     .find(cookie => cookie.startsWith(`${nome}=`));
 
-  if (!encontrado) {
+  if (!encontrado) return null;
+
+  try {
+    return decodeURIComponent(
+      encontrado.substring(nome.length + 1)
+    );
+  } catch {
     return null;
   }
-
-  return decodeURIComponent(
-    encontrado.substring(nome.length + 1)
-  );
 }
 
 // CRIA COOKIE DE SESSÃO
@@ -77,18 +73,17 @@ export function removerCookieSessao() {
 export async function verificarSessao(request, env) {
   const token = lerCookie(request, "yumi_session");
 
-  if (!token) {
-    return null;
-  }
+  if (!token) return null;
 
   const tokenHash = await gerarHash(token);
 
   const resultado = await env.DB.prepare(`
     SELECT
+      s.token_hash,
       s.discord_id,
-      s.role,
       s.expires_at,
       u.username,
+      u.role,
       u.active
     FROM admin_sessions s
     INNER JOIN admin_users u
