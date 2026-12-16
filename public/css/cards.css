@@ -1,0 +1,31 @@
+/* YUMISITE — CARTÕES */
+
+.recursos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 22px;
+  max-width: 1000px;
+  margin: 35px auto 0;
+}
+
+.recurso-card {
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #f5dce7;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(190, 110, 145, 0.08);
+  transition: transform 0.2s ease;
+}
+
+.recurso-card:hover {
+  transform: translateY(-5px);
+}
+
+.recurso-card h3 {
+  color: #c76591;
+  margin-bottom: 12px;
+}
+
+.recurso-card p {
+  font-size: 15px;
+}
