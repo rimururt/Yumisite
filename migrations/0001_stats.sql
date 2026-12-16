@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS bot_stats (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  servidores INTEGER NOT NULL DEFAULT 0,
+  membros INTEGER NOT NULL DEFAULT 0,
+  comandos INTEGER NOT NULL DEFAULT 0,
+  atualizado_em TEXT NOT NULL
+);
