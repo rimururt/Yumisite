@@ -3,17 +3,22 @@
 .hero-botoes {
   display: flex;
   justify-content: center;
+  align-items: center;
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 30px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .botao {
   display: inline-block;
+  max-width: 100%;
   padding: 14px 28px;
   border-radius: 30px;
   text-decoration: none;
   font-weight: bold;
+  text-align: center;
   transition: 0.2s ease;
 }
 
@@ -31,4 +36,16 @@
 .botao:hover {
   transform: translateY(-3px);
   opacity: 0.9;
+}
+
+@media (max-width: 480px) {
+  .hero-botoes {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .botao {
+    width: 100%;
+    max-width: 280px;
+  }
 }
