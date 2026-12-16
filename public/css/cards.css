@@ -1,47 +1,60 @@
+/* YUMISITE — ESTATÍSTICAS */
 
-/* YUMISITE — CARTÕES */
-
-.recursos-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 22px;
+.estatisticas {
   width: 100%;
-  max-width: 1000px;
-  margin: 35px auto 0;
+  padding: 65px 8%;
+  background: #ffffff;
+  text-align: center;
 }
 
-.recurso-card {
+.estatisticas h2 {
+  color: #c76591;
+  font-size: 30px;
+  margin-bottom: 30px;
+}
+
+.estatisticas-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 20px;
+  width: 100%;
+  max-width: 900px;
+  margin: auto;
+}
+
+.estatistica-card {
   min-width: 0;
   width: 100%;
-  padding: 28px;
-  background: #ffffff;
-  border: 1px solid #f5dce7;
+  padding: 25px;
   border-radius: 18px;
-  box-shadow: 0 8px 25px rgba(190, 110, 145, 0.08);
-  transition: transform 0.2s ease;
+  background: #fff0f6;
+  border: 1px solid #f5dce7;
   overflow-wrap: anywhere;
 }
 
-.recurso-card:hover {
-  transform: translateY(-5px);
-}
-
-.recurso-card h3 {
+.estatistica-card strong {
+  display: block;
   color: #c76591;
-  margin-bottom: 12px;
+  font-size: 28px;
+  margin-bottom: 8px;
 }
 
-.recurso-card p {
-  font-size: 15px;
+.estatistica-card span {
+  color: #69545f;
+  font-size: 14px;
 }
 
 @media (max-width: 480px) {
-  .recursos-lista {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+  .estatisticas {
+    padding: 45px 5%;
   }
 
-  .recurso-card {
-    padding: 22px;
+  .estatisticas-lista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .estatistica-card {
+    padding: 20px;
   }
 }
