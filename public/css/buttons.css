@@ -1,4 +1,7 @@
+
 /* YUMISITE — BOTÕES */
+
+/* BOTÕES PRINCIPAIS */
 
 .hero-botoes {
   display: flex;
@@ -38,6 +41,45 @@
   opacity: 0.9;
 }
 
+/* FILTROS DA BIBLIOTECA */
+
+.filter-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 9px 16px;
+  border: 1px solid #f1c8da;
+  border-radius: 25px;
+  background: #fffafd;
+  color: #806b76;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-btn:hover {
+  background: #fceaf2;
+  color: #c76591;
+  border-color: #e9a9c5;
+  transform: translateY(-2px);
+}
+
+.filter-btn.active {
+  background: #d879a2;
+  color: #ffffff;
+  border-color: #d879a2;
+  box-shadow: 0 4px 12px rgba(216, 121, 162, 0.2);
+}
+
+.filter-btn:focus-visible,
+.botao:focus-visible {
+  outline: 3px solid #e9a9c5;
+  outline-offset: 3px;
+}
+
+/* RESPONSIVIDADE */
+
 @media (max-width: 480px) {
   .hero-botoes {
     flex-direction: column;
@@ -47,5 +89,10 @@
   .botao {
     width: 100%;
     max-width: 280px;
+  }
+
+  .filter-btn {
+    font-size: 13px;
+    padding: 8px 13px;
   }
 }
