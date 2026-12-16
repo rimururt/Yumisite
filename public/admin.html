@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+
+  <meta
+    name="description"
+    content="Painel administrativo oficial da Yumi."
+  >
+
+  <title>Painel Administrativo | Yumi</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/header.css">
+  <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="css/buttons.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body>
+
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="index.html#inicio">Início</a>
+      <a href="index.html#sobre">Sobre</a>
+      <a href="comandos.html">Comandos</a>
+      <a href="admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">🌸 CENTRAL DE CONTROLE</span>
+
+      <h1>Painel administrativo</h1>
+
+      <p>
+        Um espaço para acompanhar e organizar a administração
+        da Yumi e das comunidades.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Acesso administrativo</h2>
+
+        <p>
+          Entre com sua conta Discord para acessar os recursos
+          administrativos disponíveis.
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+          disabled
+        >
+          Entrar com Discord
+        </button>
+
+        <small>
+          A autenticação será habilitada após a configuração
+          segura do Discord OAuth2.
+        </small>
+      </div>
+    </section>
+
+    <section class="admin-sections">
+
+      <h2>Áreas administrativas</h2>
+
+      <div class="admin-grid">
+
+        <article class="admin-card">
+          <span>👑</span>
+          <h3>Administração principal</h3>
+          <p>
+            Gerenciamento das configurações gerais da Yumi.
+          </p>
+          <span class="admin-status">Acesso protegido</span>
+        </article>
+
+        <article class="admin-card">
+          <span>🛡️</span>
+          <h3>Equipe de moderação</h3>
+          <p>
+            Organização e gerenciamento da equipe responsável
+            pela moderação.
+          </p>
+          <span class="admin-status">Acesso protegido</span>
+        </article>
+
+        <article class="admin-card">
+          <span>🌐</span>
+          <h3>Servidores</h3>
+          <p>
+            Visualização e gerenciamento dos servidores
+            que utilizam a Yumi.
+          </p>
+          <span class="admin-status">Acesso protegido</span>
+        </article>
+
+        <article class="admin-card">
+          <span>📋</span>
+          <h3>Registros e atividades</h3>
+          <p>
+            Acompanhamento dos registros e atividades
+            administrativas.
+          </p>
+          <span class="admin-status">Acesso protegido</span>
+        </article>
+
+      </div>
+
+    </section>
+
+    <section class="admin-notice">
+      <h2>🌸 Segurança em primeiro lugar</h2>
+
+      <p>
+        Cada área administrativa deverá respeitar as permissões
+        da conta autenticada. Nenhuma ação administrativa será
+        liberada apenas por acessar esta página.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Central administrativa oficial 🌸
+    </p>
+  </footer>
+
+</body>
+</html>
