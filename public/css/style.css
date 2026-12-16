@@ -1,3 +1,6 @@
+
+/* YUMISITE — ESTILO GLOBAL */
+
 :root {
   --rosa: #f4b8d0;
   --rosa-claro: #fff0f6;
@@ -11,9 +14,58 @@
   padding: 0;
 }
 
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
 body {
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
+  overflow-x: hidden;
   font-family: Arial, sans-serif;
   color: var(--texto);
   background: var(--rosa-claro);
+}
+
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+main,
+section,
+header,
+footer {
+  max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  body {
+    font-size: 15px;
+  }
+
+  main {
+    padding: 55px 5%;
+  }
+
+  main h1 {
+    font-size: clamp(27px, 8vw, 38px);
+    overflow-wrap: break-word;
+  }
+
+  main p {
+    font-size: 16px;
+  }
 }
