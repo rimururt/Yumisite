@@ -1,17 +1,31 @@
 /* YUMISITE — RODAPÉ */
 
 .site-footer {
+  width: 100%;
+  max-width: 100%;
   padding: 30px 8%;
   text-align: center;
   background: #ffffff;
   border-top: 1px solid #f5dce7;
   color: #806b76;
+  overflow-wrap: anywhere;
 }
 
 .site-footer p {
   font-size: 14px;
+  line-height: 1.7;
 }
 
 .site-footer strong {
   color: #d879a2;
+}
+
+@media (max-width: 480px) {
+  .site-footer {
+    padding: 25px 5%;
+  }
+
+  .site-footer p {
+    font-size: 13px;
+  }
 }
