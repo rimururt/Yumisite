@@ -1,4 +1,4 @@
-a
+
  // YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
 import {
