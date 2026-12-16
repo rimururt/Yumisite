@@ -4,6 +4,7 @@
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
 import { botRoute } from "./routes/bot.js";
+import { logsRoute } from "./routes/logs.js";
 
 export default {
   async fetch(request, env) {
@@ -19,6 +20,10 @@ export default {
 
     if (url.pathname === "/api/bot/stats") {
       return botRoute(request, env);
+    }
+
+    if (url.pathname === "/api/internal/logs") {
+      return logsRoute(request, env);
     }
 
     return env.ASSETS.fetch(request);
