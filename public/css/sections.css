@@ -1,11 +1,17 @@
+
 /* YUMISITE — SEÇÕES */
 
 .hero,
 .sobre,
 .recursos {
+  width: 100%;
+  max-width: 100%;
   padding: 70px 8%;
   text-align: center;
+  overflow-wrap: anywhere;
 }
+
+/* SEÇÃO INICIAL */
 
 .hero {
   min-height: 400px;
@@ -16,13 +22,31 @@
   background: linear-gradient(135deg, #fff0f6, #f8d9e8);
 }
 
+.hero h1 {
+  max-width: 850px;
+  color: #c76591;
+  margin-bottom: 18px;
+}
+
+.hero p {
+  max-width: 650px;
+  line-height: 1.8;
+  color: #69545f;
+}
+
+/* SOBRE */
+
 .sobre {
   background: #ffffff;
 }
 
+/* RECURSOS */
+
 .recursos {
   background: #fff0f6;
 }
+
+/* TÍTULOS */
 
 .sobre h2,
 .recursos h2 {
@@ -31,10 +55,50 @@
   margin-bottom: 18px;
 }
 
+/* TEXTOS */
+
 .sobre p,
 .recursos p {
   max-width: 650px;
   margin: auto;
   line-height: 1.8;
   color: #69545f;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .hero,
+  .sobre,
+  .recursos {
+    padding: 55px 6%;
+  }
+
+  .hero {
+    min-height: 350px;
+  }
+
+  .sobre h2,
+  .recursos h2 {
+    font-size: 26px;
+  }
+
+  .hero p,
+  .sobre p,
+  .recursos p {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 400px) {
+  .hero,
+  .sobre,
+  .recursos {
+    padding: 45px 5%;
+  }
+
+  .sobre h2,
+  .recursos h2 {
+    font-size: 23px;
+  }
 }
