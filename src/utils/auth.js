@@ -1,11 +1,41 @@
-// YUMISITE — AUTENTICAÇÃO DO BOT
+
+// YUMISITE — AUTENTICAÇÃO SEGURA DO BOT
+
+const PREFIXO_TOKEN = "Bearer ";
 
 export function verificarBot(request, env) {
-  const autorizacao = request.headers.get("Authorization");
+  const segredoConfigurado = env.BOT_API_SECRET;
 
-  if (!env.BOT_API_SECRET || !autorizacao) {
+  if (
+    typeof segredoConfigurado !== "string" ||
+    segredoConfigurado.length === 0
+  ) {
+    console.error("BOT_API_SECRET não configurado.");
     return false;
   }
 
-  return autorizacao === `Bearer ${env.BOT_API_SECRET}`;
+  const autorizacao = request.headers.get("Authorization");
+
+  if (
+    typeof autorizacao !== "string" ||
+    !autorizacao.startsWith(PREFIXO_TOKEN)
+  ) {
+    return false;
+  }
+
+  const tokenRecebido = autorizacao.slice(PREFIXO_TOKEN.length);
+
+  if (!tokenRecebido || tokenRecebido.length !== segredoConfigurado.length) {
+    return false;
+  }
+
+  let diferenca = 0;
+
+  for (let i = 0; i < segredoConfigurado.length; i++) {
+    diferenca |=
+      segredoConfigurado.charCodeAt(i) ^
+      tokenRecebido.charCodeAt(i);
+  }
+
+  return diferenca === 0;
 }
