@@ -1,5 +1,5 @@
 
-// YUMISITE — SERVIDOR PRINCIPAL
+ // YUMISITE — SERVIDOR PRINCIPAL
 
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
