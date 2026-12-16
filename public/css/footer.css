@@ -1,3 +1,4 @@
+
 /* YUMISITE — RODAPÉ */
 
 .site-footer {
@@ -14,10 +15,22 @@
 .site-footer p {
   font-size: 14px;
   line-height: 1.7;
+  margin: 5px 0;
 }
 
 .site-footer strong {
   color: #d879a2;
+}
+
+.site-footer a {
+  color: #c76591;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.site-footer a:hover {
+  color: #a64e78;
+  text-decoration: underline;
 }
 
 @media (max-width: 480px) {
