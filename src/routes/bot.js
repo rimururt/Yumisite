@@ -1,3 +1,4 @@
+
 // YUMISITE — COMUNICAÇÃO COM O BOT
 
 import { verificarBot } from "../utils/auth.js";
@@ -30,8 +31,31 @@ export async function botRoute(request, env) {
     return respostaErro("Estatísticas inválidas.", 400);
   }
 
-  return respostaJSON({
-    sucesso: true,
-    mensagem: "Estatísticas recebidas."
-  });
+  try {
+    const atualizadoEm = new Date().toISOString();
+
+    await env.DB.prepare(`
+      INSERT INTO bot_stats (
+        id, servidores, membros, comandos, atualizado_em
+      )
+      VALUES (1, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        servidores = excluded.servidores,
+        membros = excluded.membros,
+        comandos = excluded.comandos,
+        atualizado_em = excluded.atualizado_em
+    `).bind(
+      servidores,
+      membros,
+      comandos,
+      atualizadoEm
+    ).run();
+
+    return respostaJSON({
+      sucesso: true,
+      mensagem: "Estatísticas salvas com sucesso."
+    });
+  } catch (erro) {
+    return respostaErro("Erro ao salvar estatísticas.", 500);
+  }
 }
