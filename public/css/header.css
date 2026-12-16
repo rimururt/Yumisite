@@ -1,5 +1,5 @@
 
-/* CABEÇALHO YUMISITE */
+/* YUMISITE — CABEÇALHO */
 
 .site-header {
   width: 100%;
@@ -12,6 +12,8 @@
   gap: 20px;
   background: #ffffff;
   border-bottom: 1px solid #f5dce7;
+  position: relative;
+  z-index: 10;
 }
 
 .logo {
@@ -19,6 +21,7 @@
   font-size: 26px;
   font-weight: bold;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .site-nav {
@@ -34,10 +37,17 @@
   text-decoration: none;
   font-weight: 600;
   white-space: nowrap;
+  transition: color 0.2s ease;
 }
 
 .site-nav a:hover {
   color: #d879a2;
+}
+
+.site-nav a:focus-visible {
+  outline: 2px solid #d879a2;
+  outline-offset: 5px;
+  border-radius: 4px;
 }
 
 /* RESPONSIVIDADE — CELULARES */
@@ -62,5 +72,21 @@
 
   .site-nav a {
     font-size: 14px;
+  }
+}
+
+/* TELAS MUITO PEQUENAS */
+
+@media (max-width: 360px) {
+  .site-header {
+    padding: 16px 4%;
+  }
+
+  .site-nav {
+    gap: 10px 14px;
+  }
+
+  .site-nav a {
+    font-size: 13px;
   }
 }
