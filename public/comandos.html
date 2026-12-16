@@ -1,1 +1,245 @@
-se
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+
+  <title>Comandos | Yumi</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/header.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/buttons.css">
+  <link rel="stylesheet" href="css/stats.css">
+
+  <style>
+    .commands-page {
+      width: min(1100px, 92%);
+      margin: 60px auto;
+    }
+
+    .commands-intro {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .commands-intro h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      margin-bottom: 12px;
+    }
+
+    .commands-intro p {
+      opacity: .8;
+    }
+
+    .commands-search {
+      width: 100%;
+      padding: 16px 20px;
+      border: 1px solid #edc4d8;
+      border-radius: 14px;
+      background: rgba(255,255,255,.8);
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 25px;
+    }
+
+    .commands-categories {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 35px;
+    }
+
+    .category-button {
+      border: 1px solid #edc4d8;
+      border-radius: 30px;
+      padding: 10px 18px;
+      background: white;
+      color: #a34f78;
+      cursor: pointer;
+    }
+
+    .category-button.active {
+      background: #e9a9c7;
+      color: white;
+    }
+
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+
+    .command-card {
+      background: rgba(255,255,255,.85);
+      border: 1px solid #f0d1df;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 5px 20px rgba(180,100,140,.08);
+    }
+
+    .command-card h3 {
+      color: #b45d85;
+      margin-bottom: 10px;
+    }
+
+    .command-card p {
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .command-card code {
+      display: inline-block;
+      background: #fff0f6;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: #a34f78;
+    }
+
+    .command-empty {
+      text-align: center;
+      grid-column: 1 / -1;
+      padding: 30px;
+    }
+
+    @media (max-width: 600px) {
+      .commands-page {
+        margin: 35px auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="index.html#inicio">Início</a>
+      <a href="index.html#sobre">Sobre</a>
+      <a href="index.html#recursos">Recursos</a>
+      <a href="comandos.html">Comandos</a>
+      <a href="admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="commands-page">
+
+    <section class="commands-intro">
+      <h1>୨୧ Biblioteca de Comandos</h1>
+      <p>Descubra tudo o que a Yumi pode fazer no seu servidor!</p>
+    </section>
+
+    <input
+      type="search"
+      id="commandSearch"
+      class="commands-search"
+      placeholder="🔎 Pesquise um comando..."
+      aria-label="Pesquisar comandos"
+    >
+
+    <div class="commands-categories">
+      <button class="category-button active" data-category="todos">Todos</button>
+      <button class="category-button" data-category="utilidades">Utilidades</button>
+      <button class="category-button" data-category="diversao">Diversão</button>
+      <button class="category-button" data-category="economia">Economia</button>
+      <button class="category-button" data-category="moderacao">Moderação</button>
+    </div>
+
+    <section class="commands-grid" id="commandsGrid">
+
+      <article class="command-card" data-category="utilidades">
+        <h3>/help</h3>
+        <p>Mostra informações sobre os comandos disponíveis.</p>
+        <code>/help</code>
+      </article>
+
+      <article class="command-card" data-category="utilidades">
+        <h3>/userinfo</h3>
+        <p>Consulte informações de um usuário.</p>
+        <code>/userinfo @usuário</code>
+      </article>
+
+      <article class="command-card" data-category="diversao">
+        <h3>Jogos</h3>
+        <p>Explore os jogos e atividades disponíveis na Yumi.</p>
+        <code>yhelp</code>
+      </article>
+
+      <article class="command-card" data-category="economia">
+        <h3>Economia</h3>
+        <p>Explore o sistema de economia do servidor.</p>
+        <code>yhelp</code>
+      </article>
+
+      <article class="command-card" data-category="moderacao">
+        <h3>Moderação</h3>
+        <p>Conheça os recursos de administração e moderação.</p>
+        <code>yhelp</code>
+      </article>
+
+      <p class="command-empty" hidden>
+        Nenhum comando encontrado. 🌸
+      </p>
+
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>🌸 Yumi — Feita com carinho para sua comunidade.</p>
+  </footer>
+
+  <script>
+    const search = document.getElementById("commandSearch");
+    const cards = [...document.querySelectorAll(".command-card")];
+    const buttons = document.querySelectorAll(".category-button");
+    const empty = document.querySelector(".command-empty");
+
+    let category = "todos";
+
+    function filterCommands() {
+      const term = search.value.toLowerCase();
+      let visible = 0;
+
+      cards.forEach(card => {
+        const matchesCategory =
+          category === "todos" ||
+          card.dataset.category === category;
+
+        const matchesSearch =
+          card.textContent.toLowerCase().includes(term);
+
+        const show = matchesCategory && matchesSearch;
+
+        card.hidden = !show;
+
+        if (show) visible++;
+      });
+
+      empty.hidden = visible > 0;
+    }
+
+    search.addEventListener("input", filterCommands);
+
+    buttons.forEach(button => {
+      button.addEventListener("click", () => {
+        buttons.forEach(item => item.classList.remove("active"));
+
+        button.classList.add("active");
+        category = button.dataset.category;
+
+        filterCommands();
+      });
+    });
+  </script>
+
+</body>
+</html>
