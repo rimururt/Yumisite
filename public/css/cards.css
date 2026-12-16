@@ -1,6 +1,8 @@
 
 /* YUMISITE — CARTÕES */
 
+/* CARTÕES DE RECURSOS */
+
 .recursos-lista {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
@@ -33,6 +35,138 @@
 
 .recurso-card p {
   font-size: 15px;
+}
+
+/* BIBLIOTECA DE COMANDOS */
+
+.commands-page {
+  width: 92%;
+  max-width: 1100px;
+  margin: 50px auto;
+}
+
+.commands-intro {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.commands-intro h1 {
+  color: #d879a2;
+  font-size: 32px;
+}
+
+.commands-intro p {
+  color: #806b76;
+}
+
+.commands-controls {
+  margin-bottom: 30px;
+}
+
+#commandSearch {
+  width: 100%;
+  padding: 15px 18px;
+  border: 1px solid #f1c8da;
+  border-radius: 14px;
+  outline: none;
+  background: #fffafd;
+  font-size: 15px;
+  margin-bottom: 18px;
+  box-sizing: border-box;
+}
+
+#commandSearch:focus {
+  border-color: #d879a2;
+  box-shadow: 0 0 0 3px #f8d9e8;
+}
+
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filter-btn {
+  border: 1px solid #f1c8da;
+  background: #fffafd;
+  color: #806b76;
+  padding: 9px 15px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.filter-btn:hover,
+.filter-btn.active {
+  background: #f3c4d9;
+  color: #713d55;
+  border-color: #e9a9c5;
+}
+
+.commands-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 20px;
+}
+
+.command-card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #f5dce7;
+  border-radius: 20px;
+  background: #fffafd;
+  box-shadow: 0 5px 18px rgba(180, 110, 145, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow-wrap: anywhere;
+}
+
+.command-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(180, 110, 145, 0.14);
+}
+
+.command-card h3 {
+  color: #c96f98;
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.command-card p {
+  color: #806b76;
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.command-card code {
+  display: inline-block;
+  margin: 4px 3px 4px 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #fceaf2;
+  color: #a64e78;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 600px) {
+  .commands-page {
+    width: 90%;
+    margin: 30px auto;
+  }
+
+  .commands-intro h1 {
+    font-size: 26px;
+  }
+
+  .commands-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .command-card {
+    padding: 20px;
+  }
 }
 
 @media (max-width: 480px) {
