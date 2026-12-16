@@ -1,0 +1,145 @@
+
+/* YUMISITE — BIBLIOTECA DE COMANDOS */
+
+.commands-page {
+  width: 92%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 65px 0;
+}
+
+/* INTRODUÇÃO */
+
+.commands-intro {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.commands-intro h1 {
+  color: #c76591;
+  font-size: clamp(28px, 5vw, 42px);
+  margin-bottom: 15px;
+}
+
+.commands-intro p {
+  color: #69545f;
+  line-height: 1.8;
+}
+
+/* PESQUISA */
+
+.commands-controls {
+  margin-bottom: 35px;
+}
+
+#commandSearch {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 15px 18px;
+  border: 1px solid #edc2d5;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #51434b;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#commandSearch:focus {
+  border-color: #d879a2;
+  box-shadow: 0 0 0 3px rgba(216, 121, 162, 0.15);
+}
+
+/* FILTROS */
+
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* GRADE DE COMANDOS */
+
+.commands-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(240px, 100%), 1fr)
+  );
+  gap: 22px;
+  width: 100%;
+}
+
+/* CARTÕES */
+
+.command-card {
+  min-width: 0;
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #f5dce7;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px rgba(190, 110, 145, 0.08);
+  overflow-wrap: anywhere;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.command-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(190, 110, 145, 0.13);
+}
+
+.command-card h3 {
+  color: #c76591;
+  font-size: 19px;
+  margin-bottom: 12px;
+}
+
+.command-card p {
+  color: #69545f;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 18px;
+}
+
+.command-card code {
+  display: inline-block;
+  max-width: 100%;
+  margin: 4px 3px 4px 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff0f6;
+  color: #b65380;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .commands-page {
+    width: 90%;
+    padding: 45px 0;
+  }
+
+  .commands-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .command-card {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 400px) {
+  .commands-intro h1 {
+    font-size: 27px;
+  }
+
+  .command-card {
+    padding: 18px;
+  }
+}
