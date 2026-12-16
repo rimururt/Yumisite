@@ -1,6 +1,7 @@
 /* YUMISITE — ESTATÍSTICAS */
 
 .estatisticas {
+  width: 100%;
   padding: 65px 8%;
   background: #ffffff;
   text-align: center;
@@ -14,17 +15,21 @@
 
 .estatisticas-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 20px;
+  width: 100%;
   max-width: 900px;
   margin: auto;
 }
 
 .estatistica-card {
+  min-width: 0;
+  width: 100%;
   padding: 25px;
   border-radius: 18px;
   background: #fff0f6;
   border: 1px solid #f5dce7;
+  overflow-wrap: anywhere;
 }
 
 .estatistica-card strong {
@@ -37,4 +42,19 @@
 .estatistica-card span {
   color: #69545f;
   font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .estatisticas {
+    padding: 45px 5%;
+  }
+
+  .estatisticas-lista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .estatistica-card {
+    padding: 20px;
+  }
 }
