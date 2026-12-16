@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="css/footer.css">
   <link rel="stylesheet" href="css/buttons.css">
   <link rel="stylesheet" href="css/admin.css">
+
+  <script src="js/site/admin.js" defer></script>
 </head>
 
 <body>
@@ -45,28 +47,50 @@
       </p>
 
       <div class="admin-login">
+
         <div class="login-icon">🔐</div>
 
         <h2>Acesso administrativo</h2>
 
-        <p>
-          Entre com sua conta Discord para acessar os recursos
-          administrativos disponíveis.
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
         </p>
 
         <button
           class="botao botao-principal"
           id="discordLogin"
           type="button"
-          disabled
         >
           Entrar com Discord
         </button>
 
+        <div id="userPanel" hidden>
+
+          <p>
+            Conta autenticada:
+          </p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargo: <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button
+            class="botao"
+            id="discordLogout"
+            type="button"
+          >
+            Sair da conta
+          </button>
+
+        </div>
+
         <small>
-          A autenticação será habilitada após a configuração
-          segura do Discord OAuth2.
+          O acesso depende das permissões cadastradas
+          no sistema administrativo da Yumi.
         </small>
+
       </div>
     </section>
 
@@ -120,6 +144,7 @@
     </section>
 
     <section class="admin-notice">
+
       <h2>🌸 Segurança em primeiro lugar</h2>
 
       <p>
@@ -127,6 +152,7 @@
         da conta autenticada. Nenhuma ação administrativa será
         liberada apenas por acessar esta página.
       </p>
+
     </section>
 
   </main>
