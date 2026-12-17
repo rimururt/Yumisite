@@ -1,4 +1,3 @@
-
 /* YUMISITE — PAINEL ADMINISTRATIVO */
 
 /* PALETA E ESTRUTURA */
@@ -12,6 +11,8 @@
   --admin-muted: #806b76;
   --admin-white: #ffffff;
   --admin-shadow: 0 8px 25px rgba(190, 110, 145, 0.08);
+  --admin-shadow-hover: 0 14px 32px rgba(190, 110, 145, 0.14);
+  --admin-radius: 20px;
 }
 
 .admin-page {
@@ -65,7 +66,7 @@
   padding: 30px;
   background: var(--admin-white);
   border: 1px solid var(--admin-border);
-  border-radius: 20px;
+  border-radius: var(--admin-radius);
   box-shadow: var(--admin-shadow);
 }
 
@@ -132,13 +133,17 @@
   border: 1px solid var(--admin-border);
   border-radius: 18px;
   box-shadow: var(--admin-shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
   overflow-wrap: anywhere;
 }
 
 .admin-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 12px 28px rgba(190, 110, 145, 0.13);
+  box-shadow: var(--admin-shadow-hover);
+  border-color: #eabbd0;
 }
 
 .admin-icon {
@@ -262,12 +267,14 @@
   border: 1px solid var(--admin-border);
   border-radius: 15px;
   overflow-wrap: anywhere;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .admin-member-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(190, 110, 145, 0.1);
+  box-shadow: var(--admin-shadow);
 }
 
 .admin-member-card h4 {
@@ -314,12 +321,16 @@
   border-radius: 11px;
   font: inherit;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
 }
 
 .admin-team-form input:focus,
 .admin-team-form select:focus {
   border-color: var(--admin-pink);
+  background: var(--admin-white);
   box-shadow: 0 0 0 3px rgba(199, 101, 145, 0.12);
 }
 
@@ -391,12 +402,14 @@
   border-left: 4px solid var(--admin-pink);
   border-radius: 15px;
   overflow-wrap: anywhere;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .admin-log-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(190, 110, 145, 0.1);
+  box-shadow: var(--admin-shadow);
 }
 
 .admin-log-card h4 {
@@ -492,6 +505,20 @@
   margin: 0 auto;
   color: var(--admin-text);
   line-height: 1.8;
+}
+
+/* ACESSIBILIDADE E INTERAÇÃO */
+
+.admin-page button:focus-visible,
+.admin-page input:focus-visible,
+.admin-page select:focus-visible {
+  outline: 3px solid rgba(199, 101, 145, 0.35);
+  outline-offset: 3px;
+}
+
+.admin-page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* ELEMENTOS OCULTOS */
@@ -606,5 +633,23 @@
 
   .admin-log-card {
     padding: 15px;
+  }
+}
+
+/* REDUZIR ANIMAÇÕES */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-card,
+  .admin-member-card,
+  .admin-log-card,
+  .admin-team-form input,
+  .admin-team-form select {
+    transition: none;
+  }
+
+  .admin-card:hover,
+  .admin-member-card:hover,
+  .admin-log-card:hover {
+    transform: none;
   }
 }
