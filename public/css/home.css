@@ -1,6 +1,9 @@
+
 /* YUMISITE — PÁGINA INICIAL */
 
-main {
+/* APRESENTAÇÃO */
+
+main#inicio {
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
@@ -20,7 +23,7 @@ main {
   overflow-wrap: anywhere;
 }
 
-main h1 {
+main#inicio h1 {
   max-width: 900px;
   color: #c76591;
   font-size: clamp(32px, 6vw, 58px);
@@ -29,7 +32,7 @@ main h1 {
   letter-spacing: -0.5px;
 }
 
-main p {
+main#inicio p {
   max-width: 600px;
   color: #69545f;
   font-size: 18px;
@@ -40,30 +43,30 @@ main p {
 /* RESPONSIVIDADE */
 
 @media (max-width: 700px) {
-  main {
+  main#inicio {
     min-height: 65vh;
     padding: 75px 6%;
   }
 
-  main h1 {
+  main#inicio h1 {
     font-size: clamp(30px, 8vw, 44px);
   }
 
-  main p {
+  main#inicio p {
     font-size: 16px;
   }
 }
 
 @media (max-width: 400px) {
-  main {
+  main#inicio {
     padding: 60px 5%;
   }
 
-  main h1 {
+  main#inicio h1 {
     font-size: 29px;
   }
 
-  main p {
+  main#inicio p {
     font-size: 15px;
   }
 }
@@ -71,7 +74,7 @@ main p {
 /* ACESSIBILIDADE */
 
 @media (prefers-reduced-motion: reduce) {
-  main {
+  main#inicio {
     scroll-behavior: auto;
   }
 }
