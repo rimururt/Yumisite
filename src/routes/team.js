@@ -142,17 +142,14 @@ async function adicionarIntegrante(request, env) {
     }, 400);
   }
 
-  if (username.length > 100 || roleKey.length > 50) {
+  if (
+    username.length > 100 ||
+    roleKey.length > 50 ||
+    !roleKey
+  ) {
     return resposta({
       sucesso: false,
-      erro: "Dados muito longos."
-    }, 400);
-  }
-
-  if (!roleKey) {
-    return resposta({
-      sucesso: false,
-      erro: "Cargo não informado."
+      erro: "Nome ou cargo inválido."
     }, 400);
   }
 
@@ -171,9 +168,12 @@ async function adicionarIntegrante(request, env) {
       }, 404);
     }
 
-    // Somente um fundador pode atribuir o cargo de fundador.
-    if (roleKey === "fundador" &&
-        !acesso.usuario.cargos.some(c => c.chave === "fundador")) {
+    // SOMENTE FUNDADORES PODEM ATRIBUIR O CARGO FUNDADOR
+    const ehFundador = acesso.usuario.cargos.some(
+      cargoUsuario => cargoUsuario.chave === "fundador"
+    );
+
+    if (roleKey === "fundador" && !ehFundador) {
       return resposta({
         sucesso: false,
         erro: "Somente um fundador pode atribuir esse cargo."
@@ -228,7 +228,10 @@ async function adicionarIntegrante(request, env) {
       acesso.usuario.discord_id,
       "team.member_added",
       discordId,
-      { role_key: roleKey }
+      {
+        role_key: roleKey,
+        username: username || "Usuário Discord"
+      }
     );
 
     return resposta({
