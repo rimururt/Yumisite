@@ -46,13 +46,17 @@ async function receberLogs(request, env) {
   }
 
   if (!env.DB) {
-    return resposta({ erro: "Banco de dados indisponível." }, 500);
+    return resposta({
+      erro: "Banco de dados indisponível."
+    }, 500);
   }
 
   const tamanho = Number(request.headers.get("Content-Length") || 0);
 
   if (tamanho > LIMITE_CORPO) {
-    return resposta({ erro: "Registro muito grande." }, 413);
+    return resposta({
+      erro: "Registro muito grande."
+    }, 413);
   }
 
   let texto;
@@ -62,16 +66,22 @@ async function receberLogs(request, env) {
     texto = await request.text();
 
     if (new TextEncoder().encode(texto).byteLength > LIMITE_CORPO) {
-      return resposta({ erro: "Registro muito grande." }, 413);
+      return resposta({
+        erro: "Registro muito grande."
+      }, 413);
     }
 
     dados = JSON.parse(texto);
   } catch {
-    return resposta({ erro: "JSON inválido." }, 400);
+    return resposta({
+      erro: "JSON inválido."
+    }, 400);
   }
 
   if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
-    return resposta({ erro: "Formato inválido." }, 400);
+    return resposta({
+      erro: "Formato inválido."
+    }, 400);
   }
 
   const campos = [
@@ -90,12 +100,16 @@ async function receberLogs(request, env) {
       dados[campo] !== undefined &&
       (typeof dados[campo] !== "string" || dados[campo].length > 2000)
     ) {
-      return resposta({ erro: `Campo inválido: ${campo}` }, 400);
+      return resposta({
+        erro: `Campo inválido: ${campo}`
+      }, 400);
     }
   }
 
   if (!dados.tipo || !dados.evento || !dados.origem || !dados.detalhes) {
-    return resposta({ erro: "Campos obrigatórios ausentes." }, 400);
+    return resposta({
+      erro: "Campos obrigatórios ausentes."
+    }, 400);
   }
 
   try {
@@ -141,6 +155,13 @@ async function consultarLogs(request, env) {
   const acesso = await exigirPermissao(request, env, "logs.view");
 
   if (!acesso.permitido) return acesso.response;
+
+  if (!env.DB) {
+    return resposta({
+      sucesso: false,
+      erro: "Banco de dados indisponível."
+    }, 500);
+  }
 
   const url = new URL(request.url);
 
