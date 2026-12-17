@@ -1,7 +1,7 @@
-
 /* YUMISITE — PÁGINA INICIAL */
 
 main {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-height: 75vh;
@@ -25,14 +25,16 @@ main h1 {
   color: #c76591;
   font-size: clamp(32px, 6vw, 58px);
   line-height: 1.2;
-  margin-bottom: 20px;
+  margin: 0 0 20px;
+  letter-spacing: -0.5px;
 }
 
 main p {
   max-width: 600px;
   color: #69545f;
   font-size: 18px;
-  line-height: 1.7;
+  line-height: 1.8;
+  margin: 0;
 }
 
 /* RESPONSIVIDADE */
@@ -63,5 +65,13 @@ main p {
 
   main p {
     font-size: 15px;
+  }
+}
+
+/* ACESSIBILIDADE */
+
+@media (prefers-reduced-motion: reduce) {
+  main {
+    scroll-behavior: auto;
   }
 }
