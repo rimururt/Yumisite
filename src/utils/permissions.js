@@ -16,7 +16,10 @@ export async function verificarPermissao(request, env, permissao) {
       };
     }
 
-    if (!usuario.permissoes.includes(permissao)) {
+    if (
+      !Array.isArray(usuario.permissoes) ||
+      !usuario.permissoes.includes(permissao)
+    ) {
       return {
         autorizado: false,
         status: 403,
