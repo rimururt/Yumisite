@@ -1,10 +1,12 @@
-/* YUMISITE — CARTÕES */
 
-/* CARTÕES DE RECURSOS */
+/* YUMISITE — CARTÕES DE RECURSOS */
 
 .recursos-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(220px, 100%), 1fr)
+  );
   gap: 22px;
   width: 100%;
   max-width: 1000px;
@@ -12,6 +14,7 @@
 }
 
 .recurso-card {
+  box-sizing: border-box;
   min-width: 0;
   width: 100%;
   padding: 28px;
@@ -38,130 +41,7 @@
   line-height: 1.6;
 }
 
-/* BIBLIOTECA DE COMANDOS */
-
-.commands-page {
-  width: 92%;
-  max-width: 1100px;
-  margin: 50px auto;
-}
-
-.commands-intro {
-  text-align: center;
-  margin-bottom: 35px;
-}
-
-.commands-intro h1 {
-  color: #d879a2;
-  font-size: 32px;
-}
-
-.commands-intro p {
-  color: #806b76;
-  line-height: 1.6;
-}
-
-.commands-controls {
-  margin-bottom: 30px;
-}
-
-#commandSearch {
-  width: 100%;
-  padding: 15px 18px;
-  border: 1px solid #f1c8da;
-  border-radius: 14px;
-  outline: none;
-  background: #fffafd;
-  font-size: 15px;
-  margin-bottom: 18px;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-#commandSearch:focus,
-#commandSearch:focus-visible {
-  border-color: #d879a2;
-  box-shadow: 0 0 0 3px #f8d9e8;
-}
-
-#commandSearch:focus-visible {
-  outline: 2px solid #e9a9c5;
-  outline-offset: 2px;
-}
-
-.category-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* Os filtros são estilizados em button.css. */
-
-.commands-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 20px;
-}
-
-.command-card {
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid #f5dce7;
-  border-radius: 20px;
-  background: #fffafd;
-  box-shadow: 0 5px 18px rgba(180, 110, 145, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  overflow-wrap: anywhere;
-}
-
-.command-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(180, 110, 145, 0.14);
-}
-
-.command-card h3 {
-  color: #c96f98;
-  margin-top: 0;
-  margin-bottom: 10px;
-}
-
-.command-card p {
-  color: #806b76;
-  line-height: 1.6;
-  margin-bottom: 18px;
-}
-
-.command-card code {
-  display: inline-block;
-  margin: 4px 3px 4px 0;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: #fceaf2;
-  color: #a64e78;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
 /* RESPONSIVIDADE */
-
-@media (max-width: 600px) {
-  .commands-page {
-    width: 90%;
-    margin: 30px auto;
-  }
-
-  .commands-intro h1 {
-    font-size: 26px;
-  }
-
-  .commands-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .command-card {
-    padding: 20px;
-  }
-}
 
 @media (max-width: 480px) {
   .recursos-lista {
@@ -177,14 +57,11 @@
 /* ACESSIBILIDADE */
 
 @media (prefers-reduced-motion: reduce) {
-  .recurso-card,
-  .command-card,
-  #commandSearch {
+  .recurso-card {
     transition: none;
   }
 
-  .recurso-card:hover,
-  .command-card:hover {
+  .recurso-card:hover {
     transform: none;
   }
 }
