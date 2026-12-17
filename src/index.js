@@ -1,11 +1,12 @@
 
- // YUMISITE — SERVIDOR PRINCIPAL
+// YUMISITE — SERVIDOR PRINCIPAL
 
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
 import { botRoute } from "./routes/bot.js";
 import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
+import { teamRoute } from "./routes/team.js";
 
 export default {
   async fetch(request, env) {
@@ -34,6 +35,11 @@ export default {
     // AUTENTICAÇÃO DISCORD
     if (url.pathname.startsWith("/api/auth/")) {
       return authRoute(request, env);
+    }
+
+    // GERENCIAMENTO DA EQUIPE
+    if (url.pathname === "/api/team") {
+      return teamRoute(request, env);
     }
 
     // ARQUIVOS DO SITE
