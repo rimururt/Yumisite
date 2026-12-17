@@ -3,8 +3,14 @@
 
 const encoder = new TextEncoder();
 
+const DURACAO_SESSAO = 8 * 60 * 60 * 1000;
+
 // GERA TOKEN ALEATÓRIO
 export function gerarToken(tamanho = 32) {
+  if (!Number.isSafeInteger(tamanho) || tamanho < 16 || tamanho > 128) {
+    throw new Error("Tamanho de token inválido.");
+  }
+
   const bytes = new Uint8Array(tamanho);
   crypto.getRandomValues(bytes);
 
@@ -15,6 +21,10 @@ export function gerarToken(tamanho = 32) {
 
 // GERA HASH SHA-256
 export async function gerarHash(valor) {
+  if (typeof valor !== "string" || !valor) {
+    throw new Error("Valor inválido para geração de hash.");
+  }
+
   const dados = encoder.encode(valor);
   const hash = await crypto.subtle.digest("SHA-256", dados);
 
@@ -23,11 +33,13 @@ export async function gerarHash(valor) {
     .join("");
 }
 
-// LÊ COOKIE COM SEGURANÇA
+// LÊ COOKIE
 export function lerCookie(request, nome) {
   const cookies = request.headers.get("Cookie");
 
-  if (!cookies) return null;
+  if (!cookies || typeof nome !== "string" || !nome) {
+    return null;
+  }
 
   const encontrado = cookies
     .split(";")
@@ -47,13 +59,17 @@ export function lerCookie(request, nome) {
 
 // CRIA COOKIE DE SESSÃO
 export function criarCookieSessao(token) {
+  if (typeof token !== "string" || !token) {
+    throw new Error("Token de sessão inválido.");
+  }
+
   return [
     `yumi_session=${encodeURIComponent(token)}`,
     "HttpOnly",
     "Secure",
     "SameSite=Lax",
     "Path=/",
-    "Max-Age=28800"
+    `Max-Age=${DURACAO_SESSAO / 1000}`
   ].join("; ");
 }
 
@@ -71,6 +87,8 @@ export function removerCookieSessao() {
 
 // REMOVE UMA SESSÃO INVÁLIDA
 async function removerSessao(env, tokenHash) {
+  if (!env?.DB || !tokenHash) return;
+
   await env.DB.prepare(`
     DELETE FROM admin_sessions
     WHERE token_hash = ?
@@ -79,9 +97,15 @@ async function removerSessao(env, tokenHash) {
 
 // VERIFICA SESSÃO ADMINISTRATIVA
 export async function verificarSessao(request, env) {
+  if (!request || !env?.DB) {
+    throw new Error("Banco de dados indisponível.");
+  }
+
   const token = lerCookie(request, "yumi_session");
 
-  if (!token) return null;
+  if (!token || token.length > 512) {
+    return null;
+  }
 
   const tokenHash = await gerarHash(token);
 
