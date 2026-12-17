@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,10 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8d9e8">
 
-  <meta
-    name="description"
-    content="Painel administrativo oficial da Yumi."
-  >
+  <meta name="description" content="Painel administrativo oficial da Yumi.">
 
   <title>Painel Administrativo | Yumi</title>
 
@@ -39,7 +37,6 @@
     <!-- APRESENTAÇÃO E LOGIN -->
 
     <section class="admin-hero">
-
       <span class="admin-label">🌸 CENTRAL DE CONTROLE</span>
 
       <h1>Painel administrativo</h1>
@@ -50,7 +47,6 @@
       </p>
 
       <div class="admin-login">
-
         <div class="login-icon">🔐</div>
 
         <h2>Acesso administrativo</h2>
@@ -68,7 +64,6 @@
         </button>
 
         <div id="userPanel" hidden>
-
           <p>Conta autenticada:</p>
 
           <h3 id="userName">Carregando...</h3>
@@ -78,29 +73,21 @@
             <strong id="userRole">Carregando...</strong>
           </p>
 
-          <button
-            class="botao"
-            id="discordLogout"
-            type="button"
-          >
+          <button class="botao" id="discordLogout" type="button">
             Sair da conta
           </button>
-
         </div>
 
         <small>
           O acesso depende das permissões cadastradas
           no sistema administrativo da Yumi.
         </small>
-
       </div>
-
     </section>
 
     <!-- ÁREAS ADMINISTRATIVAS -->
 
     <section class="admin-sections">
-
       <h2>Áreas administrativas</h2>
 
       <div class="admin-grid">
@@ -108,9 +95,7 @@
         <article class="admin-card">
           <span class="admin-icon">👑</span>
           <h3>Administração principal</h3>
-          <p>
-            Gerenciamento das configurações gerais da Yumi.
-          </p>
+          <p>Gerenciamento das configurações gerais da Yumi.</p>
           <span class="admin-status">Acesso protegido</span>
         </article>
 
@@ -138,23 +123,18 @@
           <span class="admin-icon">📋</span>
           <h3>Registros e atividades</h3>
           <p>
-            Acompanhamento dos registros e atividades
-            administrativas.
+            Consulta dos registros enviados pelo bot
+            e das atividades administrativas.
           </p>
           <span class="admin-status">Acesso protegido</span>
         </article>
 
       </div>
-
     </section>
 
     <!-- GERENCIAMENTO DA EQUIPE -->
 
-    <section
-      class="admin-team"
-      id="teamPanel"
-      hidden
-    >
+    <section class="admin-team" id="teamPanel" hidden>
 
       <div class="admin-section-heading">
         <span class="admin-label">🌸 EQUIPE YUMI</span>
@@ -165,30 +145,16 @@
         </p>
       </div>
 
-      <p
-        class="admin-team-status"
-        id="teamStatus"
-        aria-live="polite"
-      >
+      <p class="admin-team-status" id="teamStatus" aria-live="polite">
         Aguardando autorização...
       </p>
 
-      <!-- LISTAGEM -->
-
-      <div
-        class="admin-team-list"
-        id="teamListPanel"
-        hidden
-      >
+      <div class="admin-team-list" id="teamListPanel" hidden>
 
         <div class="admin-subheading">
           <h3>Integrantes cadastrados</h3>
 
-          <button
-            class="botao"
-            id="refreshTeam"
-            type="button"
-          >
+          <button class="botao" id="refreshTeam" type="button">
             Atualizar lista
           </button>
         </div>
@@ -200,16 +166,9 @@
         >
           <p>Carregando integrantes...</p>
         </div>
-
       </div>
 
-      <!-- CADASTRO E ATRIBUIÇÃO DE CARGOS -->
-
-      <div
-        class="admin-team-form"
-        id="teamFormPanel"
-        hidden
-      >
+      <div class="admin-team-form" id="teamFormPanel" hidden>
 
         <h3>Adicionar integrante ou cargo</h3>
 
@@ -220,9 +179,7 @@
 
         <form id="teamForm">
 
-          <label for="teamDiscordId">
-            ID do usuário no Discord
-          </label>
+          <label for="teamDiscordId">ID do usuário no Discord</label>
 
           <input
             id="teamDiscordId"
@@ -237,9 +194,7 @@
             required
           >
 
-          <label for="teamUsername">
-            Nome de usuário
-          </label>
+          <label for="teamUsername">Nome de usuário</label>
 
           <input
             id="teamUsername"
@@ -250,15 +205,9 @@
             placeholder="Nome no Discord"
           >
 
-          <label for="teamRole">
-            Cargo administrativo
-          </label>
+          <label for="teamRole">Cargo administrativo</label>
 
-          <select
-            id="teamRole"
-            name="role_key"
-            required
-          >
+          <select id="teamRole" name="role_key" required>
             <option value="">Selecione um cargo</option>
             <option value="fundador">Fundador</option>
             <option value="desenvolvedor">Desenvolvedor</option>
@@ -282,15 +231,84 @@
           id="teamFormStatus"
           aria-live="polite"
         ></p>
+      </div>
+    </section>
 
+    <!-- CENTRAL DE LOGS -->
+
+    <section class="admin-logs" id="logsPanel" hidden>
+
+      <div class="admin-section-heading">
+        <span class="admin-label">📋 CENTRAL DE MONITORAMENTO</span>
+
+        <h2>Registros e atividades</h2>
+
+        <p>
+          Acompanhe os registros enviados pela Yumi
+          e consulte o histórico de atividades.
+        </p>
       </div>
 
+      <p
+        class="admin-logs-status"
+        id="logsStatus"
+        aria-live="polite"
+      >
+        Aguardando autorização...
+      </p>
+
+      <div class="admin-logs-content" id="logsContent" hidden>
+
+        <div class="admin-subheading">
+          <h3>Histórico de registros</h3>
+
+          <button
+            class="botao"
+            id="refreshLogs"
+            type="button"
+          >
+            Atualizar registros
+          </button>
+        </div>
+
+        <div
+          class="admin-logs-list"
+          id="logsList"
+          aria-live="polite"
+        >
+          <p>Carregando registros...</p>
+        </div>
+
+        <div class="admin-logs-pagination">
+
+          <button
+            class="botao"
+            id="previousLogs"
+            type="button"
+            disabled
+          >
+            Página anterior
+          </button>
+
+          <span id="logsPageInfo">Página 1</span>
+
+          <button
+            class="botao"
+            id="nextLogs"
+            type="button"
+            disabled
+          >
+            Próxima página
+          </button>
+
+        </div>
+
+      </div>
     </section>
 
     <!-- AVISO DE SEGURANÇA -->
 
     <section class="admin-notice">
-
       <h2>🌸 Segurança em primeiro lugar</h2>
 
       <p>
@@ -298,7 +316,6 @@
         da conta autenticada. Nenhuma ação administrativa será
         liberada apenas por acessar esta página.
       </p>
-
     </section>
 
   </main>
