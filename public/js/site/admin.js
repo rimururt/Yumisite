@@ -1,7 +1,10 @@
+
 // YUMISITE — PAINEL ADMINISTRATIVO
 
 document.addEventListener("DOMContentLoaded", () => {
+
   // AUTENTICAÇÃO
+
   const botaoLogin = document.getElementById("discordLogin");
   const botaoLogout = document.getElementById("discordLogout");
 
@@ -11,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const userRole = document.getElementById("userRole");
 
   // EQUIPE
+
   const teamPanel = document.getElementById("teamPanel");
   const teamStatus = document.getElementById("teamStatus");
   const teamListPanel = document.getElementById("teamListPanel");
@@ -24,6 +28,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const teamUsername = document.getElementById("teamUsername");
   const teamRole = document.getElementById("teamRole");
   const addTeamMember = document.getElementById("addTeamMember");
+
+  // LOGS
+
+  const logsPanel = document.getElementById("logsPanel");
+  const logsStatus = document.getElementById("logsStatus");
+  const logsContent = document.getElementById("logsContent");
+  const logsList = document.getElementById("logsList");
+  const refreshLogs = document.getElementById("refreshLogs");
+  const previousLogs = document.getElementById("previousLogs");
+  const nextLogs = document.getElementById("nextLogs");
+  const logsPageInfo = document.getElementById("logsPageInfo");
 
   if (
     !botaoLogin ||
@@ -39,11 +54,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let usuarioAtual = null;
 
+  const LIMITE_LOGS = 25;
+  let paginaLogs = 1;
+  let totalLogs = 0;
+  let carregandoLogs = false;
+
   // UTILITÁRIOS
 
   function possuiPermissao(permissao) {
     return Array.isArray(usuarioAtual?.permissoes) &&
       usuarioAtual.permissoes.includes(permissao);
+  }
+
+  function criarElemento(tag, classe, texto) {
+    const elemento = document.createElement(tag);
+
+    if (classe) {
+      elemento.className = classe;
+    }
+
+    if (texto !== undefined && texto !== null) {
+      elemento.textContent = String(texto);
+    }
+
+    return elemento;
   }
 
   function mostrarDesconectado(mensagem) {
@@ -56,6 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
     userPanel.hidden = true;
 
     if (teamPanel) teamPanel.hidden = true;
+    if (logsPanel) logsPanel.hidden = true;
   }
 
   function mostrarConectado(usuario) {
@@ -90,6 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
     botaoLogout.hidden = false;
 
     configurarEquipe();
+    configurarLogs();
   }
 
   // EQUIPE
@@ -107,26 +143,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
     teamPanel.hidden = false;
 
-    teamListPanel.hidden = !podeListar;
-    teamFormPanel.hidden = !podeAtribuir;
+    if (teamListPanel) {
+      teamListPanel.hidden = !podeListar;
+    }
+
+    if (teamFormPanel) {
+      teamFormPanel.hidden = !podeAtribuir;
+    }
 
     if (podeListar) {
       carregarEquipe();
     }
 
-    if (podeAtribuir) {
-      teamStatus.textContent =
-        "Você possui autorização para gerenciar cargos.";
-    } else {
-      teamStatus.textContent =
-        "Você possui acesso de consulta à equipe.";
+    if (teamStatus) {
+      teamStatus.textContent = podeAtribuir
+        ? "Você possui autorização para gerenciar cargos."
+        : "Você possui acesso de consulta à equipe.";
     }
   }
 
   async function carregarEquipe() {
     if (!possuiPermissao("team.manage")) return;
 
-    teamStatus.textContent = "Carregando equipe...";
+    if (teamStatus) {
+      teamStatus.textContent = "Carregando equipe...";
+    }
 
     try {
       const resposta = await fetch("/api/team", {
@@ -145,53 +186,69 @@ document.addEventListener("DOMContentLoaded", () => {
 
       renderizarEquipe(dados.equipe || []);
 
-      teamStatus.textContent =
-        `${dados.equipe?.length || 0} integrante(s) cadastrado(s).`;
+      if (teamStatus) {
+        teamStatus.textContent =
+          `${dados.equipe?.length || 0} integrante(s) cadastrado(s).`;
+      }
 
     } catch (erro) {
       console.error("Erro ao carregar equipe:", erro);
 
-      teamStatus.textContent =
-        erro.message || "Erro ao carregar a equipe.";
+      if (teamStatus) {
+        teamStatus.textContent =
+          erro.message || "Erro ao carregar a equipe.";
+      }
 
-      teamMembers.replaceChildren();
+      if (teamMembers) {
+        teamMembers.replaceChildren();
+      }
     }
   }
 
   function renderizarEquipe(integrantes) {
+    if (!teamMembers) return;
+
     teamMembers.replaceChildren();
 
     if (!integrantes.length) {
-      const mensagem = document.createElement("p");
-      mensagem.textContent = "Nenhum integrante cadastrado.";
-      teamMembers.appendChild(mensagem);
+      teamMembers.appendChild(
+        criarElemento("p", "", "Nenhum integrante cadastrado.")
+      );
       return;
     }
 
     integrantes.forEach(integrante => {
-      const card = document.createElement("article");
-      card.className = "admin-member-card";
+      const card = criarElemento("article", "admin-member-card");
 
-      const nome = document.createElement("h4");
-      nome.textContent = integrante.nome || "Usuário Discord";
+      const nome = criarElemento(
+        "h4",
+        "",
+        integrante.nome || "Usuário Discord"
+      );
 
-      const id = document.createElement("p");
-      id.textContent = `ID Discord: ${integrante.id}`;
+      const id = criarElemento(
+        "p",
+        "",
+        `ID Discord: ${integrante.id || "Não informado"}`
+      );
 
-      const cargos = document.createElement("p");
       const nomesCargos = Array.isArray(integrante.cargos)
-        ? integrante.cargos.map(cargo => cargo.nome)
+        ? integrante.cargos.map(cargo => cargo.nome || cargo.role_key)
         : [];
 
-      cargos.textContent = nomesCargos.length
-        ? `Cargos: ${nomesCargos.join(", ")}`
-        : "Cargos: nenhum";
+      const cargos = criarElemento(
+        "p",
+        "",
+        nomesCargos.length
+          ? `Cargos: ${nomesCargos.join(", ")}`
+          : "Cargos: nenhum"
+      );
 
-      const status = document.createElement("span");
-      status.className = "admin-status";
-      status.textContent = integrante.ativo
-        ? "Ativo"
-        : "Inativo";
+      const status = criarElemento(
+        "span",
+        "admin-status",
+        integrante.ativo ? "Ativo" : "Inativo"
+      );
 
       card.append(nome, id, cargos, status);
       teamMembers.appendChild(card);
@@ -221,8 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (!roleKey) {
-        teamFormStatus.textContent =
-          "Selecione um cargo.";
+        teamFormStatus.textContent = "Selecione um cargo.";
         return;
       }
 
@@ -265,6 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         teamFormStatus.textContent =
           erro.message || "Erro ao salvar integrante.";
+
       } finally {
         addTeamMember.disabled = false;
       }
@@ -273,6 +330,257 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (refreshTeam) {
     refreshTeam.addEventListener("click", carregarEquipe);
+  }
+
+  // CENTRAL DE LOGS
+
+  function configurarLogs() {
+    if (!logsPanel) return;
+
+    const podeConsultar = possuiPermissao("logs.view");
+
+    logsPanel.hidden = !podeConsultar;
+
+    if (!podeConsultar) return;
+
+    paginaLogs = 1;
+    carregarLogs();
+  }
+
+  function formatarData(data) {
+    if (!data) return "Data não informada";
+
+    const valor = String(data).includes("T")
+      ? String(data)
+      : String(data).replace(" ", "T") + "Z";
+
+    const dataFormatada = new Date(valor);
+
+    if (Number.isNaN(dataFormatada.getTime())) {
+      return String(data);
+    }
+
+    return dataFormatada.toLocaleString("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "medium"
+    });
+  }
+
+  function renderizarLogs(registros) {
+    if (!logsList) return;
+
+    logsList.replaceChildren();
+
+    if (!registros.length) {
+      logsList.appendChild(
+        criarElemento("p", "", "Nenhum registro encontrado.")
+      );
+      return;
+    }
+
+    registros.forEach(log => {
+      const card = criarElemento("article", "admin-log-card");
+
+      const titulo = criarElemento(
+        "h4",
+        "",
+        log.evento || "Evento sem identificação"
+      );
+
+      const tipo = criarElemento(
+        "p",
+        "admin-log-type",
+        `Tipo: ${log.tipo || "Não informado"}`
+      );
+
+      const origem = criarElemento(
+        "p",
+        "",
+        `Origem: ${log.origem || "Não informada"}`
+      );
+
+      const servidor = criarElemento(
+        "p",
+        "",
+        `Servidor: ${log.guild_nome || log.guild_id || "Não informado"}`
+      );
+
+      const usuario = criarElemento(
+        "p",
+        "",
+        `Usuário: ${log.usuario_nome || log.usuario_id || "Não informado"}`
+      );
+
+      const detalhes = criarElemento(
+        "p",
+        "admin-log-details",
+        `Detalhes: ${log.detalhes || "Nenhum detalhe informado"}`
+      );
+
+      const data = criarElemento(
+        "small",
+        "admin-log-date",
+        `Registrado em: ${formatarData(log.criado_em)}`
+      );
+
+      card.append(
+        titulo,
+        tipo,
+        origem,
+        servidor,
+        usuario,
+        detalhes,
+        data
+      );
+
+      logsList.appendChild(card);
+    });
+  }
+
+  async function carregarLogs() {
+    if (!possuiPermissao("logs.view")) return;
+    if (carregandoLogs) return;
+
+    carregandoLogs = true;
+
+    if (logsStatus) {
+      logsStatus.textContent = "Carregando registros...";
+    }
+
+    if (refreshLogs) refreshLogs.disabled = true;
+    if (previousLogs) previousLogs.disabled = true;
+    if (nextLogs) nextLogs.disabled = true;
+
+    try {
+      const parametros = new URLSearchParams({
+        pagina: String(paginaLogs),
+        limite: String(LIMITE_LOGS)
+      });
+
+      const resposta = await fetch(
+        `/api/internal/logs?${parametros.toString()}`,
+        {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store"
+        }
+      );
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok || dados.sucesso !== true) {
+        throw new Error(
+          dados.erro || "Não foi possível consultar os registros."
+        );
+      }
+
+      const registros = Array.isArray(dados.logs)
+        ? dados.logs
+        : [];
+
+      totalLogs = Number(dados.total) || 0;
+      paginaLogs = Number(dados.pagina) || paginaLogs;
+
+      renderizarLogs(registros);
+
+      const totalPaginas = Math.max(
+        1,
+        Math.ceil(totalLogs / LIMITE_LOGS)
+      );
+
+      if (logsPageInfo) {
+        logsPageInfo.textContent =
+          `Página ${paginaLogs} de ${totalPaginas}`;
+      }
+
+      if (logsStatus) {
+        logsStatus.textContent =
+          `${totalLogs} registro(s) encontrado(s).`;
+      }
+
+      if (logsContent) {
+        logsContent.hidden = false;
+      }
+
+      if (previousLogs) {
+        previousLogs.disabled = paginaLogs <= 1;
+      }
+
+      if (nextLogs) {
+        nextLogs.disabled = paginaLogs >= totalPaginas;
+      }
+
+    } catch (erro) {
+      console.error("Erro ao carregar registros:", erro);
+
+      if (logsStatus) {
+        logsStatus.textContent =
+          erro.message || "Erro ao consultar os registros.";
+      }
+
+      if (logsList) {
+        logsList.replaceChildren(
+          criarElemento(
+            "p",
+            "",
+            "Não foi possível carregar os registros."
+          )
+        );
+      }
+
+      if (logsContent) {
+        logsContent.hidden = false;
+      }
+
+    } finally {
+      carregandoLogs = false;
+
+      if (refreshLogs) {
+        refreshLogs.disabled = false;
+      }
+
+      if (previousLogs) {
+        previousLogs.disabled = paginaLogs <= 1;
+      }
+
+      if (nextLogs) {
+        const totalPaginas = Math.max(
+          1,
+          Math.ceil(totalLogs / LIMITE_LOGS)
+        );
+
+        nextLogs.disabled = paginaLogs >= totalPaginas;
+      }
+    }
+  }
+
+  if (refreshLogs) {
+    refreshLogs.addEventListener("click", () => {
+      carregarLogs();
+    });
+  }
+
+  if (previousLogs) {
+    previousLogs.addEventListener("click", () => {
+      if (paginaLogs > 1) {
+        paginaLogs--;
+        carregarLogs();
+      }
+    });
+  }
+
+  if (nextLogs) {
+    nextLogs.addEventListener("click", () => {
+      const totalPaginas = Math.max(
+        1,
+        Math.ceil(totalLogs / LIMITE_LOGS)
+      );
+
+      if (paginaLogs < totalPaginas) {
+        paginaLogs++;
+        carregarLogs();
+      }
+    });
   }
 
   // VERIFICAR SESSÃO
