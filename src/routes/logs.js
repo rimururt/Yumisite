@@ -1,11 +1,17 @@
 
 // YUMISITE — CENTRAL DE LOGS
 
+import { exigirPermissao } from "../utils/permissions.js";
+
+const LIMITE_CORPO = 16000;
+const LIMITE_PAGINA = 50;
+
 function resposta(dados, status = 200) {
   return new Response(JSON.stringify(dados), {
     status,
     headers: {
-      "Content-Type": "application/json; charset=utf-8"
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
     }
   });
 }
@@ -15,9 +21,7 @@ function compararSegredos(a, b) {
     return false;
   }
 
-  if (!a || a.length !== b.length) {
-    return false;
-  }
+  if (!a || a.length !== b.length) return false;
 
   let diferenca = 0;
 
@@ -28,13 +32,11 @@ function compararSegredos(a, b) {
   return diferenca === 0;
 }
 
-export async function logsRoute(request, env) {
-  if (request.method !== "POST") {
-    return resposta({ erro: "Método não permitido." }, 405);
-  }
-
+// RECEBER LOGS DO BOT
+async function receberLogs(request, env) {
   const segredo = env.YUMI_LOGS_SECRET;
   const autorizacao = request.headers.get("Authorization") || "";
+
   const recebido = autorizacao.startsWith("Bearer ")
     ? autorizacao.slice(7)
     : "";
@@ -49,14 +51,21 @@ export async function logsRoute(request, env) {
 
   const tamanho = Number(request.headers.get("Content-Length") || 0);
 
-  if (tamanho > 16000) {
+  if (tamanho > LIMITE_CORPO) {
     return resposta({ erro: "Registro muito grande." }, 413);
   }
 
+  let texto;
   let dados;
 
   try {
-    dados = await request.json();
+    texto = await request.text();
+
+    if (new TextEncoder().encode(texto).byteLength > LIMITE_CORPO) {
+      return resposta({ erro: "Registro muito grande." }, 413);
+    }
+
+    dados = JSON.parse(texto);
   } catch {
     return resposta({ erro: "JSON inválido." }, 400);
   }
@@ -85,31 +94,11 @@ export async function logsRoute(request, env) {
     }
   }
 
-  if (
-    !dados.tipo ||
-    !dados.evento ||
-    !dados.origem ||
-    !dados.detalhes
-  ) {
+  if (!dados.tipo || !dados.evento || !dados.origem || !dados.detalhes) {
     return resposta({ erro: "Campos obrigatórios ausentes." }, 400);
   }
 
   try {
-    await env.DB.prepare(`
-      CREATE TABLE IF NOT EXISTS yumi_logs (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        tipo TEXT NOT NULL,
-        evento TEXT NOT NULL,
-        origem TEXT NOT NULL,
-        guild_id TEXT,
-        guild_nome TEXT,
-        usuario_id TEXT,
-        usuario_nome TEXT,
-        detalhes TEXT NOT NULL,
-        criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-      )
-    `).run();
-
     await env.DB.prepare(`
       INSERT INTO yumi_logs (
         tipo,
@@ -145,4 +134,94 @@ export async function logsRoute(request, env) {
       erro: "Não foi possível salvar o registro."
     }, 500);
   }
+}
+
+// CONSULTAR LOGS ADMINISTRATIVOS
+async function consultarLogs(request, env) {
+  const acesso = await exigirPermissao(request, env, "logs.view");
+
+  if (!acesso.permitido) return acesso.response;
+
+  const url = new URL(request.url);
+
+  const pagina = Number(url.searchParams.get("pagina") || 1);
+  const limite = Number(url.searchParams.get("limite") || 25);
+
+  if (
+    !Number.isSafeInteger(pagina) ||
+    pagina < 1 ||
+    !Number.isSafeInteger(limite) ||
+    limite < 1 ||
+    limite > LIMITE_PAGINA
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Parâmetros de paginação inválidos."
+    }, 400);
+  }
+
+  const deslocamento = (pagina - 1) * limite;
+
+  if (!Number.isSafeInteger(deslocamento)) {
+    return resposta({
+      sucesso: false,
+      erro: "Página inválida."
+    }, 400);
+  }
+
+  try {
+    const totalResultado = await env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      FROM yumi_logs
+    `).first();
+
+    const resultado = await env.DB.prepare(`
+      SELECT
+        id,
+        tipo,
+        evento,
+        origem,
+        guild_id,
+        guild_nome,
+        usuario_id,
+        usuario_nome,
+        detalhes,
+        criado_em
+      FROM yumi_logs
+      ORDER BY id DESC
+      LIMIT ? OFFSET ?
+    `).bind(limite, deslocamento).all();
+
+    return resposta({
+      sucesso: true,
+      pagina,
+      limite,
+      total: totalResultado?.total || 0,
+      logs: resultado.results || []
+    });
+
+  } catch (erro) {
+    console.error("Erro ao consultar logs:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível consultar os registros."
+    }, 500);
+  }
+}
+
+// ROTEADOR
+export async function logsRoute(request, env) {
+  if (request.method === "POST") {
+    return receberLogs(request, env);
+  }
+
+  if (request.method === "GET") {
+    return consultarLogs(request, env);
+  }
+
+  return resposta({
+    sucesso: false,
+    erro: "Método não permitido."
+  }, 405);
 }
