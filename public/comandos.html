@@ -9,12 +9,11 @@
 
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/header.css">
-  <link rel="stylesheet" href="css/buttons.css">
+  <link rel="stylesheet" href="css/button.css">
   <link rel="stylesheet" href="css/cards.css">
   <link rel="stylesheet" href="css/commands.css">
   <link rel="stylesheet" href="css/footer.css">
 </head>
-  <link rel="stylesheet" href="css/button.css">
 
 <body>
 
@@ -292,6 +291,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const filterButtons = document.querySelectorAll(".filter-btn");
   const cards = document.querySelectorAll(".command-card");
 
+  if (!searchInput) {
+    console.error("Campo de pesquisa de comandos não encontrado.");
+    return;
+  }
+
   let activeFilter = "todos";
 
   function normalizeText(text) {
@@ -324,14 +328,26 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => {
       filterButtons.forEach(item => {
         item.classList.remove("active");
+        item.removeAttribute("aria-pressed");
       });
 
       button.classList.add("active");
-      activeFilter = button.dataset.filter;
+      button.setAttribute("aria-pressed", "true");
+
+      activeFilter = button.dataset.filter || "todos";
 
       filterCommands();
     });
   });
+
+  filterButtons.forEach(button => {
+    button.setAttribute(
+      "aria-pressed",
+      button.classList.contains("active") ? "true" : "false"
+    );
+  });
+
+  filterCommands();
 });
 </script>
 
