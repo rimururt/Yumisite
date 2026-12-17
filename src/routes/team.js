@@ -3,6 +3,13 @@
 
 import { exigirPermissao } from "../utils/permissions.js";
 
+// CARGOS PROTEGIDOS
+
+const CARGOS_PROTEGIDOS = new Set([
+  "fundador",
+  "desenvolvedor"
+]);
+
 // RESPOSTA JSON
 
 function resposta(dados, status = 200) {
@@ -188,6 +195,15 @@ async function adicionarIntegrante(request, env) {
       sucesso: false,
       erro: "Cargo inválido."
     }, 400);
+  }
+
+  // PROTEGER CARGOS ESPECIAIS
+
+  if (CARGOS_PROTEGIDOS.has(roleKey)) {
+    return resposta({
+      sucesso: false,
+      erro: "Esse cargo é protegido e não pode ser atribuído por esta rota."
+    }, 403);
   }
 
   try {
