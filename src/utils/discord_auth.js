@@ -77,13 +77,13 @@ export async function verificarSessao(request, env) {
 
   const tokenHash = await gerarHash(token);
 
+  // CONFERE A SESSÃO E O USUÁRIO
   const resultado = await env.DB.prepare(`
     SELECT
       s.token_hash,
       s.discord_id,
       s.expires_at,
       u.username,
-      u.role,
       u.active
     FROM admin_sessions s
     INNER JOIN admin_users u
@@ -98,7 +98,11 @@ export async function verificarSessao(request, env) {
     return null;
   }
 
-  if (new Date(resultado.expires_at).getTime() <= Date.now()) {
+  // CONFERE A EXPIRAÇÃO
+  if (
+    !resultado.expires_at ||
+    new Date(resultado.expires_at).getTime() <= Date.now()
+  ) {
     await env.DB.prepare(`
       DELETE FROM admin_sessions
       WHERE token_hash = ?
@@ -109,9 +113,51 @@ export async function verificarSessao(request, env) {
     return null;
   }
 
+  // BUSCA TODOS OS CARGOS ATIVOS DO USUÁRIO
+  const cargosResultado = await env.DB.prepare(`
+    SELECT
+      r.role_key,
+      r.display_name
+    FROM admin_user_roles ur
+    INNER JOIN admin_roles r
+      ON r.role_key = ur.role_key
+    WHERE ur.discord_id = ?
+    ORDER BY r.role_key
+  `)
+    .bind(resultado.discord_id)
+    .all();
+
+  const cargos = (cargosResultado.results || []).map(cargo => ({
+    chave: cargo.role_key,
+    nome: cargo.display_name
+  }));
+
+  // SEM CARGO ATRIBUÍDO, NÃO HÁ ACESSO
+  if (cargos.length === 0) {
+    return null;
+  }
+
+  // BUSCA TODAS AS PERMISSÕES DOS CARGOS
+  const permissoesResultado = await env.DB.prepare(`
+    SELECT DISTINCT
+      rp.permission_key
+    FROM admin_user_roles ur
+    INNER JOIN admin_role_permissions rp
+      ON rp.role_key = ur.role_key
+    WHERE ur.discord_id = ?
+    ORDER BY rp.permission_key
+  `)
+    .bind(resultado.discord_id)
+    .all();
+
+  const permissoes = (permissoesResultado.results || [])
+    .map(item => item.permission_key);
+
   return {
     discord_id: resultado.discord_id,
     username: resultado.username,
-    role: resultado.role
+    role: cargos[0].chave,
+    cargos,
+    permissoes
   };
 }
