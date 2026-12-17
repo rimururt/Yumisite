@@ -8,41 +8,76 @@ import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
 import { teamRoute } from "./routes/team.js";
 
+import {
+  respostaErro
+} from "./utils/response.js";
+
+// SERVIDOR PRINCIPAL
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
+    try {
+      const url = new URL(request.url);
 
-    // STATUS
-    if (url.pathname === "/api/status") {
-      return statusRoute();
+      // STATUS
+
+      if (url.pathname === "/api/status") {
+        return await statusRoute();
+      }
+
+      // ESTATÍSTICAS
+
+      if (url.pathname === "/api/stats") {
+        return await statsRoute(env);
+      }
+
+      // ESTATÍSTICAS ENVIADAS PELO BOT
+
+      if (url.pathname === "/api/bot/stats") {
+        return await botRoute(request, env);
+      }
+
+      // LOGS INTERNOS
+
+      if (url.pathname === "/api/internal/logs") {
+        return await logsRoute(request, env);
+      }
+
+      // AUTENTICAÇÃO DISCORD
+
+      if (url.pathname.startsWith("/api/auth/")) {
+        return await authRoute(request, env);
+      }
+
+      // GERENCIAMENTO DA EQUIPE
+
+      if (url.pathname === "/api/team") {
+        return await teamRoute(request, env);
+      }
+
+      // ARQUIVOS DO SITE
+
+      if (!env.ASSETS) {
+        console.error("Serviço de arquivos estáticos não configurado.");
+
+        return respostaErro(
+          "Serviço do site indisponível.",
+          503
+        );
+      }
+
+      return await env.ASSETS.fetch(request);
+
+    } catch (erro) {
+      console.error(
+        "Erro inesperado no servidor YumiSite:",
+        erro
+      );
+
+      return respostaErro(
+        "Erro interno do servidor.",
+        500
+      );
     }
-
-    // ESTATÍSTICAS
-    if (url.pathname === "/api/stats") {
-      return statsRoute(env);
-    }
-
-    // ESTATÍSTICAS ENVIADAS PELO BOT
-    if (url.pathname === "/api/bot/stats") {
-      return botRoute(request, env);
-    }
-
-    // LOGS INTERNOS
-    if (url.pathname === "/api/internal/logs") {
-      return logsRoute(request, env);
-    }
-
-    // AUTENTICAÇÃO DISCORD
-    if (url.pathname.startsWith("/api/auth/")) {
-      return authRoute(request, env);
-    }
-
-    // GERENCIAMENTO DA EQUIPE
-    if (url.pathname === "/api/team") {
-      return teamRoute(request, env);
-    }
-
-    // ARQUIVOS DO SITE
-    return env.ASSETS.fetch(request);
   }
 };
