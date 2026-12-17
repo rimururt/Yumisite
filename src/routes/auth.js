@@ -1,3 +1,4 @@
+
 // YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
 import {
@@ -92,10 +93,7 @@ function origemPermitida(request) {
 
 // INICIAR LOGIN
 async function iniciarLogin(request, env) {
-  if (
-    !env.DISCORD_CLIENT_ID ||
-    !env.DISCORD_REDIRECT_URI
-  ) {
+  if (!env.DISCORD_CLIENT_ID || !env.DISCORD_REDIRECT_URI) {
     return respostaJSON({
       sucesso: false,
       erro: "Autenticação Discord não configurada."
@@ -144,11 +142,7 @@ async function callbackLogin(request, env) {
     "Set-Cookie": removerCookieEstado()
   };
 
-  if (
-    !state ||
-    !stateCookie ||
-    state !== stateCookie
-  ) {
+  if (!state || !stateCookie || state !== stateCookie) {
     return respostaJSON({
       sucesso: false,
       erro: "Estado de autenticação inválido."
@@ -239,19 +233,35 @@ async function callbackLogin(request, env) {
       throw new Error("Falha ao consultar usuário Discord.");
     }
 
-    const usuario = await respostaUsuario.json();
+    const usuarioDiscord = await respostaUsuario.json();
 
     const autorizado = await env.DB.prepare(`
       SELECT discord_id, username, role, active
       FROM admin_users
       WHERE discord_id = ?
       LIMIT 1
-    `).bind(usuario.id).first();
+    `).bind(usuarioDiscord.id).first();
 
     if (!autorizado || autorizado.active !== 1) {
       return respostaJSON({
         sucesso: false,
         erro: "Esta conta não possui autorização para acessar o painel."
+      }, 403, headers);
+    }
+
+    // CONFERE SE O USUÁRIO POSSUI CARGOS
+    const cargosResultado = await env.DB.prepare(`
+      SELECT role_key
+      FROM admin_user_roles
+      WHERE discord_id = ?
+    `).bind(usuarioDiscord.id).all();
+
+    const cargos = cargosResultado.results || [];
+
+    if (cargos.length === 0) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Nenhum cargo foi atribuído a esta conta."
       }, 403, headers);
     }
 
@@ -265,7 +275,7 @@ async function callbackLogin(request, env) {
     await env.DB.prepare(`
       DELETE FROM admin_sessions
       WHERE discord_id = ?
-    `).bind(usuario.id).run();
+    `).bind(usuarioDiscord.id).run();
 
     await env.DB.prepare(`
       INSERT INTO admin_sessions (
@@ -277,8 +287,8 @@ async function callbackLogin(request, env) {
       VALUES (?, ?, ?, ?)
     `).bind(
       tokenHash,
-      usuario.id,
-      autorizado.role,
+      usuarioDiscord.id,
+      cargos[0].role_key,
       expiracao
     ).run();
 
@@ -287,8 +297,8 @@ async function callbackLogin(request, env) {
       SET username = ?
       WHERE discord_id = ?
     `).bind(
-      usuario.username || "Usuário Discord",
-      usuario.id
+      usuarioDiscord.username || "Usuário Discord",
+      usuarioDiscord.id
     ).run();
 
     return redirecionar("/admin.html", {
@@ -321,7 +331,12 @@ async function consultarSessao(request, env) {
       usuario: {
         id: sessao.discord_id,
         nome: sessao.username,
-        cargo: sessao.role
+        cargo: sessao.cargos.map(cargo => cargo.nome).join(", "),
+        cargos: sessao.cargos.map(cargo => ({
+          role_key: cargo.chave,
+          display_name: cargo.nome
+        })),
+        permissoes: sessao.permissoes
       }
     });
 
