@@ -1,4 +1,3 @@
-
 // YUMISITE — PAINEL ADMINISTRATIVO
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -64,6 +63,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let carregandoLogs = false;
   let versaoConsultaLogs = 0;
 
+  let carregandoEquipe = false;
+  let versaoConsultaEquipe = 0;
+
   // UTILITÁRIOS
 
   function possuiPermissao(permissao) {
@@ -119,9 +121,13 @@ document.addEventListener("DOMContentLoaded", () => {
     versaoSessao++;
 
     // Invalida consultas antigas
+
     versaoConsultaLogs++;
+    versaoConsultaEquipe++;
 
     carregandoLogs = false;
+    carregandoEquipe = false;
+
     paginaLogs = 1;
     totalLogs = 0;
 
@@ -146,6 +152,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (logsContent) {
       logsContent.hidden = true;
+    }
+
+    if (refreshTeam) {
+      refreshTeam.disabled = false;
+    }
+
+    if (addTeamMember) {
+      addTeamMember.disabled = false;
     }
 
     atualizarBotoesLogs(false);
@@ -238,7 +252,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function carregarEquipe() {
     if (!possuiPermissao("team.manage")) return;
+    if (carregandoEquipe) return;
 
+    carregandoEquipe = true;
+
+    const consultaAtual = ++versaoConsultaEquipe;
     const sessaoAtual = versaoSessao;
 
     atualizarStatus(teamStatus, "Carregando equipe...");
@@ -257,6 +275,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const dados = await resposta.json();
 
       if (
+        consultaAtual !== versaoConsultaEquipe ||
         sessaoAtual !== versaoSessao ||
         !possuiPermissao("team.manage")
       ) {
@@ -281,7 +300,12 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
     } catch (erro) {
-      if (sessaoAtual !== versaoSessao) return;
+      if (
+        consultaAtual !== versaoConsultaEquipe ||
+        sessaoAtual !== versaoSessao
+      ) {
+        return;
+      }
 
       console.error("Erro ao carregar equipe:", erro);
 
@@ -295,8 +319,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
     } finally {
-      if (refreshTeam && sessaoAtual === versaoSessao) {
-        refreshTeam.disabled = false;
+      if (consultaAtual === versaoConsultaEquipe) {
+        carregandoEquipe = false;
+
+        if (refreshTeam) {
+          refreshTeam.disabled = false;
+        }
       }
     }
   }
@@ -387,7 +415,6 @@ document.addEventListener("DOMContentLoaded", () => {
         !teamFormStatus
       ) {
         console.error("Elementos do formulário da equipe não encontrados.");
-
         return;
       }
 
@@ -398,14 +425,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!/^\d{17,20}$/.test(discordId)) {
         teamFormStatus.textContent =
           "Informe um ID Discord válido.";
-
         return;
       }
 
       if (!roleKey) {
         teamFormStatus.textContent =
           "Selecione um cargo.";
-
         return;
       }
 
@@ -697,7 +722,6 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       if (consultaAtual === versaoConsultaLogs) {
         carregandoLogs = false;
-
         atualizarBotoesLogs(false);
       }
     }
