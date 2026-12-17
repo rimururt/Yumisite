@@ -249,11 +249,13 @@ async function callbackLogin(request, env) {
       }, 403, headers);
     }
 
-    // CONFERE SE O USUÁRIO POSSUI CARGOS
+    // CONFERE SE O USUÁRIO POSSUI CARGOS VÁLIDOS
     const cargosResultado = await env.DB.prepare(`
-      SELECT role_key
-      FROM admin_user_roles
-      WHERE discord_id = ?
+      SELECT ur.role_key
+      FROM admin_user_roles ur
+      INNER JOIN admin_roles r
+        ON r.role_key = ur.role_key
+      WHERE ur.discord_id = ?
     `).bind(usuarioDiscord.id).all();
 
     const cargos = cargosResultado.results || [];
@@ -261,7 +263,7 @@ async function callbackLogin(request, env) {
     if (cargos.length === 0) {
       return respostaJSON({
         sucesso: false,
-        erro: "Nenhum cargo foi atribuído a esta conta."
+        erro: "Nenhum cargo válido foi atribuído a esta conta."
       }, 403, headers);
     }
 
@@ -272,11 +274,7 @@ async function callbackLogin(request, env) {
       Date.now() + DURACAO_SESSAO
     ).toISOString();
 
-    await env.DB.prepare(`
-      DELETE FROM admin_sessions
-      WHERE discord_id = ?
-    `).bind(usuarioDiscord.id).run();
-
+    // CRIA UMA NOVA SESSÃO SEM ENCERRAR AS OUTRAS
     await env.DB.prepare(`
       INSERT INTO admin_sessions (
         token_hash,
