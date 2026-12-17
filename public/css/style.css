@@ -1,3 +1,4 @@
+
 /* YUMISITE — ESTILO GLOBAL */
 
 :root {
@@ -12,11 +13,20 @@
   --sombra: 0 8px 22px rgba(190, 110, 145, 0.08);
 }
 
-* {
+/* RESET GLOBAL */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+* {
   margin: 0;
   padding: 0;
 }
+
+/* DOCUMENTO */
 
 html {
   width: 100%;
@@ -37,6 +47,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ELEMENTOS DE MÍDIA */
+
 img,
 video,
 iframe {
@@ -47,12 +59,16 @@ img {
   height: auto;
 }
 
+/* ESTRUTURA */
+
 main,
 section,
 header,
 footer {
   max-width: 100%;
 }
+
+/* FORMULÁRIOS E CONTROLES */
 
 input,
 button,
@@ -66,13 +82,19 @@ button {
   cursor: pointer;
 }
 
+/* LINKS */
+
 a {
   color: inherit;
 }
 
+/* CÓDIGO */
+
 code {
   font-family: "Courier New", monospace;
 }
+
+/* SELEÇÃO DE TEXTO */
 
 ::selection {
   background: var(--rosa);
