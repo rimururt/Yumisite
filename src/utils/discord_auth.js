@@ -69,6 +69,14 @@ export function removerCookieSessao() {
   ].join("; ");
 }
 
+// REMOVE UMA SESSÃO INVÁLIDA
+async function removerSessao(env, tokenHash) {
+  await env.DB.prepare(`
+    DELETE FROM admin_sessions
+    WHERE token_hash = ?
+  `).bind(tokenHash).run();
+}
+
 // VERIFICA SESSÃO ADMINISTRATIVA
 export async function verificarSessao(request, env) {
   const token = lerCookie(request, "yumi_session");
@@ -77,7 +85,6 @@ export async function verificarSessao(request, env) {
 
   const tokenHash = await gerarHash(token);
 
-  // CONFERE A SESSÃO E O USUÁRIO
   const resultado = await env.DB.prepare(`
     SELECT
       s.token_hash,
@@ -90,30 +97,29 @@ export async function verificarSessao(request, env) {
       ON u.discord_id = s.discord_id
     WHERE s.token_hash = ?
     LIMIT 1
-  `)
-    .bind(tokenHash)
-    .first();
+  `).bind(tokenHash).first();
 
-  if (!resultado || resultado.active !== 1) {
+  if (!resultado) return null;
+
+  // CONTA DESATIVADA
+  if (resultado.active !== 1) {
+    await removerSessao(env, tokenHash);
     return null;
   }
 
-  // CONFERE A EXPIRAÇÃO
+  // SESSÃO EXPIRADA OU INVÁLIDA
+  const expiracao = Date.parse(resultado.expires_at);
+
   if (
     !resultado.expires_at ||
-    new Date(resultado.expires_at).getTime() <= Date.now()
+    !Number.isFinite(expiracao) ||
+    expiracao <= Date.now()
   ) {
-    await env.DB.prepare(`
-      DELETE FROM admin_sessions
-      WHERE token_hash = ?
-    `)
-      .bind(tokenHash)
-      .run();
-
+    await removerSessao(env, tokenHash);
     return null;
   }
 
-  // BUSCA TODOS OS CARGOS ATIVOS DO USUÁRIO
+  // BUSCA CARGOS VÁLIDOS
   const cargosResultado = await env.DB.prepare(`
     SELECT
       r.role_key,
@@ -123,21 +129,20 @@ export async function verificarSessao(request, env) {
       ON r.role_key = ur.role_key
     WHERE ur.discord_id = ?
     ORDER BY r.role_key
-  `)
-    .bind(resultado.discord_id)
-    .all();
+  `).bind(resultado.discord_id).all();
 
   const cargos = (cargosResultado.results || []).map(cargo => ({
     chave: cargo.role_key,
     nome: cargo.display_name
   }));
 
-  // SEM CARGO ATRIBUÍDO, NÃO HÁ ACESSO
+  // SEM CARGOS VÁLIDOS: INVALIDA A SESSÃO
   if (cargos.length === 0) {
+    await removerSessao(env, tokenHash);
     return null;
   }
 
-  // BUSCA TODAS AS PERMISSÕES DOS CARGOS
+  // BUSCA PERMISSÕES ATUAIS
   const permissoesResultado = await env.DB.prepare(`
     SELECT DISTINCT
       rp.permission_key
@@ -146,9 +151,7 @@ export async function verificarSessao(request, env) {
       ON rp.role_key = ur.role_key
     WHERE ur.discord_id = ?
     ORDER BY rp.permission_key
-  `)
-    .bind(resultado.discord_id)
-    .all();
+  `).bind(resultado.discord_id).all();
 
   const permissoes = (permissoesResultado.results || [])
     .map(item => item.permission_key);
