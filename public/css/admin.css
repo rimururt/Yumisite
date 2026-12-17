@@ -1,3 +1,4 @@
+
 /* YUMISITE — PAINEL ADMINISTRATIVO */
 
 /* PALETA E ESTRUTURA */
@@ -347,6 +348,129 @@
   line-height: 1.7;
 }
 
+/* CENTRAL DE LOGS */
+
+.admin-logs {
+  margin: 20px 0 65px;
+  padding: 38px;
+  background: #fffafd;
+  border: 1px solid var(--admin-border);
+  border-radius: 24px;
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-logs-status {
+  margin: 20px 0;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--admin-pink-light);
+  color: var(--admin-pink-dark);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.admin-logs-content {
+  margin-top: 25px;
+  padding: 26px;
+  background: var(--admin-white);
+  border: 1px solid var(--admin-border);
+  border-radius: 18px;
+}
+
+.admin-logs-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.admin-log-card {
+  min-width: 0;
+  padding: 22px;
+  background: #fffafd;
+  border: 1px solid var(--admin-border);
+  border-left: 4px solid var(--admin-pink);
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-log-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(190, 110, 145, 0.1);
+}
+
+.admin-log-card h4 {
+  margin-bottom: 14px;
+  color: var(--admin-pink);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.admin-log-card p {
+  margin-bottom: 9px;
+  color: var(--admin-text);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.admin-log-card .admin-log-type {
+  display: inline-block;
+  width: fit-content;
+  padding: 5px 10px;
+  margin-bottom: 13px;
+  border-radius: 20px;
+  background: var(--admin-pink-light);
+  color: var(--admin-pink-dark);
+  font-weight: bold;
+}
+
+.admin-log-card .admin-log-details {
+  margin-top: 13px;
+  padding: 13px;
+  background: #fff0f6;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-log-date {
+  display: block;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border);
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+/* PAGINAÇÃO DOS LOGS */
+
+.admin-logs-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 25px;
+}
+
+.admin-logs-pagination span {
+  color: var(--admin-pink-dark);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.admin-logs-pagination button {
+  min-height: 42px;
+  cursor: pointer;
+}
+
+.admin-logs-pagination button:disabled,
+.admin-logs-content button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* AVISO */
 
 .admin-notice {
@@ -431,6 +555,32 @@
   .admin-notice {
     padding: 24px 18px;
   }
+
+  .admin-logs {
+    padding: 24px 17px;
+    margin-bottom: 45px;
+  }
+
+  .admin-logs-content {
+    padding: 20px 14px;
+  }
+
+  .admin-log-card {
+    padding: 18px;
+  }
+
+  .admin-logs-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-logs-pagination button {
+    width: 100%;
+  }
+
+  .admin-logs-pagination span {
+    text-align: center;
+  }
 }
 
 @media (max-width: 400px) {
@@ -448,5 +598,13 @@
 
   .admin-member-card {
     padding: 17px;
+  }
+
+  .admin-logs {
+    padding: 20px 12px;
+  }
+
+  .admin-log-card {
+    padding: 15px;
   }
 }
