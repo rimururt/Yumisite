@@ -1,10 +1,10 @@
-
 /* YUMISITE — RODAPÉ */
 
 .site-footer {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  padding: 30px 8%;
+  padding: 32px 8%;
   text-align: center;
   background: #ffffff;
   border-top: 1px solid #f5dce7;
@@ -14,18 +14,20 @@
 
 .site-footer p {
   font-size: 14px;
-  line-height: 1.7;
-  margin: 5px 0;
+  line-height: 1.8;
+  margin: 6px 0;
 }
 
 .site-footer strong {
   color: #d879a2;
+  font-weight: 700;
 }
 
 .site-footer a {
   color: #c76591;
   text-decoration: none;
-  transition: color 0.2s ease;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
 .site-footer a:hover {
@@ -33,12 +35,25 @@
   text-decoration: underline;
 }
 
+.site-footer a:focus-visible {
+  outline: 2px solid #d879a2;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
 @media (max-width: 480px) {
   .site-footer {
-    padding: 25px 5%;
+    padding: 26px 5%;
   }
 
   .site-footer p {
     font-size: 13px;
+    line-height: 1.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-footer a {
+    transition: none;
   }
 }
