@@ -15,6 +15,7 @@ const DISCORD_USER = "https://discord.com/api/users/@me";
 
 const COOKIE_STATE = "yumi_oauth_state";
 const DURACAO_SESSAO = 8 * 60 * 60 * 1000;
+const DURACAO_STATE = 10 * 60 * 1000;
 
 function respostaJSON(dados, status = 200, headers = {}) {
   return new Response(JSON.stringify(dados), {
@@ -93,110 +94,137 @@ function origemPermitida(request) {
 
 // INICIAR LOGIN
 async function iniciarLogin(request, env) {
-  if (!env.DISCORD_CLIENT_ID || !env.DISCORD_REDIRECT_URI) {
+  if (!env?.DB) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Banco de dados indisponível."
+    }, 503);
+  }
+
+  if (
+    !env.DISCORD_CLIENT_ID ||
+    !env.DISCORD_REDIRECT_URI
+  ) {
     return respostaJSON({
       sucesso: false,
       erro: "Autenticação Discord não configurada."
     }, 503);
   }
 
-  const state = gerarToken(32);
-  const stateHash = await gerarHash(state);
+  try {
+    const state = gerarToken(32);
+    const stateHash = await gerarHash(state);
 
-  await env.DB.prepare(`
-    DELETE FROM oauth_states
-    WHERE expires_at <= ?
-  `).bind(new Date().toISOString()).run();
+    const agora = new Date().toISOString();
+    const expiracao = new Date(
+      Date.now() + DURACAO_STATE
+    ).toISOString();
 
-  await env.DB.prepare(`
-    INSERT INTO oauth_states (state_hash, expires_at)
-    VALUES (?, ?)
-  `).bind(
-    stateHash,
-    new Date(Date.now() + 10 * 60 * 1000).toISOString()
-  ).run();
+    await env.DB.prepare(`
+      DELETE FROM oauth_states
+      WHERE expires_at <= ?
+    `).bind(agora).run();
 
-  const destino = new URL(DISCORD_AUTHORIZE);
+    await env.DB.prepare(`
+      INSERT INTO oauth_states (state_hash, expires_at)
+      VALUES (?, ?)
+    `).bind(stateHash, expiracao).run();
 
-  destino.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
-  destino.searchParams.set("redirect_uri", env.DISCORD_REDIRECT_URI);
-  destino.searchParams.set("response_type", "code");
-  destino.searchParams.set("scope", "identify");
-  destino.searchParams.set("state", state);
+    const destino = new URL(DISCORD_AUTHORIZE);
 
-  return redirecionar(destino.toString(), {
-    "Set-Cookie": cookieEstado(state)
-  });
+    destino.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
+    destino.searchParams.set("redirect_uri", env.DISCORD_REDIRECT_URI);
+    destino.searchParams.set("response_type", "code");
+    destino.searchParams.set("scope", "identify");
+    destino.searchParams.set("state", state);
+
+    return redirecionar(destino.toString(), {
+      "Set-Cookie": cookieEstado(state)
+    });
+
+  } catch (erro) {
+    console.error("Erro ao iniciar login Discord:", erro);
+
+    return respostaJSON({
+      sucesso: false,
+      erro: "Não foi possível iniciar a autenticação."
+    }, 500);
+  }
 }
 
 // RETORNO DO DISCORD
 async function callbackLogin(request, env) {
-  const url = new URL(request.url);
-
-  const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state");
-  const erroDiscord = url.searchParams.get("error");
-  const stateCookie = lerCookie(request, COOKIE_STATE);
-
   const headers = {
     "Set-Cookie": removerCookieEstado()
   };
 
-  if (!state || !stateCookie || state !== stateCookie) {
+  if (!env?.DB) {
     return respostaJSON({
       sucesso: false,
-      erro: "Estado de autenticação inválido."
-    }, 400, headers);
-  }
-
-  const stateHash = await gerarHash(state);
-
-  const estado = await env.DB.prepare(`
-    SELECT state_hash
-    FROM oauth_states
-    WHERE state_hash = ?
-      AND expires_at > ?
-    LIMIT 1
-  `).bind(
-    stateHash,
-    new Date().toISOString()
-  ).first();
-
-  await env.DB.prepare(`
-    DELETE FROM oauth_states
-    WHERE state_hash = ?
-  `).bind(stateHash).run();
-
-  if (!estado) {
-    return respostaJSON({
-      sucesso: false,
-      erro: "Solicitação expirada ou já utilizada."
-    }, 400, headers);
-  }
-
-  if (erroDiscord) {
-    return redirecionar("/admin.html?login=cancelado", headers);
-  }
-
-  if (!code) {
-    return respostaJSON({
-      sucesso: false,
-      erro: "Código de autorização não recebido."
-    }, 400, headers);
-  }
-
-  if (
-    !env.DISCORD_CLIENT_ID ||
-    !env.DISCORD_CLIENT_SECRET ||
-    !env.DISCORD_REDIRECT_URI
-  ) {
-    return respostaJSON({
-      sucesso: false,
-      erro: "Configuração OAuth2 incompleta."
+      erro: "Banco de dados indisponível."
     }, 503, headers);
   }
 
   try {
+    const url = new URL(request.url);
+
+    const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    const erroDiscord = url.searchParams.get("error");
+    const stateCookie = lerCookie(request, COOKIE_STATE);
+
+    if (
+      !state ||
+      !stateCookie ||
+      state.length > 256 ||
+      state !== stateCookie
+    ) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Estado de autenticação inválido."
+      }, 400, headers);
+    }
+
+    const stateHash = await gerarHash(state);
+    const agora = new Date().toISOString();
+
+    // CONSUMIR O ESTADO UMA ÚNICA VEZ
+    const consumo = await env.DB.prepare(`
+      DELETE FROM oauth_states
+      WHERE state_hash = ?
+        AND expires_at > ?
+    `).bind(stateHash, agora).run();
+
+    if (consumo.meta?.changes !== 1) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Solicitação expirada ou já utilizada."
+      }, 400, headers);
+    }
+
+    if (erroDiscord) {
+      return redirecionar("/admin.html?login=cancelado", headers);
+    }
+
+    if (!code || code.length > 2048) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Código de autorização inválido."
+      }, 400, headers);
+    }
+
+    if (
+      !env.DISCORD_CLIENT_ID ||
+      !env.DISCORD_CLIENT_SECRET ||
+      !env.DISCORD_REDIRECT_URI
+    ) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Configuração OAuth2 incompleta."
+      }, 503, headers);
+    }
+
+    // TROCAR CÓDIGO POR TOKEN
     const parametros = new URLSearchParams({
       client_id: env.DISCORD_CLIENT_ID,
       client_secret: env.DISCORD_CLIENT_SECRET,
@@ -219,10 +247,15 @@ async function callbackLogin(request, env) {
 
     const dadosToken = await respostaToken.json();
 
-    if (!dadosToken.access_token) {
+    if (
+      !dadosToken ||
+      typeof dadosToken.access_token !== "string" ||
+      !dadosToken.access_token
+    ) {
       throw new Error("Token Discord não recebido.");
     }
 
+    // CONSULTAR USUÁRIO DISCORD
     const respostaUsuario = await fetch(DISCORD_USER, {
       headers: {
         Authorization: `Bearer ${dadosToken.access_token}`
@@ -235,8 +268,23 @@ async function callbackLogin(request, env) {
 
     const usuarioDiscord = await respostaUsuario.json();
 
+    if (
+      !usuarioDiscord ||
+      typeof usuarioDiscord.id !== "string" ||
+      !/^\d{17,20}$/.test(usuarioDiscord.id)
+    ) {
+      throw new Error("Identidade Discord inválida.");
+    }
+
+    const nomeUsuario =
+      typeof usuarioDiscord.username === "string" &&
+      usuarioDiscord.username.trim()
+        ? usuarioDiscord.username.trim().slice(0, 100)
+        : "Usuário Discord";
+
+    // VERIFICAR AUTORIZAÇÃO
     const autorizado = await env.DB.prepare(`
-      SELECT discord_id, username, role, active
+      SELECT discord_id, active
       FROM admin_users
       WHERE discord_id = ?
       LIMIT 1
@@ -249,13 +297,14 @@ async function callbackLogin(request, env) {
       }, 403, headers);
     }
 
-    // CONFERE SE O USUÁRIO POSSUI CARGOS VÁLIDOS
+    // CONFERIR CARGOS VÁLIDOS
     const cargosResultado = await env.DB.prepare(`
       SELECT ur.role_key
       FROM admin_user_roles ur
       INNER JOIN admin_roles r
         ON r.role_key = ur.role_key
       WHERE ur.discord_id = ?
+      ORDER BY r.role_key
     `).bind(usuarioDiscord.id).all();
 
     const cargos = cargosResultado.results || [];
@@ -274,37 +323,37 @@ async function callbackLogin(request, env) {
       Date.now() + DURACAO_SESSAO
     ).toISOString();
 
-    // CRIA UMA NOVA SESSÃO SEM ENCERRAR AS OUTRAS
-    await env.DB.prepare(`
-      INSERT INTO admin_sessions (
-        token_hash,
-        discord_id,
-        role,
-        expires_at
-      )
-      VALUES (?, ?, ?, ?)
-    `).bind(
-      tokenHash,
-      usuarioDiscord.id,
-      cargos[0].role_key,
-      expiracao
-    ).run();
+    // ATUALIZAR USUÁRIO E CRIAR SESSÃO
+    await env.DB.batch([
+      env.DB.prepare(`
+        UPDATE admin_users
+        SET username = ?
+        WHERE discord_id = ?
+          AND active = 1
+      `).bind(nomeUsuario, usuarioDiscord.id),
 
-    await env.DB.prepare(`
-      UPDATE admin_users
-      SET username = ?
-      WHERE discord_id = ?
-    `).bind(
-      usuarioDiscord.username || "Usuário Discord",
-      usuarioDiscord.id
-    ).run();
+      env.DB.prepare(`
+        INSERT INTO admin_sessions (
+          token_hash,
+          discord_id,
+          role,
+          expires_at
+        )
+        VALUES (?, ?, ?, ?)
+      `).bind(
+        tokenHash,
+        usuarioDiscord.id,
+        cargos[0].role_key,
+        expiracao
+      )
+    ]);
 
     return redirecionar("/admin.html", {
       "Set-Cookie": criarCookieSessao(tokenSessao)
     });
 
   } catch (erro) {
-    console.error("Erro na autenticação Discord:", erro.message);
+    console.error("Erro na autenticação Discord:", erro);
 
     return respostaJSON({
       sucesso: false,
@@ -339,7 +388,7 @@ async function consultarSessao(request, env) {
     });
 
   } catch (erro) {
-    console.error("Erro ao consultar sessão:", erro.message);
+    console.error("Erro ao consultar sessão:", erro);
 
     return respostaJSON({
       autenticado: false,
@@ -358,19 +407,22 @@ async function encerrarSessao(request, env) {
   }
 
   try {
-    const sessao = await verificarSessao(request, env);
+    if (!env?.DB) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Banco de dados indisponível."
+      }, 503);
+    }
 
-    if (sessao) {
-      const token = lerCookie(request, "yumi_session");
+    const token = lerCookie(request, "yumi_session");
 
-      if (token) {
-        const hash = await gerarHash(token);
+    if (token) {
+      const hash = await gerarHash(token);
 
-        await env.DB.prepare(`
-          DELETE FROM admin_sessions
-          WHERE token_hash = ?
-        `).bind(hash).run();
-      }
+      await env.DB.prepare(`
+        DELETE FROM admin_sessions
+        WHERE token_hash = ?
+      `).bind(hash).run();
     }
 
     return respostaJSON({
@@ -381,7 +433,7 @@ async function encerrarSessao(request, env) {
     });
 
   } catch (erro) {
-    console.error("Erro ao encerrar sessão:", erro.message);
+    console.error("Erro ao encerrar sessão:", erro);
 
     return respostaJSON({
       sucesso: false,
