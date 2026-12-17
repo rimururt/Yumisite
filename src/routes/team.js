@@ -14,10 +14,8 @@ function resposta(dados, status = 200) {
 }
 
 function origemPermitida(request) {
-  const origem = request.headers.get("Origin");
-
   try {
-    return origem === new URL(request.url).origin;
+    return request.headers.get("Origin") === new URL(request.url).origin;
   } catch {
     return false;
   }
@@ -26,12 +24,8 @@ function origemPermitida(request) {
 async function registrarAuditoria(env, ator, acao, alvo, detalhes) {
   await env.DB.prepare(`
     INSERT INTO admin_audit_logs (
-      actor_id,
-      action,
-      target_id,
-      details
-    )
-    VALUES (?, ?, ?, ?)
+      actor_id, action, target_id, details
+    ) VALUES (?, ?, ?, ?)
   `).bind(
     ator,
     acao,
@@ -40,14 +34,14 @@ async function registrarAuditoria(env, ator, acao, alvo, detalhes) {
   ).run();
 }
 
+function ehFundador(usuario) {
+  return Array.isArray(usuario.cargos) &&
+    usuario.cargos.some(c => c.chave === "fundador");
+}
+
 // CONSULTAR EQUIPE
 async function listarEquipe(request, env) {
-  const acesso = await exigirPermissao(
-    request,
-    env,
-    "team.manage"
-  );
-
+  const acesso = await exigirPermissao(request, env, "team.manage");
   if (!acesso.permitido) return acesso.response;
 
   try {
@@ -92,10 +86,8 @@ async function listarEquipe(request, env) {
       sucesso: true,
       equipe: Object.values(integrantes)
     });
-
   } catch (erro) {
     console.error("Erro ao listar equipe:", erro);
-
     return resposta({
       sucesso: false,
       erro: "Não foi possível consultar a equipe."
@@ -103,21 +95,13 @@ async function listarEquipe(request, env) {
   }
 }
 
-// ADICIONAR INTEGRANTE
+// ADICIONAR OU ATRIBUIR CARGO
 async function adicionarIntegrante(request, env) {
-  const acesso = await exigirPermissao(
-    request,
-    env,
-    "roles.assign"
-  );
-
+  const acesso = await exigirPermissao(request, env, "roles.assign");
   if (!acesso.permitido) return acesso.response;
 
   if (!origemPermitida(request)) {
-    return resposta({
-      sucesso: false,
-      erro: "Origem não autorizada."
-    }, 403);
+    return resposta({ sucesso: false, erro: "Origem não autorizada." }, 403);
   }
 
   let dados;
@@ -125,10 +109,7 @@ async function adicionarIntegrante(request, env) {
   try {
     dados = await request.json();
   } catch {
-    return resposta({
-      sucesso: false,
-      erro: "JSON inválido."
-    }, 400);
+    return resposta({ sucesso: false, erro: "JSON inválido." }, 400);
   }
 
   const discordId = String(dados.discord_id || "").trim();
@@ -136,21 +117,20 @@ async function adicionarIntegrante(request, env) {
   const roleKey = String(dados.role_key || "").trim();
 
   if (!/^\d{17,20}$/.test(discordId)) {
-    return resposta({
-      sucesso: false,
-      erro: "ID Discord inválido."
-    }, 400);
+    return resposta({ sucesso: false, erro: "ID Discord inválido." }, 400);
   }
 
-  if (
-    username.length > 100 ||
-    roleKey.length > 50 ||
-    !roleKey
-  ) {
+  if (username.length > 100 || !roleKey || roleKey.length > 50) {
+    return resposta({ sucesso: false, erro: "Nome ou cargo inválido." }, 400);
+  }
+
+  const fundador = ehFundador(acesso.usuario);
+
+  if (!fundador) {
     return resposta({
       sucesso: false,
-      erro: "Nome ou cargo inválido."
-    }, 400);
+      erro: "Somente Fundadores podem gerenciar cargos."
+    }, 403);
   }
 
   try {
@@ -162,22 +142,7 @@ async function adicionarIntegrante(request, env) {
     `).bind(roleKey).first();
 
     if (!cargo) {
-      return resposta({
-        sucesso: false,
-        erro: "Cargo não encontrado."
-      }, 404);
-    }
-
-    // SOMENTE FUNDADORES PODEM ATRIBUIR O CARGO FUNDADOR
-    const ehFundador = acesso.usuario.cargos.some(
-      cargoUsuario => cargoUsuario.chave === "fundador"
-    );
-
-    if (roleKey === "fundador" && !ehFundador) {
-      return resposta({
-        sucesso: false,
-        erro: "Somente um fundador pode atribuir esse cargo."
-      }, 403);
+      return resposta({ sucesso: false, erro: "Cargo não encontrado." }, 404);
     }
 
     const existente = await env.DB.prepare(`
@@ -187,46 +152,52 @@ async function adicionarIntegrante(request, env) {
       LIMIT 1
     `).bind(discordId).first();
 
-    if (existente) {
-      return resposta({
-        sucesso: false,
-        erro: "Essa conta já está cadastrada. Use o gerenciamento de cargos."
-      }, 409);
-    }
-
-    await env.DB.batch([
-      env.DB.prepare(`
+    if (!existente) {
+      await env.DB.prepare(`
         INSERT INTO admin_users (
-          discord_id,
-          username,
-          role,
-          active
-        )
-        VALUES (?, ?, ?, 1)
+          discord_id, username, role, active
+        ) VALUES (?, ?, ?, 1)
       `).bind(
         discordId,
         username || "Usuário Discord",
         roleKey
-      ),
+      ).run();
+    } else if (username) {
+      await env.DB.prepare(`
+        UPDATE admin_users
+        SET username = ?
+        WHERE discord_id = ?
+      `).bind(username, discordId).run();
+    }
 
-      env.DB.prepare(`
-        INSERT INTO admin_user_roles (
-          discord_id,
-          role_key,
-          assigned_by
-        )
-        VALUES (?, ?, ?)
-      `).bind(
-        discordId,
-        roleKey,
-        acesso.usuario.discord_id
-      )
-    ]);
+    const cargoExistente = await env.DB.prepare(`
+      SELECT 1
+      FROM admin_user_roles
+      WHERE discord_id = ? AND role_key = ?
+      LIMIT 1
+    `).bind(discordId, roleKey).first();
+
+    if (cargoExistente) {
+      return resposta({
+        sucesso: false,
+        erro: "Essa pessoa já possui esse cargo."
+      }, 409);
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO admin_user_roles (
+        discord_id, role_key, assigned_by
+      ) VALUES (?, ?, ?)
+    `).bind(
+      discordId,
+      roleKey,
+      acesso.usuario.discord_id
+    ).run();
 
     await registrarAuditoria(
       env,
       acesso.usuario.discord_id,
-      "team.member_added",
+      existente ? "team.role_added" : "team.member_added",
       discordId,
       {
         role_key: roleKey,
@@ -236,15 +207,16 @@ async function adicionarIntegrante(request, env) {
 
     return resposta({
       sucesso: true,
-      mensagem: "Integrante cadastrado."
-    }, 201);
+      mensagem: existente
+        ? "Cargo atribuído ao integrante."
+        : "Integrante cadastrado com sucesso."
+    }, existente ? 200 : 201);
 
   } catch (erro) {
-    console.error("Erro ao adicionar integrante:", erro);
-
+    console.error("Erro ao gerenciar integrante:", erro);
     return resposta({
       sucesso: false,
-      erro: "Não foi possível cadastrar o integrante."
+      erro: "Não foi possível concluir a operação."
     }, 500);
   }
 }
@@ -253,22 +225,20 @@ async function adicionarIntegrante(request, env) {
 export async function teamRoute(request, env) {
   const url = new URL(request.url);
 
-  if (
-    url.pathname === "/api/team" &&
-    request.method === "GET"
-  ) {
+  if (url.pathname !== "/api/team") {
+    return resposta({ sucesso: false, erro: "Rota não encontrada." }, 404);
+  }
+
+  if (request.method === "GET") {
     return listarEquipe(request, env);
   }
 
-  if (
-    url.pathname === "/api/team" &&
-    request.method === "POST"
-  ) {
+  if (request.method === "POST") {
     return adicionarIntegrante(request, env);
   }
 
   return resposta({
     sucesso: false,
-    erro: "Rota não encontrada."
-  }, 404);
+    erro: "Método não permitido."
+  }, 405);
 }
