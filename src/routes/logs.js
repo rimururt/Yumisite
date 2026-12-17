@@ -6,6 +6,8 @@ import { exigirPermissao } from "../utils/permissions.js";
 const LIMITE_CORPO = 16000;
 const LIMITE_PAGINA = 50;
 
+// RESPOSTA JSON
+
 function resposta(dados, status = 200) {
   return new Response(JSON.stringify(dados), {
     status,
@@ -15,6 +17,8 @@ function resposta(dados, status = 200) {
     }
   });
 }
+
+// COMPARAR SEGREDOS
 
 function compararSegredos(a, b) {
   if (typeof a !== "string" || typeof b !== "string") {
@@ -32,7 +36,51 @@ function compararSegredos(a, b) {
   return diferenca === 0;
 }
 
+// LER CORPO COM LIMITE REAL
+
+async function lerCorpoLimitado(request) {
+  if (!request.body) {
+    throw new Error("CORPO_VAZIO");
+  }
+
+  const leitor = request.body.getReader();
+  const partes = [];
+  let tamanhoTotal = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await leitor.read();
+
+      if (done) break;
+
+      tamanhoTotal += value.byteLength;
+
+      if (tamanhoTotal > LIMITE_CORPO) {
+        await leitor.cancel();
+        throw new Error("CORPO_MUITO_GRANDE");
+      }
+
+      partes.push(value);
+    }
+  } finally {
+    leitor.releaseLock();
+  }
+
+  const corpo = new Uint8Array(tamanhoTotal);
+  let deslocamento = 0;
+
+  for (const parte of partes) {
+    corpo.set(parte, deslocamento);
+    deslocamento += parte.byteLength;
+  }
+
+  return new TextDecoder("utf-8", {
+    fatal: true
+  }).decode(corpo);
+}
+
 // RECEBER LOGS DO BOT
+
 async function receberLogs(request, env) {
   const segredo = env.YUMI_LOGS_SECRET;
   const autorizacao = request.headers.get("Authorization") || "";
@@ -42,47 +90,69 @@ async function receberLogs(request, env) {
     : "";
 
   if (!compararSegredos(segredo, recebido)) {
-    return resposta({ erro: "Não autorizado." }, 401);
+    return resposta({
+      sucesso: false,
+      erro: "Não autorizado."
+    }, 401);
   }
 
   if (!env.DB) {
     return resposta({
+      sucesso: false,
       erro: "Banco de dados indisponível."
-    }, 500);
+    }, 503);
   }
 
-  const tamanho = Number(request.headers.get("Content-Length") || 0);
+  // VALIDAR TAMANHO INFORMADO
 
-  if (tamanho > LIMITE_CORPO) {
-    return resposta({
-      erro: "Registro muito grande."
-    }, 413);
+  const tamanhoInformado = request.headers.get("Content-Length");
+
+  if (tamanhoInformado !== null) {
+    if (!/^\d+$/.test(tamanhoInformado)) {
+      return resposta({
+        sucesso: false,
+        erro: "Tamanho da requisição inválido."
+      }, 400);
+    }
+
+    if (Number(tamanhoInformado) > LIMITE_CORPO) {
+      return resposta({
+        sucesso: false,
+        erro: "Registro muito grande."
+      }, 413);
+    }
   }
 
-  let texto;
+  // LER E VALIDAR JSON
+
   let dados;
 
   try {
-    texto = await request.text();
+    const texto = await lerCorpoLimitado(request);
+    dados = JSON.parse(texto);
 
-    if (new TextEncoder().encode(texto).byteLength > LIMITE_CORPO) {
+  } catch (erro) {
+    if (erro.message === "CORPO_MUITO_GRANDE") {
       return resposta({
+        sucesso: false,
         erro: "Registro muito grande."
       }, 413);
     }
 
-    dados = JSON.parse(texto);
-  } catch {
     return resposta({
+      sucesso: false,
       erro: "JSON inválido."
     }, 400);
   }
 
   if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
     return resposta({
+      sucesso: false,
       erro: "Formato inválido."
     }, 400);
   }
+
+  // VALIDAR CAMPOS
 
   const campos = [
     "tipo",
@@ -98,19 +168,38 @@ async function receberLogs(request, env) {
   for (const campo of campos) {
     if (
       dados[campo] !== undefined &&
-      (typeof dados[campo] !== "string" || dados[campo].length > 2000)
+      (
+        typeof dados[campo] !== "string" ||
+        dados[campo].length > 2000
+      )
     ) {
       return resposta({
+        sucesso: false,
         erro: `Campo inválido: ${campo}`
       }, 400);
     }
   }
 
-  if (!dados.tipo || !dados.evento || !dados.origem || !dados.detalhes) {
-    return resposta({
-      erro: "Campos obrigatórios ausentes."
-    }, 400);
+  const obrigatorios = [
+    "tipo",
+    "evento",
+    "origem",
+    "detalhes"
+  ];
+
+  for (const campo of obrigatorios) {
+    if (
+      typeof dados[campo] !== "string" ||
+      !dados[campo].trim()
+    ) {
+      return resposta({
+        sucesso: false,
+        erro: `Campo obrigatório inválido: ${campo}`
+      }, 400);
+    }
   }
+
+  // SALVAR LOG
 
   try {
     await env.DB.prepare(`
@@ -145,22 +234,30 @@ async function receberLogs(request, env) {
     console.error("Erro ao salvar log:", erro);
 
     return resposta({
+      sucesso: false,
       erro: "Não foi possível salvar o registro."
     }, 500);
   }
 }
 
 // CONSULTAR LOGS ADMINISTRATIVOS
-async function consultarLogs(request, env) {
-  const acesso = await exigirPermissao(request, env, "logs.view");
 
-  if (!acesso.permitido) return acesso.response;
+async function consultarLogs(request, env) {
+  const acesso = await exigirPermissao(
+    request,
+    env,
+    "logs.view"
+  );
+
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
 
   if (!env.DB) {
     return resposta({
       sucesso: false,
       erro: "Banco de dados indisponível."
-    }, 500);
+    }, 503);
   }
 
   const url = new URL(request.url);
@@ -211,7 +308,10 @@ async function consultarLogs(request, env) {
       FROM yumi_logs
       ORDER BY id DESC
       LIMIT ? OFFSET ?
-    `).bind(limite, deslocamento).all();
+    `).bind(
+      limite,
+      deslocamento
+    ).all();
 
     return resposta({
       sucesso: true,
@@ -232,6 +332,7 @@ async function consultarLogs(request, env) {
 }
 
 // ROTEADOR
+
 export async function logsRoute(request, env) {
   if (request.method === "POST") {
     return receberLogs(request, env);
