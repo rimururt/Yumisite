@@ -1,13 +1,15 @@
-
 /* YUMISITE — ESTILO GLOBAL */
 
 :root {
   --rosa: #f4b8d0;
   --rosa-claro: #fff0f6;
   --rosa-escuro: #d879a2;
+  --rosa-destaque: #c76591;
   --texto: #51434b;
+  --texto-suave: #69545f;
   --branco: #ffffff;
   --borda: #f5dce7;
+  --sombra: 0 8px 22px rgba(190, 110, 145, 0.08);
 }
 
 * {
@@ -32,12 +34,17 @@ body {
   color: var(--texto);
   background: var(--rosa-claro);
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 img,
 video,
 iframe {
   max-width: 100%;
+}
+
+img {
+  height: auto;
 }
 
 main,
@@ -68,7 +75,7 @@ code {
 }
 
 ::selection {
-  background: #f4b8d0;
+  background: var(--rosa);
   color: #713d55;
 }
 
@@ -85,27 +92,21 @@ code {
   body {
     font-size: 15px;
   }
-
-  main {
-    padding: 55px 5%;
-  }
-
-  main h1 {
-    font-size: clamp(27px, 8vw, 38px);
-    overflow-wrap: break-word;
-  }
-
-  main p {
-    font-size: 16px;
-  }
 }
 
+/* MOVIMENTO REDUZIDO */
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
