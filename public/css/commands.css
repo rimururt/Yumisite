@@ -1,7 +1,10 @@
 
 /* YUMISITE — BIBLIOTECA DE COMANDOS */
 
+/* ESTRUTURA */
+
 .commands-page {
+  box-sizing: border-box;
   width: 92%;
   max-width: 1100px;
   margin: 0 auto;
@@ -18,7 +21,8 @@
 .commands-intro h1 {
   color: #c76591;
   font-size: clamp(28px, 5vw, 42px);
-  margin-bottom: 15px;
+  line-height: 1.2;
+  margin: 0 0 15px;
 }
 
 .commands-intro p {
@@ -34,6 +38,7 @@
 
 #commandSearch {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   padding: 15px 18px;
@@ -46,9 +51,11 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-#commandSearch:focus {
+#commandSearch:focus-visible {
   border-color: #d879a2;
   box-shadow: 0 0 0 3px rgba(216, 121, 162, 0.15);
+  outline: 2px solid #e9a9c5;
+  outline-offset: 2px;
 }
 
 /* FILTROS */
@@ -60,6 +67,8 @@
   gap: 10px;
   margin-top: 22px;
 }
+
+/* Os botões são estilizados em button.css. */
 
 /* GRADE DE COMANDOS */
 
@@ -76,6 +85,7 @@
 /* CARTÕES */
 
 .command-card {
+  box-sizing: border-box;
   min-width: 0;
   padding: 25px;
   background: #ffffff;
@@ -94,14 +104,15 @@
 .command-card h3 {
   color: #c76591;
   font-size: 19px;
-  margin-bottom: 12px;
+  line-height: 1.4;
+  margin: 0 0 12px;
 }
 
 .command-card p {
   color: #69545f;
   font-size: 14px;
   line-height: 1.7;
-  margin-bottom: 18px;
+  margin: 0 0 18px;
 }
 
 .command-card code {
@@ -141,5 +152,18 @@
 
   .command-card {
     padding: 18px;
+  }
+}
+
+/* ACESSIBILIDADE */
+
+@media (prefers-reduced-motion: reduce) {
+  #commandSearch,
+  .command-card {
+    transition: none;
+  }
+
+  .command-card:hover {
+    transform: none;
   }
 }
