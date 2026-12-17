@@ -1,10 +1,9 @@
-
 /* YUMISITE — CABEÇALHO */
 
 .site-header {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  box-sizing: border-box;
   padding: 24px 8%;
   display: flex;
   align-items: center;
@@ -19,9 +18,10 @@
 .logo {
   color: #d879a2;
   font-size: 26px;
-  font-weight: bold;
+  font-weight: 700;
   flex-shrink: 0;
   white-space: nowrap;
+  letter-spacing: 0.3px;
 }
 
 .site-nav {
@@ -37,6 +37,7 @@
   text-decoration: none;
   font-weight: 600;
   white-space: nowrap;
+  text-underline-offset: 4px;
   transition: color 0.2s ease;
 }
 
@@ -57,7 +58,7 @@
     flex-direction: column;
     justify-content: center;
     padding: 18px 5%;
-    gap: 14px;
+    gap: 16px;
   }
 
   .logo {
@@ -88,5 +89,13 @@
 
   .site-nav a {
     font-size: 13px;
+  }
+}
+
+/* ACESSIBILIDADE */
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav a {
+    transition: none;
   }
 }
