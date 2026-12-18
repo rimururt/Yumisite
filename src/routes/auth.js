@@ -1,5 +1,5 @@
 
- // YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
+// YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
 import {
   gerarToken,
@@ -385,10 +385,10 @@ async function callbackLogin(request, env) {
       );
     }
 
-    return respostaJSON({
-      sucesso: false,
-      erro: "Não foi possível concluir o login."
-    }, 500, headers);
+    return redirecionar(
+      "/admin.html?login=erro",
+      headers
+    );
   }
 }
 
