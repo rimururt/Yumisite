@@ -34,9 +34,19 @@ export function obterMensagemLogin() {
 
 async function lerJSON(resposta) {
   try {
-    return await resposta.json();
+    const dados = await resposta.json();
+
+    if (
+      !dados ||
+      typeof dados !== "object" ||
+      Array.isArray(dados)
+    ) {
+      return null;
+    }
+
+    return dados;
   } catch {
-    throw new Error("O servidor retornou uma resposta inválida.");
+    return null;
   }
 }
 
@@ -54,6 +64,17 @@ function mensagemErroServidor(status) {
   }
 
   return "Não foi possível concluir a solicitação.";
+}
+
+function mensagemDeErro(erro, alternativa) {
+  if (
+    erro?.name === "TimeoutError" ||
+    erro?.name === "AbortError"
+  ) {
+    return "A solicitação demorou demais. Tente novamente.";
+  }
+
+  return erro?.message || alternativa;
 }
 
 export function configurarAutenticacao({
@@ -80,8 +101,9 @@ export function configurarAutenticacao({
 
       if (
         resposta.ok &&
-        dados.autenticado === true &&
-        dados.usuario
+        dados?.autenticado === true &&
+        dados.usuario &&
+        typeof dados.usuario === "object"
       ) {
         verificarUsuario(dados.usuario);
         return;
@@ -96,20 +118,22 @@ export function configurarAutenticacao({
 
       desconectarUsuario(
         mensagemRetorno ||
-        "Entre com sua conta Discord para acessar o painel."
+        (
+          resposta.ok && !dados
+            ? "O servidor retornou dados inválidos. Tente entrar novamente."
+            : "Entre com sua conta Discord para acessar o painel."
+        )
       );
 
     } catch (erro) {
       console.error("Erro ao verificar sessão:", erro);
 
-      const mensagem =
-        erro?.name === "TimeoutError" ||
-        erro?.name === "AbortError"
-          ? "A verificação demorou demais. Tente novamente."
-          : "Não foi possível verificar o acesso. Tente novamente.";
-
       desconectarUsuario(
-        mensagemRetorno || mensagem
+        mensagemRetorno ||
+        mensagemDeErro(
+          erro,
+          "Não foi possível verificar o acesso. Tente novamente."
+        )
       );
     }
   }
@@ -124,6 +148,8 @@ export function configurarAutenticacao({
   });
 
   botaoLogout.addEventListener("click", async () => {
+    if (botaoLogout.disabled) return;
+
     botaoLogout.disabled = true;
 
     loginStatus.textContent = "Encerrando sessão...";
@@ -138,9 +164,16 @@ export function configurarAutenticacao({
 
       const dados = await lerJSON(resposta);
 
+      if (!dados) {
+        throw new Error(
+          "O servidor retornou uma resposta inválida."
+        );
+      }
+
       if (!resposta.ok || dados.sucesso !== true) {
         throw new Error(
-          dados.erro || mensagemErroServidor(resposta.status)
+          dados.erro ||
+          mensagemErroServidor(resposta.status)
         );
       }
 
@@ -151,14 +184,12 @@ export function configurarAutenticacao({
     } catch (erro) {
       console.error("Erro ao encerrar sessão:", erro);
 
-      const mensagem =
-        erro?.name === "TimeoutError" ||
-        erro?.name === "AbortError"
-          ? "O encerramento demorou demais. Tente novamente."
-          : erro?.message ||
-            "Não foi possível sair. Tente novamente.";
+      // LIMPAR A INTERFACE LOCALMENTE
+      // SEM AFIRMAR QUE A SESSÃO DO SERVIDOR FOI ENCERRADA.
 
-      loginStatus.textContent = mensagem;
+      desconectarUsuario(
+        "Não foi possível confirmar o encerramento da sessão. O painel foi ocultado neste navegador. Tente entrar novamente."
+      );
 
     } finally {
       botaoLogout.disabled = false;
