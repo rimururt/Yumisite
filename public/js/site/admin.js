@@ -1,4 +1,3 @@
-
 // YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
 import {
@@ -109,31 +108,19 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  // INICIALIZAR MÓDULO DA EQUIPE
-
-  const equipe = inicializarEquipe({
-    elementos: elementosEquipe,
-    possuiPermissao,
-    podeGerenciarCargos,
-    obterVersaoSessao: () => versaoSessao
-  });
-
-  // INICIALIZAR MÓDULO DE LOGS
-
-  const logs = inicializarLogs({
-    elementos: elementosLogs,
-    possuiPermissao,
-    obterVersaoSessao: () => versaoSessao
-  });
-
   // OCULTAR PAINÉIS AO DESCONECTAR
 
   function mostrarDesconectado(mensagem) {
     usuarioAtual = null;
     versaoSessao++;
 
-    equipe.invalidar();
-    logs.invalidar();
+    if (equipe) {
+      equipe.invalidar();
+    }
+
+    if (logs) {
+      logs.invalidar();
+    }
 
     loginStatus.textContent = mensagem;
 
@@ -147,6 +134,37 @@ document.addEventListener("DOMContentLoaded", () => {
     userName.textContent = "";
     userRole.textContent = "";
   }
+
+  // TRATAR SESSÃO EXPIRADA
+
+  function tratarSessaoExpirada() {
+    if (!usuarioAtual) {
+      return;
+    }
+
+    mostrarDesconectado(
+      "Sua sessão expirou ou não está mais autorizada. Entre novamente."
+    );
+  }
+
+  // INICIALIZAR MÓDULO DA EQUIPE
+
+  const equipe = inicializarEquipe({
+    elementos: elementosEquipe,
+    possuiPermissao,
+    podeGerenciarCargos,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  // INICIALIZAR MÓDULO DE LOGS
+
+  const logs = inicializarLogs({
+    elementos: elementosLogs,
+    possuiPermissao,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
 
   // MOSTRAR DADOS DO USUÁRIO AUTENTICADO
 
