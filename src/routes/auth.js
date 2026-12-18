@@ -127,6 +127,7 @@ async function iniciarLogin(request, env) {
     const stateHash = await gerarHash(state);
 
     const agora = new Date().toISOString();
+
     const expiracao = new Date(
       Date.now() + DURACAO_STATE
     ).toISOString();
@@ -340,7 +341,9 @@ async function callbackLogin(request, env) {
     ).toISOString();
 
     // ATUALIZAR USUÁRIO E CRIAR SESSÃO
-    await env.DB.batch([
+    // A SESSÃO SÓ É INSERIDA SE A CONTA
+    // CONTINUAR ATIVA E POSSUIR CARGO VÁLIDO.
+    const resultados = await env.DB.batch([
       env.DB.prepare(`
         UPDATE admin_users
         SET username = ?
@@ -355,14 +358,35 @@ async function callbackLogin(request, env) {
           role,
           expires_at
         )
-        VALUES (?, ?, ?, ?)
+        SELECT
+          ?,
+          u.discord_id,
+          ur.role_key,
+          ?
+        FROM admin_users u
+        INNER JOIN admin_user_roles ur
+          ON ur.discord_id = u.discord_id
+        INNER JOIN admin_roles r
+          ON r.role_key = ur.role_key
+        WHERE u.discord_id = ?
+          AND u.active = 1
+        ORDER BY ur.role_key
+        LIMIT 1
       `).bind(
         tokenHash,
-        usuarioDiscord.id,
-        cargos[0].role_key,
-        expiracao
+        expiracao,
+        usuarioDiscord.id
       )
     ]);
+
+    const resultadoSessao = resultados?.[1];
+
+    if (resultadoSessao?.meta?.changes !== 1) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "A autorização da conta foi alterada. Entre novamente."
+      }, 403, headers);
+    }
 
     // APAGAR COOKIE TEMPORÁRIO E CRIAR SESSÃO
     return redirecionar("/admin.html", {
