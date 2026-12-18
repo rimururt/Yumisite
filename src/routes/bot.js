@@ -6,62 +6,108 @@ import { respostaJSON, respostaErro } from "../utils/response.js";
 
 const LIMITE_CORPO = 4096;
 
-// ROTA DO BOT
+// LER CORPO COM LIMITE REAL
+async function lerCorpoLimitado(request) {
+  if (!request.body) {
+    throw new Error("CORPO_VAZIO");
+  }
 
+  const leitor = request.body.getReader();
+  const partes = [];
+  let tamanhoTotal = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await leitor.read();
+
+      if (done) break;
+
+      tamanhoTotal += value.byteLength;
+
+      if (tamanhoTotal > LIMITE_CORPO) {
+        await leitor.cancel();
+        throw new Error("CORPO_MUITO_GRANDE");
+      }
+
+      partes.push(value);
+    }
+  } finally {
+    leitor.releaseLock();
+  }
+
+  const corpo = new Uint8Array(tamanhoTotal);
+  let deslocamento = 0;
+
+  for (const parte of partes) {
+    corpo.set(parte, deslocamento);
+    deslocamento += parte.byteLength;
+  }
+
+  return new TextDecoder("utf-8", {
+    fatal: true
+  }).decode(corpo);
+}
+
+// ROTA DO BOT
 export async function botRoute(request, env) {
   // VALIDAR AUTENTICAÇÃO
-
   if (!verificarBot(request, env)) {
     return respostaErro("Não autorizado.", 401);
   }
 
   // VALIDAR MÉTODO
-
   if (request.method !== "POST") {
     return respostaErro("Método não permitido.", 405);
   }
 
   // VALIDAR BANCO
-
-  if (!env.DB) {
+  if (!env?.DB) {
     console.error("Banco D1 não configurado na rota do bot.");
     return respostaErro("Banco de dados indisponível.", 503);
   }
 
   // VALIDAR TAMANHO INFORMADO
-
   const tamanhoInformado = request.headers.get("Content-Length");
 
-  if (
-    tamanhoInformado &&
-    (
-      !/^\d+$/.test(tamanhoInformado) ||
-      Number(tamanhoInformado) > LIMITE_CORPO
-    )
-  ) {
-    return respostaErro("Requisição muito grande.", 413);
+  if (tamanhoInformado !== null) {
+    if (!/^\d+$/.test(tamanhoInformado)) {
+      return respostaErro("Tamanho da requisição inválido.", 400);
+    }
+
+    if (Number(tamanhoInformado) > LIMITE_CORPO) {
+      return respostaErro("Requisição muito grande.", 413);
+    }
   }
 
-  // LER JSON
+  // VALIDAR TIPO DE CONTEÚDO
+  const tipoConteudo = request.headers.get("Content-Type") || "";
 
-  let texto;
+  if (
+    !tipoConteudo
+      .toLowerCase()
+      .split(";")[0]
+      .trim()
+      .includes("application/json")
+  ) {
+    return respostaErro("O conteúdo precisa ser JSON.", 415);
+  }
+
+  // LER JSON COM LIMITE
   let dados;
 
   try {
-    texto = await request.text();
+    const texto = await lerCorpoLimitado(request);
+    dados = JSON.parse(texto);
 
-    if (new TextEncoder().encode(texto).length > LIMITE_CORPO) {
+  } catch (erro) {
+    if (erro.message === "CORPO_MUITO_GRANDE") {
       return respostaErro("Requisição muito grande.", 413);
     }
 
-    dados = JSON.parse(texto);
-
-  } catch {
     return respostaErro("JSON inválido.", 400);
   }
 
   // VALIDAR OBJETO
-
   if (
     !dados ||
     typeof dados !== "object" ||
@@ -71,19 +117,19 @@ export async function botRoute(request, env) {
   }
 
   // VALIDAR ESTATÍSTICAS
-
   const { servidores, membros, comandos } = dados;
 
   const valores = [servidores, membros, comandos];
 
-  if (!valores.every(
-    valor => Number.isSafeInteger(valor) && valor >= 0
-  )) {
+  if (
+    !valores.every(
+      valor => Number.isSafeInteger(valor) && valor >= 0
+    )
+  ) {
     return respostaErro("Estatísticas inválidas.", 400);
   }
 
   // SALVAR ESTATÍSTICAS
-
   try {
     const atualizadoEm = new Date().toISOString();
 
