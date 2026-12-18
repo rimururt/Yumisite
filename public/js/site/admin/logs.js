@@ -1,4 +1,5 @@
-// YUMISITE — CENTRAL DE LOGS
+
+ // YUMISITE — CENTRAL DE LOGS
 
 import {
   criarElemento,
@@ -23,18 +24,22 @@ export function inicializarLogs({
   } = elementos;
 
   const LIMITE_LOGS = 25;
+  const TEMPO_LIMITE = 10000;
 
   let paginaLogs = 1;
   let totalLogs = 0;
   let carregandoLogs = false;
   let versaoConsultaLogs = 0;
+  let controladorConsulta = null;
 
-  function atualizarBotoes(carregando = false) {
-    const totalPaginas = Math.max(
+  function totalPaginas() {
+    return Math.max(
       1,
       Math.ceil(totalLogs / LIMITE_LOGS)
     );
+  }
 
+  function atualizarBotoes(carregando = false) {
     if (refreshLogs) {
       refreshLogs.disabled = carregando;
     }
@@ -46,7 +51,7 @@ export function inicializarLogs({
 
     if (nextLogs) {
       nextLogs.disabled =
-        carregando || paginaLogs >= totalPaginas;
+        carregando || paginaLogs >= totalPaginas();
     }
   }
 
@@ -149,15 +154,46 @@ export function inicializarLogs({
     });
   }
 
-  async function carregarLogs() {
+  async function lerJSON(resposta) {
+    try {
+      const dados = await resposta.json();
+
+      if (
+        !dados ||
+        typeof dados !== "object" ||
+        Array.isArray(dados)
+      ) {
+        return null;
+      }
+
+      return dados;
+    } catch {
+      return null;
+    }
+  }
+
+  async function carregarLogs(forcar = false) {
     if (!possuiPermissao("logs.view")) return;
-    if (carregandoLogs) return;
+
+    if (carregandoLogs && !forcar) return;
+
+    if (controladorConsulta) {
+      controladorConsulta.abort();
+    }
+
+    const controlador = new AbortController();
+    controladorConsulta = controlador;
 
     carregandoLogs = true;
 
     const consultaAtual = ++versaoConsultaLogs;
     const sessaoAtual = obterVersaoSessao();
     const paginaSolicitada = paginaLogs;
+
+    const temporizador = setTimeout(
+      () => controlador.abort(),
+      TEMPO_LIMITE
+    );
 
     atualizarStatus(logsStatus, "Carregando registros...");
     atualizarBotoes(true);
@@ -174,22 +210,23 @@ export function inicializarLogs({
           method: "GET",
           credentials: "same-origin",
           cache: "no-store",
-          signal: AbortSignal.timeout(10000)
+          signal: controlador.signal
         }
       );
 
-      if (resposta.status === 401) {
-        if (
-          consultaAtual === versaoConsultaLogs &&
-          sessaoAtual === obterVersaoSessao()
-        ) {
-          aoExpirarSessao();
-        }
-
+      if (
+        consultaAtual !== versaoConsultaLogs ||
+        sessaoAtual !== obterVersaoSessao()
+      ) {
         return;
       }
 
-      const dados = await resposta.json();
+      if (resposta.status === 401) {
+        aoExpirarSessao();
+        return;
+      }
+
+      const dados = await lerJSON(resposta);
 
       if (
         consultaAtual !== versaoConsultaLogs ||
@@ -197,6 +234,12 @@ export function inicializarLogs({
         !possuiPermissao("logs.view")
       ) {
         return;
+      }
+
+      if (!dados) {
+        throw new Error(
+          "O servidor retornou uma resposta inválida."
+        );
       }
 
       if (!resposta.ok || dados.sucesso !== true) {
@@ -215,19 +258,25 @@ export function inicializarLogs({
         Number(dados.total) || 0
       );
 
-      paginaLogs =
-        Number(dados.pagina) || paginaSolicitada;
+      const paginas = totalPaginas();
+
+      if (paginaSolicitada > paginas) {
+        paginaLogs = paginas;
+        controladorConsulta = null;
+        clearTimeout(temporizador);
+        carregandoLogs = false;
+        atualizarBotoes(false);
+        carregarLogs();
+        return;
+      }
+
+      paginaLogs = paginaSolicitada;
 
       renderizarLogs(registros);
 
-      const totalPaginas = Math.max(
-        1,
-        Math.ceil(totalLogs / LIMITE_LOGS)
-      );
-
       if (logsPageInfo) {
         logsPageInfo.textContent =
-          `Página ${paginaLogs} de ${totalPaginas}`;
+          `Página ${paginaLogs} de ${paginas}`;
       }
 
       atualizarStatus(
@@ -249,12 +298,9 @@ export function inicializarLogs({
 
       console.error("Erro ao carregar registros:", erro);
 
-      totalLogs = 0;
-
       const mensagem =
-        erro.name === "TimeoutError" ||
         erro.name === "AbortError"
-          ? "A consulta demorou demais. Tente novamente."
+          ? "A consulta foi cancelada ou demorou demais. Tente novamente."
           : erro.message || "Erro ao consultar os registros.";
 
       atualizarStatus(logsStatus, mensagem);
@@ -274,8 +320,11 @@ export function inicializarLogs({
       }
 
     } finally {
+      clearTimeout(temporizador);
+
       if (consultaAtual === versaoConsultaLogs) {
         carregandoLogs = false;
+        controladorConsulta = null;
         atualizarBotoes(false);
       }
     }
@@ -297,7 +346,9 @@ export function inicializarLogs({
   }
 
   if (refreshLogs) {
-    refreshLogs.addEventListener("click", carregarLogs);
+    refreshLogs.addEventListener("click", () => {
+      carregarLogs(true);
+    });
   }
 
   if (previousLogs) {
@@ -311,14 +362,9 @@ export function inicializarLogs({
 
   if (nextLogs) {
     nextLogs.addEventListener("click", () => {
-      const totalPaginas = Math.max(
-        1,
-        Math.ceil(totalLogs / LIMITE_LOGS)
-      );
-
       if (
         carregandoLogs ||
-        paginaLogs >= totalPaginas
+        paginaLogs >= totalPaginas()
       ) {
         return;
       }
@@ -330,8 +376,13 @@ export function inicializarLogs({
 
   function invalidarLogs() {
     versaoConsultaLogs++;
-    carregandoLogs = false;
 
+    if (controladorConsulta) {
+      controladorConsulta.abort();
+      controladorConsulta = null;
+    }
+
+    carregandoLogs = false;
     paginaLogs = 1;
     totalLogs = 0;
 
@@ -346,6 +397,9 @@ export function inicializarLogs({
     if (logsList) {
       logsList.replaceChildren();
     }
+
+    atualizarStatus(logsStatus, "");
+    atualizarStatus(logsPageInfo, "");
 
     atualizarBotoes(false);
   }
