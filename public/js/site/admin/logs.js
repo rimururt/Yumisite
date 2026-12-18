@@ -1,4 +1,3 @@
-
 // YUMISITE — CENTRAL DE LOGS
 
 import {
@@ -9,7 +8,8 @@ import {
 export function inicializarLogs({
   elementos,
   possuiPermissao,
-  obterVersaoSessao
+  obterVersaoSessao,
+  aoExpirarSessao = () => {}
 }) {
   const {
     logsPanel,
@@ -173,9 +173,21 @@ export function inicializarLogs({
         {
           method: "GET",
           credentials: "same-origin",
-          cache: "no-store"
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000)
         }
       );
+
+      if (resposta.status === 401) {
+        if (
+          consultaAtual === versaoConsultaLogs &&
+          sessaoAtual === obterVersaoSessao()
+        ) {
+          aoExpirarSessao();
+        }
+
+        return;
+      }
 
       const dados = await resposta.json();
 
@@ -239,10 +251,13 @@ export function inicializarLogs({
 
       totalLogs = 0;
 
-      atualizarStatus(
-        logsStatus,
-        erro.message || "Erro ao consultar os registros."
-      );
+      const mensagem =
+        erro.name === "TimeoutError" ||
+        erro.name === "AbortError"
+          ? "A consulta demorou demais. Tente novamente."
+          : erro.message || "Erro ao consultar os registros.";
+
+      atualizarStatus(logsStatus, mensagem);
 
       if (logsList) {
         logsList.replaceChildren(
