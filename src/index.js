@@ -22,7 +22,7 @@ export default {
       // STATUS
 
       if (url.pathname === "/api/status") {
-        return await statusRoute();
+        return await statusRoute(env);
       }
 
       // ESTATÍSTICAS
@@ -58,7 +58,9 @@ export default {
       // ARQUIVOS DO SITE
 
       if (!env.ASSETS) {
-        console.error("Serviço de arquivos estáticos não configurado.");
+        console.error(
+          "Serviço de arquivos estáticos não configurado."
+        );
 
         return respostaErro(
           "Serviço do site indisponível.",
