@@ -1,0 +1,336 @@
+
+// YUMISITE — GERENCIAMENTO DA EQUIPE
+
+import {
+  criarElemento,
+  atualizarStatus
+} from "./utils.js";
+
+export function inicializarEquipe({
+  elementos,
+  possuiPermissao,
+  podeGerenciarCargos,
+  obterVersaoSessao
+}) {
+  const {
+    teamPanel,
+    teamStatus,
+    teamListPanel,
+    teamMembers,
+    teamFormPanel,
+    teamForm,
+    teamFormStatus,
+    refreshTeam,
+    teamDiscordId,
+    teamUsername,
+    teamRole,
+    addTeamMember
+  } = elementos;
+
+  let carregandoEquipe = false;
+  let versaoConsultaEquipe = 0;
+
+  async function carregarEquipe() {
+    if (!possuiPermissao("team.manage")) return;
+    if (carregandoEquipe) return;
+
+    carregandoEquipe = true;
+
+    const consultaAtual = ++versaoConsultaEquipe;
+    const sessaoAtual = obterVersaoSessao();
+
+    atualizarStatus(teamStatus, "Carregando equipe...");
+
+    if (refreshTeam) {
+      refreshTeam.disabled = true;
+    }
+
+    try {
+      const resposta = await fetch("/api/team", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      const dados = await resposta.json();
+
+      if (
+        consultaAtual !== versaoConsultaEquipe ||
+        sessaoAtual !== obterVersaoSessao() ||
+        !possuiPermissao("team.manage")
+      ) {
+        return;
+      }
+
+      if (!resposta.ok || dados.sucesso !== true) {
+        throw new Error(
+          dados.erro || "Não foi possível consultar a equipe."
+        );
+      }
+
+      const integrantes = Array.isArray(dados.equipe)
+        ? dados.equipe
+        : [];
+
+      renderizarEquipe(integrantes);
+
+      atualizarStatus(
+        teamStatus,
+        `${integrantes.length} integrante(s) cadastrado(s).`
+      );
+
+    } catch (erro) {
+      if (
+        consultaAtual !== versaoConsultaEquipe ||
+        sessaoAtual !== obterVersaoSessao()
+      ) {
+        return;
+      }
+
+      console.error("Erro ao carregar equipe:", erro);
+
+      atualizarStatus(
+        teamStatus,
+        erro.message || "Erro ao carregar a equipe."
+      );
+
+      if (teamMembers) {
+        teamMembers.replaceChildren();
+      }
+
+    } finally {
+      if (consultaAtual === versaoConsultaEquipe) {
+        carregandoEquipe = false;
+
+        if (refreshTeam) {
+          refreshTeam.disabled = false;
+        }
+      }
+    }
+  }
+
+  function renderizarEquipe(integrantes) {
+    if (!teamMembers) return;
+
+    teamMembers.replaceChildren();
+
+    if (!integrantes.length) {
+      teamMembers.appendChild(
+        criarElemento("p", "", "Nenhum integrante cadastrado.")
+      );
+      return;
+    }
+
+    integrantes.forEach(integrante => {
+      const card = criarElemento("article", "admin-member-card");
+
+      const nome = criarElemento(
+        "h4",
+        "",
+        integrante.nome || "Usuário Discord"
+      );
+
+      const id = criarElemento(
+        "p",
+        "",
+        `ID Discord: ${integrante.id || "Não informado"}`
+      );
+
+      const nomesCargos = Array.isArray(integrante.cargos)
+        ? integrante.cargos.map(cargo =>
+            typeof cargo === "string"
+              ? cargo
+              : cargo.nome || cargo.role_key || cargo.chave
+          ).filter(Boolean)
+        : [];
+
+      const cargos = criarElemento(
+        "p",
+        "",
+        nomesCargos.length
+          ? `Cargos: ${nomesCargos.join(", ")}`
+          : "Cargos: nenhum"
+      );
+
+      const status = criarElemento(
+        "span",
+        "admin-status",
+        integrante.ativo ? "Ativo" : "Inativo"
+      );
+
+      card.append(nome, id, cargos, status);
+      teamMembers.appendChild(card);
+    });
+  }
+
+  function configurarEquipe() {
+    if (!teamPanel) return;
+
+    const podeListar = possuiPermissao("team.manage");
+    const podeAtribuir = podeGerenciarCargos();
+
+    if (!podeListar && !podeAtribuir) {
+      teamPanel.hidden = true;
+      return;
+    }
+
+    teamPanel.hidden = false;
+
+    if (teamListPanel) {
+      teamListPanel.hidden = !podeListar;
+    }
+
+    if (teamFormPanel) {
+      teamFormPanel.hidden = !podeAtribuir;
+    }
+
+    if (podeListar) {
+      carregarEquipe();
+    }
+
+    if (podeAtribuir) {
+      atualizarStatus(
+        teamStatus,
+        "Você possui autorização para gerenciar cargos."
+      );
+    } else if (possuiPermissao("roles.assign")) {
+      atualizarStatus(
+        teamStatus,
+        "A atribuição de cargos é exclusiva da Fundadora."
+      );
+    } else {
+      atualizarStatus(
+        teamStatus,
+        "Você possui acesso de consulta à equipe."
+      );
+    }
+  }
+
+  if (teamForm) {
+    teamForm.addEventListener("submit", async evento => {
+      evento.preventDefault();
+
+      if (!podeGerenciarCargos()) {
+        atualizarStatus(
+          teamFormStatus,
+          "Somente a Fundadora autorizada pode atribuir cargos."
+        );
+        return;
+      }
+
+      if (
+        !teamDiscordId ||
+        !teamUsername ||
+        !teamRole ||
+        !addTeamMember ||
+        !teamFormStatus
+      ) {
+        console.error(
+          "Elementos do formulário da equipe não encontrados."
+        );
+        return;
+      }
+
+      const discordId = teamDiscordId.value.trim();
+      const username = teamUsername.value.trim();
+      const roleKey = teamRole.value;
+
+      if (!/^\d{17,20}$/.test(discordId)) {
+        teamFormStatus.textContent =
+          "Informe um ID Discord válido.";
+        return;
+      }
+
+      if (!roleKey) {
+        teamFormStatus.textContent = "Selecione um cargo.";
+        return;
+      }
+
+      const sessaoAtual = obterVersaoSessao();
+
+      addTeamMember.disabled = true;
+      teamFormStatus.textContent = "Salvando integrante...";
+
+      try {
+        const resposta = await fetch("/api/team", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            discord_id: discordId,
+            username,
+            role_key: roleKey
+          })
+        });
+
+        const dados = await resposta.json();
+
+        if (sessaoAtual !== obterVersaoSessao()) return;
+
+        if (!resposta.ok || dados.sucesso !== true) {
+          throw new Error(
+            dados.erro || "Não foi possível salvar."
+          );
+        }
+
+        teamFormStatus.textContent =
+          dados.mensagem || "Operação concluída!";
+
+        teamForm.reset();
+
+        if (possuiPermissao("team.manage")) {
+          await carregarEquipe();
+        }
+
+      } catch (erro) {
+        if (sessaoAtual !== obterVersaoSessao()) return;
+
+        console.error("Erro ao cadastrar integrante:", erro);
+
+        teamFormStatus.textContent =
+          erro.message || "Erro ao salvar integrante.";
+
+      } finally {
+        if (
+          sessaoAtual === obterVersaoSessao() &&
+          addTeamMember
+        ) {
+          addTeamMember.disabled = false;
+        }
+      }
+    });
+  }
+
+  if (refreshTeam) {
+    refreshTeam.addEventListener("click", carregarEquipe);
+  }
+
+  function invalidarEquipe() {
+    versaoConsultaEquipe++;
+    carregandoEquipe = false;
+
+    if (teamMembers) {
+      teamMembers.replaceChildren();
+    }
+
+    if (teamPanel) {
+      teamPanel.hidden = true;
+    }
+
+    if (refreshTeam) {
+      refreshTeam.disabled = false;
+    }
+
+    if (addTeamMember) {
+      addTeamMember.disabled = false;
+    }
+  }
+
+  return {
+    configurar: configurarEquipe,
+    invalidar: invalidarEquipe,
+    carregar: carregarEquipe
+  };
+}
