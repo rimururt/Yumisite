@@ -3,12 +3,12 @@
 
 import { exigirPermissao } from "../utils/permissions.js";
 
-// CARGOS PROTEGIDOS
-
 const CARGOS_PROTEGIDOS = new Set([
   "fundador",
   "desenvolvedor"
 ]);
+
+const LIMITE_JSON = 8 * 1024;
 
 // RESPOSTA JSON
 
@@ -26,9 +26,70 @@ function resposta(dados, status = 200) {
 
 function origemPermitida(request) {
   try {
-    return request.headers.get("Origin") === new URL(request.url).origin;
+    return request.headers.get("Origin") ===
+      new URL(request.url).origin;
   } catch {
     return false;
+  }
+}
+
+// LER JSON COM LIMITE DE TAMANHO
+
+async function lerJsonLimitado(request) {
+  const tamanhoInformado = Number(
+    request.headers.get("Content-Length")
+  );
+
+  if (
+    Number.isFinite(tamanhoInformado) &&
+    tamanhoInformado > LIMITE_JSON
+  ) {
+    return { erro: "Corpo da requisição muito grande.", status: 413 };
+  }
+
+  if (!request.body) {
+    return { erro: "Corpo da requisição vazio.", status: 400 };
+  }
+
+  const leitor = request.body.getReader();
+  const decodificador = new TextDecoder();
+
+  let tamanho = 0;
+  let conteudo = "";
+
+  try {
+    while (true) {
+      const { done, value } = await leitor.read();
+
+      if (done) break;
+
+      tamanho += value.byteLength;
+
+      if (tamanho > LIMITE_JSON) {
+        await leitor.cancel();
+
+        return {
+          erro: "Corpo da requisição muito grande.",
+          status: 413
+        };
+      }
+
+      conteudo += decodificador.decode(value, {
+        stream: true
+      });
+    }
+
+    conteudo += decodificador.decode();
+
+    return {
+      dados: JSON.parse(conteudo)
+    };
+
+  } catch {
+    return {
+      erro: "JSON inválido ou leitura interrompida.",
+      status: 400
+    };
   }
 }
 
@@ -150,29 +211,61 @@ async function adicionarIntegrante(request, env) {
     }, 403);
   }
 
-  // LER JSON
+  // VALIDAR TIPO DE CONTEÚDO
 
-  let dados;
+  const tipoConteudo = request.headers
+    .get("Content-Type") || "";
 
-  try {
-    dados = await request.json();
-  } catch {
+  if (!tipoConteudo.toLowerCase().startsWith("application/json")) {
     return resposta({
       sucesso: false,
-      erro: "JSON inválido."
-    }, 400);
+      erro: "O conteúdo precisa ser JSON."
+    }, 415);
   }
 
-  if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
+  // LER JSON LIMITADO
+
+  const leitura = await lerJsonLimitado(request);
+
+  if (leitura.erro) {
+    return resposta({
+      sucesso: false,
+      erro: leitura.erro
+    }, leitura.status);
+  }
+
+  const dados = leitura.dados;
+
+  if (
+    !dados ||
+    typeof dados !== "object" ||
+    Array.isArray(dados)
+  ) {
     return resposta({
       sucesso: false,
       erro: "Dados inválidos."
     }, 400);
   }
 
-  const discordId = String(dados.discord_id || "").trim();
-  const username = String(dados.username || "").trim();
-  const roleKey = String(dados.role_key || "").trim();
+  // VALIDAR TIPOS
+
+  if (
+    typeof dados.discord_id !== "string" ||
+    typeof dados.role_key !== "string" ||
+    (
+      dados.username !== undefined &&
+      typeof dados.username !== "string"
+    )
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Os campos enviados possuem tipos inválidos."
+    }, 400);
+  }
+
+  const discordId = dados.discord_id.trim();
+  const username = (dados.username || "").trim();
+  const roleKey = dados.role_key.trim();
 
   // VALIDAR DADOS
 
@@ -226,11 +319,20 @@ async function adicionarIntegrante(request, env) {
     // VERIFICAR INTEGRANTE
 
     const existente = await env.DB.prepare(`
-      SELECT discord_id, username
+      SELECT discord_id, username, active
       FROM admin_users
       WHERE discord_id = ?
       LIMIT 1
     `).bind(discordId).first();
+
+    // NÃO PERMITIR ATRIBUIÇÃO A CONTA DESATIVADA
+
+    if (existente && existente.active !== 1) {
+      return resposta({
+        sucesso: false,
+        erro: "Essa conta está desativada. Reative-a antes de atribuir novos cargos."
+      }, 409);
+    }
 
     // VERIFICAR SE JÁ POSSUI O CARGO
 
@@ -275,6 +377,7 @@ async function adicionarIntegrante(request, env) {
           UPDATE admin_users
           SET username = ?
           WHERE discord_id = ?
+            AND active = 1
         `).bind(
           username,
           discordId
@@ -298,7 +401,7 @@ async function adicionarIntegrante(request, env) {
       )
     );
 
-    // REGISTRAR AUDITORIA NA MESMA TRANSAÇÃO
+    // REGISTRAR AUDITORIA
 
     operacoes.push(
       prepararAuditoria(
