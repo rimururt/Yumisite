@@ -1,5 +1,5 @@
 
-// YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
+ // YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
 import {
   gerarToken,
@@ -70,13 +70,24 @@ function lerCookie(request, nome) {
 }
 
 function redirecionar(url, headers = {}) {
+  const respostaHeaders = new Headers({
+    Location: url,
+    "Cache-Control": "no-store"
+  });
+
+  for (const [nome, valor] of Object.entries(headers)) {
+    if (Array.isArray(valor)) {
+      for (const item of valor) {
+        respostaHeaders.append(nome, item);
+      }
+    } else {
+      respostaHeaders.set(nome, valor);
+    }
+  }
+
   return new Response(null, {
     status: 302,
-    headers: {
-      Location: url,
-      "Cache-Control": "no-store",
-      ...headers
-    }
+    headers: respostaHeaders
   });
 }
 
@@ -353,8 +364,12 @@ async function callbackLogin(request, env) {
       )
     ]);
 
+    // APAGAR COOKIE TEMPORÁRIO E CRIAR SESSÃO
     return redirecionar("/admin.html", {
-      "Set-Cookie": criarCookieSessao(tokenSessao)
+      "Set-Cookie": [
+        removerCookieEstado(),
+        criarCookieSessao(tokenSessao)
+      ]
     });
 
   } catch (erro) {
