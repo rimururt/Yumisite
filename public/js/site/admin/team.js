@@ -30,15 +30,41 @@ export function inicializarEquipe({
 
   let carregandoEquipe = false;
   let versaoConsultaEquipe = 0;
+  let controladorConsulta = null;
 
-  async function carregarEquipe() {
+  // LER RESPOSTA JSON COM SEGURANÇA
+
+  async function lerRespostaJson(response) {
+    try {
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+
+  // CONSULTAR EQUIPE
+
+  async function carregarEquipe(forcar = false) {
     if (!possuiPermissao("team.manage")) return;
-    if (carregandoEquipe) return;
+
+    if (carregandoEquipe && !forcar) return;
+
+    if (controladorConsulta) {
+      controladorConsulta.abort();
+      controladorConsulta = null;
+    }
 
     carregandoEquipe = true;
 
     const consultaAtual = ++versaoConsultaEquipe;
     const sessaoAtual = obterVersaoSessao();
+
+    const controlador = new AbortController();
+    controladorConsulta = controlador;
+
+    const timeoutId = setTimeout(() => {
+      controlador.abort();
+    }, 10000);
 
     atualizarStatus(teamStatus, "Carregando equipe...");
 
@@ -47,14 +73,14 @@ export function inicializarEquipe({
     }
 
     try {
-      const resposta = await fetch("/api/team", {
+      const response = await fetch("/api/team", {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
-        signal: AbortSignal.timeout(10000)
+        signal: controlador.signal
       });
 
-      if (resposta.status === 401) {
+      if (response.status === 401) {
         if (
           consultaAtual === versaoConsultaEquipe &&
           sessaoAtual === obterVersaoSessao()
@@ -65,7 +91,7 @@ export function inicializarEquipe({
         return;
       }
 
-      const dados = await resposta.json();
+      const dados = await lerRespostaJson(response);
 
       if (
         consultaAtual !== versaoConsultaEquipe ||
@@ -75,7 +101,13 @@ export function inicializarEquipe({
         return;
       }
 
-      if (!resposta.ok || dados.sucesso !== true) {
+      if (!dados || typeof dados !== "object") {
+        throw new Error(
+          "O servidor retornou uma resposta inválida."
+        );
+      }
+
+      if (!response.ok || dados.sucesso !== true) {
         throw new Error(
           dados.erro || "Não foi possível consultar a equipe."
         );
@@ -102,11 +134,9 @@ export function inicializarEquipe({
 
       console.error("Erro ao carregar equipe:", erro);
 
-      const mensagem =
-        erro.name === "TimeoutError" ||
-        erro.name === "AbortError"
-          ? "A consulta demorou demais. Tente novamente."
-          : erro.message || "Erro ao carregar a equipe.";
+      const mensagem = erro.name === "AbortError"
+        ? "A consulta demorou demais ou foi cancelada. Tente novamente."
+        : erro.message || "Erro ao carregar a equipe.";
 
       atualizarStatus(teamStatus, mensagem);
 
@@ -115,8 +145,11 @@ export function inicializarEquipe({
       }
 
     } finally {
+      clearTimeout(timeoutId);
+
       if (consultaAtual === versaoConsultaEquipe) {
         carregandoEquipe = false;
+        controladorConsulta = null;
 
         if (refreshTeam) {
           refreshTeam.disabled = false;
@@ -124,6 +157,8 @@ export function inicializarEquipe({
       }
     }
   }
+
+  // RENDERIZAR EQUIPE
 
   function renderizarEquipe(integrantes) {
     if (!teamMembers) return;
@@ -179,6 +214,8 @@ export function inicializarEquipe({
     });
   }
 
+  // CONFIGURAR VISIBILIDADE
+
   function configurarEquipe() {
     if (!teamPanel) return;
 
@@ -222,6 +259,8 @@ export function inicializarEquipe({
     }
   }
 
+  // ENVIAR FORMULÁRIO
+
   if (teamForm) {
     teamForm.addEventListener("submit", async evento => {
       evento.preventDefault();
@@ -258,7 +297,8 @@ export function inicializarEquipe({
       }
 
       if (!roleKey) {
-        teamFormStatus.textContent = "Selecione um cargo.";
+        teamFormStatus.textContent =
+          "Selecione um cargo.";
         return;
       }
 
@@ -268,7 +308,7 @@ export function inicializarEquipe({
       teamFormStatus.textContent = "Salvando integrante...";
 
       try {
-        const resposta = await fetch("/api/team", {
+        const response = await fetch("/api/team", {
           method: "POST",
           credentials: "same-origin",
           cache: "no-store",
@@ -283,7 +323,7 @@ export function inicializarEquipe({
           signal: AbortSignal.timeout(10000)
         });
 
-        if (resposta.status === 401) {
+        if (response.status === 401) {
           if (sessaoAtual === obterVersaoSessao()) {
             aoExpirarSessao();
           }
@@ -291,11 +331,17 @@ export function inicializarEquipe({
           return;
         }
 
-        const dados = await resposta.json();
+        const dados = await lerRespostaJson(response);
 
         if (sessaoAtual !== obterVersaoSessao()) return;
 
-        if (!resposta.ok || dados.sucesso !== true) {
+        if (!dados || typeof dados !== "object") {
+          throw new Error(
+            "O servidor retornou uma resposta inválida."
+          );
+        }
+
+        if (!response.ok || dados.sucesso !== true) {
           throw new Error(
             dados.erro || "Não foi possível salvar."
           );
@@ -307,7 +353,7 @@ export function inicializarEquipe({
         teamForm.reset();
 
         if (possuiPermissao("team.manage")) {
-          await carregarEquipe();
+          await carregarEquipe(true);
         }
 
       } catch (erro) {
@@ -332,12 +378,24 @@ export function inicializarEquipe({
     });
   }
 
+  // ATUALIZAR LISTA MANUALMENTE
+
   if (refreshTeam) {
-    refreshTeam.addEventListener("click", carregarEquipe);
+    refreshTeam.addEventListener("click", () => {
+      carregarEquipe(true);
+    });
   }
+
+  // INVALIDAR DADOS DA SESSÃO
 
   function invalidarEquipe() {
     versaoConsultaEquipe++;
+
+    if (controladorConsulta) {
+      controladorConsulta.abort();
+      controladorConsulta = null;
+    }
+
     carregandoEquipe = false;
 
     if (teamMembers) {
@@ -346,6 +404,18 @@ export function inicializarEquipe({
 
     if (teamPanel) {
       teamPanel.hidden = true;
+    }
+
+    if (teamForm) {
+      teamForm.reset();
+    }
+
+    if (teamFormStatus) {
+      teamFormStatus.textContent = "";
+    }
+
+    if (teamStatus) {
+      teamStatus.textContent = "";
     }
 
     if (refreshTeam) {
