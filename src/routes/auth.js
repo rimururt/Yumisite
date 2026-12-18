@@ -203,7 +203,10 @@ async function callbackLogin(request, env) {
     }
 
     if (erroDiscord) {
-      return redirecionar("/admin.html?login=cancelado", headers);
+      return redirecionar(
+        "/admin.html?login=cancelado",
+        headers
+      );
     }
 
     if (!code || code.length > 2048) {
@@ -238,7 +241,8 @@ async function callbackLogin(request, env) {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded"
       },
-      body: parametros
+      body: parametros,
+      signal: AbortSignal.timeout(10000)
     });
 
     if (!respostaToken.ok) {
@@ -259,7 +263,8 @@ async function callbackLogin(request, env) {
     const respostaUsuario = await fetch(DISCORD_USER, {
       headers: {
         Authorization: `Bearer ${dadosToken.access_token}`
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
 
     if (!respostaUsuario.ok) {
@@ -354,6 +359,16 @@ async function callbackLogin(request, env) {
 
   } catch (erro) {
     console.error("Erro na autenticação Discord:", erro);
+
+    if (
+      erro?.name === "TimeoutError" ||
+      erro?.name === "AbortError"
+    ) {
+      return redirecionar(
+        "/admin.html?login=indisponivel",
+        headers
+      );
+    }
 
     return respostaJSON({
       sucesso: false,
