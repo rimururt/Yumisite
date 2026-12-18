@@ -1,3 +1,4 @@
+
 // YUMISITE — INICIALIZAÇÃO E ESTATÍSTICAS
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -12,9 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
 let carregandoEstatisticas = false;
 
 async function carregarEstatisticas() {
-  if (carregandoEstatisticas) {
-    return;
-  }
+  if (carregandoEstatisticas) return;
 
   const cartoes = document.querySelectorAll(
     "#estatisticas .estatistica-card strong"
@@ -32,17 +31,47 @@ async function carregarEstatisticas() {
   try {
     const resposta = await fetch("/api/stats", {
       method: "GET",
-      cache: "no-store"
+      cache: "no-store",
+      headers: {
+        Accept: "application/json"
+      }
     });
 
-    if (!resposta.ok) {
-      throw new Error(`Erro HTTP ${resposta.status}`);
+    let dados;
+
+    try {
+      dados = await resposta.json();
+    } catch {
+      throw new Error("A API retornou uma resposta inválida.");
     }
 
-    const dados = await resposta.json();
+    // Aguardar as primeiras estatísticas
+    if (
+      resposta.status === 503 &&
+      dados?.mensagem?.includes("Aguardando")
+    ) {
+      cartoes.forEach(cartao => {
+        cartao.textContent = "—";
+      });
 
-    if (!dados.sucesso || !dados.configurado) {
-      throw new Error("Estatísticas ainda não disponíveis.");
+      console.info(
+        "YumiSite: aguardando as primeiras estatísticas."
+      );
+
+      return;
+    }
+
+    if (!resposta.ok) {
+      throw new Error(
+        dados?.erro || `Erro HTTP ${resposta.status}`
+      );
+    }
+
+    if (
+      dados?.sucesso !== true ||
+      dados?.configurado !== true
+    ) {
+      throw new Error("Resposta de estatísticas incompleta.");
     }
 
     const valores = [
@@ -54,19 +83,20 @@ async function carregarEstatisticas() {
     if (
       valores.some(
         valor =>
-          !Number.isSafeInteger(Number(valor)) ||
-          Number(valor) < 0
+          !Number.isSafeInteger(valor) ||
+          valor < 0
       )
     ) {
       throw new Error("A API retornou valores inválidos.");
     }
 
     cartoes.forEach((cartao, indice) => {
-      cartao.textContent = Number(valores[indice])
-        .toLocaleString("pt-BR");
+      cartao.textContent = valores[indice].toLocaleString("pt-BR");
     });
 
-    console.log("🌸 Estatísticas atualizadas com sucesso!");
+    console.log(
+      "🌸 Estatísticas atualizadas com sucesso!"
+    );
 
   } catch (erro) {
     console.error(
