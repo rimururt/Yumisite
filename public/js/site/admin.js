@@ -1,3 +1,4 @@
+
 // YUMISITE — PAINEL ADMINISTRATIVO
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -66,12 +67,69 @@ document.addEventListener("DOMContentLoaded", () => {
   let carregandoEquipe = false;
   let versaoConsultaEquipe = 0;
 
+  // MENSAGENS DE RETORNO DO LOGIN
+
+  function obterMensagemLogin() {
+    const parametros = new URLSearchParams(
+      window.location.search
+    );
+
+    const resultado = parametros.get("login");
+
+    if (!resultado) return null;
+
+    const mensagens = {
+      cancelado: "O login com Discord foi cancelado.",
+      indisponivel: "O Discord demorou para responder. Tente entrar novamente."
+    };
+
+    // Remove o parâmetro da URL sem recarregar a página.
+    parametros.delete("login");
+
+    const novaQuery = parametros.toString();
+
+    const novaURL =
+      window.location.pathname +
+      (novaQuery ? `?${novaQuery}` : "") +
+      window.location.hash;
+
+    window.history.replaceState({}, "", novaURL);
+
+    return mensagens[resultado] || null;
+  }
+
+  const mensagemRetornoLogin = obterMensagemLogin();
+
   // UTILITÁRIOS
 
   function possuiPermissao(permissao) {
     return (
       Array.isArray(usuarioAtual?.permissoes) &&
       usuarioAtual.permissoes.includes(permissao)
+    );
+  }
+
+  function possuiCargo(chave) {
+    if (!Array.isArray(usuarioAtual?.cargos)) {
+      return false;
+    }
+
+    return usuarioAtual.cargos.some(cargo => {
+      if (typeof cargo === "string") {
+        return cargo === chave;
+      }
+
+      return (
+        cargo.role_key === chave ||
+        cargo.chave === chave
+      );
+    });
+  }
+
+  function podeGerenciarCargos() {
+    return (
+      possuiPermissao("roles.assign") &&
+      possuiCargo("fundador")
     );
   }
 
@@ -119,8 +177,6 @@ document.addEventListener("DOMContentLoaded", () => {
   function mostrarDesconectado(mensagem) {
     usuarioAtual = null;
     versaoSessao++;
-
-    // Invalida consultas antigas
 
     versaoConsultaLogs++;
     versaoConsultaEquipe++;
@@ -221,7 +277,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!teamPanel) return;
 
     const podeListar = possuiPermissao("team.manage");
-    const podeAtribuir = possuiPermissao("roles.assign");
+    const podeAtribuir = podeGerenciarCargos();
 
     if (!podeListar && !podeAtribuir) {
       teamPanel.hidden = true;
@@ -242,12 +298,22 @@ document.addEventListener("DOMContentLoaded", () => {
       carregarEquipe();
     }
 
-    atualizarStatus(
-      teamStatus,
-      podeAtribuir
-        ? "Você possui autorização para gerenciar cargos."
-        : "Você possui acesso de consulta à equipe."
-    );
+    if (podeAtribuir) {
+      atualizarStatus(
+        teamStatus,
+        "Você possui autorização para gerenciar cargos."
+      );
+    } else if (possuiPermissao("roles.assign")) {
+      atualizarStatus(
+        teamStatus,
+        "A atribuição de cargos é exclusiva da Fundadora."
+      );
+    } else {
+      atualizarStatus(
+        teamStatus,
+        "Você possui acesso de consulta à equipe."
+      );
+    }
   }
 
   async function carregarEquipe() {
@@ -398,10 +464,10 @@ document.addEventListener("DOMContentLoaded", () => {
     teamForm.addEventListener("submit", async evento => {
       evento.preventDefault();
 
-      if (!possuiPermissao("roles.assign")) {
+      if (!podeGerenciarCargos()) {
         atualizarStatus(
           teamFormStatus,
-          "Você não possui permissão para atribuir cargos."
+          "Somente a Fundadora autorizada pode atribuir cargos."
         );
 
         return;
@@ -787,6 +853,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       mostrarDesconectado(
+        mensagemRetornoLogin ||
         "Entre com sua conta Discord para acessar o painel."
       );
 
@@ -796,6 +863,7 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Erro ao verificar sessão:", erro);
 
       mostrarDesconectado(
+        mensagemRetornoLogin ||
         "Não foi possível verificar o acesso. Tente novamente."
       );
     }
