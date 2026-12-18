@@ -10,7 +10,8 @@ export function inicializarEquipe({
   elementos,
   possuiPermissao,
   podeGerenciarCargos,
-  obterVersaoSessao
+  obterVersaoSessao,
+  aoExpirarSessao = () => {}
 }) {
   const {
     teamPanel,
@@ -49,8 +50,20 @@ export function inicializarEquipe({
       const resposta = await fetch("/api/team", {
         method: "GET",
         credentials: "same-origin",
-        cache: "no-store"
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000)
       });
+
+      if (resposta.status === 401) {
+        if (
+          consultaAtual === versaoConsultaEquipe &&
+          sessaoAtual === obterVersaoSessao()
+        ) {
+          aoExpirarSessao();
+        }
+
+        return;
+      }
 
       const dados = await resposta.json();
 
@@ -89,10 +102,13 @@ export function inicializarEquipe({
 
       console.error("Erro ao carregar equipe:", erro);
 
-      atualizarStatus(
-        teamStatus,
-        erro.message || "Erro ao carregar a equipe."
-      );
+      const mensagem =
+        erro.name === "TimeoutError" ||
+        erro.name === "AbortError"
+          ? "A consulta demorou demais. Tente novamente."
+          : erro.message || "Erro ao carregar a equipe.";
+
+      atualizarStatus(teamStatus, mensagem);
 
       if (teamMembers) {
         teamMembers.replaceChildren();
@@ -255,6 +271,7 @@ export function inicializarEquipe({
         const resposta = await fetch("/api/team", {
           method: "POST",
           credentials: "same-origin",
+          cache: "no-store",
           headers: {
             "Content-Type": "application/json"
           },
@@ -262,8 +279,17 @@ export function inicializarEquipe({
             discord_id: discordId,
             username,
             role_key: roleKey
-          })
+          }),
+          signal: AbortSignal.timeout(10000)
         });
+
+        if (resposta.status === 401) {
+          if (sessaoAtual === obterVersaoSessao()) {
+            aoExpirarSessao();
+          }
+
+          return;
+        }
 
         const dados = await resposta.json();
 
@@ -290,7 +316,10 @@ export function inicializarEquipe({
         console.error("Erro ao cadastrar integrante:", erro);
 
         teamFormStatus.textContent =
-          erro.message || "Erro ao salvar integrante.";
+          erro.name === "TimeoutError" ||
+          erro.name === "AbortError"
+            ? "A operação demorou demais. Tente novamente."
+            : erro.message || "Erro ao salvar integrante.";
 
       } finally {
         if (
