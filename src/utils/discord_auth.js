@@ -1,50 +1,62 @@
 
-// YUMISITE — UTILITÁRIOS DE AUTENTICAÇÃO DISCORD
+// YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
-const encoder = new TextEncoder();
+import {
+  gerarToken,
+  gerarHash,
+  criarCookieSessao,
+  removerCookieSessao,
+  verificarSessao
+} from "../utils/discord_auth.js";
 
+const DISCORD_AUTHORIZE = "https://discord.com/oauth2/authorize";
+const DISCORD_TOKEN = "https://discord.com/api/oauth2/token";
+const DISCORD_USER = "https://discord.com/api/users/@me";
+
+const COOKIE_STATE = "yumi_oauth_state";
 const DURACAO_SESSAO = 8 * 60 * 60 * 1000;
+const DURACAO_STATE = 10 * 60 * 1000;
 
-// GERA TOKEN ALEATÓRIO
-export function gerarToken(tamanho = 32) {
-  if (!Number.isSafeInteger(tamanho) || tamanho < 16 || tamanho > 128) {
-    throw new Error("Tamanho de token inválido.");
-  }
-
-  const bytes = new Uint8Array(tamanho);
-  crypto.getRandomValues(bytes);
-
-  return Array.from(bytes)
-    .map(byte => byte.toString(16).padStart(2, "0"))
-    .join("");
+function respostaJSON(dados, status = 200, headers = {}) {
+  return new Response(JSON.stringify(dados), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...headers
+    }
+  });
 }
 
-// GERA HASH SHA-256
-export async function gerarHash(valor) {
-  if (typeof valor !== "string" || !valor) {
-    throw new Error("Valor inválido para geração de hash.");
-  }
-
-  const dados = encoder.encode(valor);
-  const hash = await crypto.subtle.digest("SHA-256", dados);
-
-  return Array.from(new Uint8Array(hash))
-    .map(byte => byte.toString(16).padStart(2, "0"))
-    .join("");
+function cookieEstado(state) {
+  return [
+    `${COOKIE_STATE}=${encodeURIComponent(state)}`,
+    "HttpOnly",
+    "Secure",
+    "SameSite=Lax",
+    "Path=/",
+    "Max-Age=600"
+  ].join("; ");
 }
 
-// LÊ COOKIE
-export function lerCookie(request, nome) {
-  const cookies = request.headers.get("Cookie");
+function removerCookieEstado() {
+  return [
+    `${COOKIE_STATE}=`,
+    "HttpOnly",
+    "Secure",
+    "SameSite=Lax",
+    "Path=/",
+    "Max-Age=0"
+  ].join("; ");
+}
 
-  if (!cookies || typeof nome !== "string" || !nome) {
-    return null;
-  }
+function lerCookie(request, nome) {
+  const cookies = request.headers.get("Cookie") || "";
 
   const encontrado = cookies
     .split(";")
-    .map(cookie => cookie.trim())
-    .find(cookie => cookie.startsWith(`${nome}=`));
+    .map(item => item.trim())
+    .find(item => item.startsWith(`${nome}=`));
 
   if (!encontrado) return null;
 
@@ -57,134 +69,467 @@ export function lerCookie(request, nome) {
   }
 }
 
-// CRIA COOKIE DE SESSÃO
-export function criarCookieSessao(token) {
-  if (typeof token !== "string" || !token) {
-    throw new Error("Token de sessão inválido.");
+function redirecionar(url, headers = {}) {
+  const respostaHeaders = new Headers({
+    Location: url,
+    "Cache-Control": "no-store"
+  });
+
+  for (const [nome, valor] of Object.entries(headers)) {
+    if (Array.isArray(valor)) {
+      for (const item of valor) {
+        respostaHeaders.append(nome, item);
+      }
+    } else {
+      respostaHeaders.set(nome, valor);
+    }
   }
 
-  return [
-    `yumi_session=${encodeURIComponent(token)}`,
-    "HttpOnly",
-    "Secure",
-    "SameSite=Lax",
-    "Path=/",
-    `Max-Age=${DURACAO_SESSAO / 1000}`
-  ].join("; ");
+  return new Response(null, {
+    status: 302,
+    headers: respostaHeaders
+  });
 }
 
-// REMOVE COOKIE DE SESSÃO
-export function removerCookieSessao() {
-  return [
-    "yumi_session=",
-    "HttpOnly",
-    "Secure",
-    "SameSite=Lax",
-    "Path=/",
-    "Max-Age=0"
-  ].join("; ");
+function origemPermitida(request) {
+  const origem = request.headers.get("Origin");
+
+  if (!origem) return false;
+
+  try {
+    return origem === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
 }
 
-// REMOVE UMA SESSÃO INVÁLIDA
-async function removerSessao(env, tokenHash) {
-  if (!env?.DB || !tokenHash) return;
-
-  await env.DB.prepare(`
-    DELETE FROM admin_sessions
-    WHERE token_hash = ?
-  `).bind(tokenHash).run();
-}
-
-// VERIFICA SESSÃO ADMINISTRATIVA
-export async function verificarSessao(request, env) {
-  if (!request || !env?.DB) {
-    throw new Error("Banco de dados indisponível.");
+// INICIAR LOGIN
+async function iniciarLogin(request, env) {
+  if (!env?.DB) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Banco de dados indisponível."
+    }, 503);
   }
-
-  const token = lerCookie(request, "yumi_session");
-
-  if (!token || token.length > 512) {
-    return null;
-  }
-
-  const tokenHash = await gerarHash(token);
-
-  const resultado = await env.DB.prepare(`
-    SELECT
-      s.token_hash,
-      s.discord_id,
-      s.expires_at,
-      u.username,
-      u.active
-    FROM admin_sessions s
-    INNER JOIN admin_users u
-      ON u.discord_id = s.discord_id
-    WHERE s.token_hash = ?
-    LIMIT 1
-  `).bind(tokenHash).first();
-
-  if (!resultado) return null;
-
-  // CONTA DESATIVADA
-  if (resultado.active !== 1) {
-    await removerSessao(env, tokenHash);
-    return null;
-  }
-
-  // SESSÃO EXPIRADA OU INVÁLIDA
-  const expiracao = Date.parse(resultado.expires_at);
 
   if (
-    !resultado.expires_at ||
-    !Number.isFinite(expiracao) ||
-    expiracao <= Date.now()
+    !env.DISCORD_CLIENT_ID ||
+    !env.DISCORD_REDIRECT_URI
   ) {
-    await removerSessao(env, tokenHash);
-    return null;
+    return respostaJSON({
+      sucesso: false,
+      erro: "Autenticação Discord não configurada."
+    }, 503);
   }
 
-  // BUSCA CARGOS VÁLIDOS
-  const cargosResultado = await env.DB.prepare(`
-    SELECT
-      r.role_key,
-      r.display_name
-    FROM admin_user_roles ur
-    INNER JOIN admin_roles r
-      ON r.role_key = ur.role_key
-    WHERE ur.discord_id = ?
-    ORDER BY r.role_key
-  `).bind(resultado.discord_id).all();
+  try {
+    const state = gerarToken(32);
+    const stateHash = await gerarHash(state);
 
-  const cargos = (cargosResultado.results || []).map(cargo => ({
-    chave: cargo.role_key,
-    nome: cargo.display_name
-  }));
+    const agora = new Date().toISOString();
 
-  // SEM CARGOS VÁLIDOS: INVALIDA A SESSÃO
-  if (cargos.length === 0) {
-    await removerSessao(env, tokenHash);
-    return null;
+    const expiracao = new Date(
+      Date.now() + DURACAO_STATE
+    ).toISOString();
+
+    await env.DB.prepare(`
+      DELETE FROM oauth_states
+      WHERE expires_at <= ?
+    `).bind(agora).run();
+
+    await env.DB.prepare(`
+      INSERT INTO oauth_states (state_hash, expires_at)
+      VALUES (?, ?)
+    `).bind(stateHash, expiracao).run();
+
+    const destino = new URL(DISCORD_AUTHORIZE);
+
+    destino.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
+    destino.searchParams.set("redirect_uri", env.DISCORD_REDIRECT_URI);
+    destino.searchParams.set("response_type", "code");
+    destino.searchParams.set("scope", "identify");
+    destino.searchParams.set("state", state);
+
+    return redirecionar(destino.toString(), {
+      "Set-Cookie": cookieEstado(state)
+    });
+
+  } catch (erro) {
+    console.error("Erro ao iniciar login Discord:", erro);
+
+    return respostaJSON({
+      sucesso: false,
+      erro: "Não foi possível iniciar a autenticação."
+    }, 500);
   }
+}
 
-  // BUSCA PERMISSÕES ATUAIS
-  const permissoesResultado = await env.DB.prepare(`
-    SELECT DISTINCT
-      rp.permission_key
-    FROM admin_user_roles ur
-    INNER JOIN admin_role_permissions rp
-      ON rp.role_key = ur.role_key
-    WHERE ur.discord_id = ?
-    ORDER BY rp.permission_key
-  `).bind(resultado.discord_id).all();
-
-  const permissoes = (permissoesResultado.results || [])
-    .map(item => item.permission_key);
-
-  return {
-    discord_id: resultado.discord_id,
-    username: resultado.username,
-    role: cargos[0].chave,
-    cargos,
-    permissoes
+// RETORNO DO DISCORD
+async function callbackLogin(request, env) {
+  const headers = {
+    "Set-Cookie": removerCookieEstado()
   };
+
+  if (!env?.DB) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Banco de dados indisponível."
+    }, 503, headers);
+  }
+
+  try {
+    const url = new URL(request.url);
+
+    const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    const erroDiscord = url.searchParams.get("error");
+    const stateCookie = lerCookie(request, COOKIE_STATE);
+
+    if (
+      !state ||
+      !stateCookie ||
+      state.length > 256 ||
+      state !== stateCookie
+    ) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Estado de autenticação inválido."
+      }, 400, headers);
+    }
+
+    const stateHash = await gerarHash(state);
+    const agora = new Date().toISOString();
+
+    // CONSUMIR O ESTADO UMA ÚNICA VEZ
+    const consumo = await env.DB.prepare(`
+      DELETE FROM oauth_states
+      WHERE state_hash = ?
+        AND expires_at > ?
+    `).bind(stateHash, agora).run();
+
+    if (consumo.meta?.changes !== 1) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Solicitação expirada ou já utilizada."
+      }, 400, headers);
+    }
+
+    if (erroDiscord) {
+      return redirecionar(
+        "/admin.html?login=cancelado",
+        headers
+      );
+    }
+
+    if (!code || code.length > 2048) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Código de autorização inválido."
+      }, 400, headers);
+    }
+
+    if (
+      !env.DISCORD_CLIENT_ID ||
+      !env.DISCORD_CLIENT_SECRET ||
+      !env.DISCORD_REDIRECT_URI
+    ) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Configuração OAuth2 incompleta."
+      }, 503, headers);
+    }
+
+    // TROCAR CÓDIGO POR TOKEN
+    const parametros = new URLSearchParams({
+      client_id: env.DISCORD_CLIENT_ID,
+      client_secret: env.DISCORD_CLIENT_SECRET,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: env.DISCORD_REDIRECT_URI
+    });
+
+    const respostaToken = await fetch(DISCORD_TOKEN, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: parametros,
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!respostaToken.ok) {
+      throw new Error("Falha na troca do código OAuth2.");
+    }
+
+    const dadosToken = await respostaToken.json();
+
+    if (
+      !dadosToken ||
+      typeof dadosToken.access_token !== "string" ||
+      !dadosToken.access_token
+    ) {
+      throw new Error("Token Discord não recebido.");
+    }
+
+    // CONSULTAR USUÁRIO DISCORD
+    const respostaUsuario = await fetch(DISCORD_USER, {
+      headers: {
+        Authorization: `Bearer ${dadosToken.access_token}`
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!respostaUsuario.ok) {
+      throw new Error("Falha ao consultar usuário Discord.");
+    }
+
+    const usuarioDiscord = await respostaUsuario.json();
+
+    if (
+      !usuarioDiscord ||
+      typeof usuarioDiscord.id !== "string" ||
+      !/^\d{17,20}$/.test(usuarioDiscord.id)
+    ) {
+      throw new Error("Identidade Discord inválida.");
+    }
+
+    const nomeUsuario =
+      typeof usuarioDiscord.username === "string" &&
+      usuarioDiscord.username.trim()
+        ? usuarioDiscord.username.trim().slice(0, 100)
+        : "Usuário Discord";
+
+    // VERIFICAR AUTORIZAÇÃO
+    const autorizado = await env.DB.prepare(`
+      SELECT discord_id, active
+      FROM admin_users
+      WHERE discord_id = ?
+      LIMIT 1
+    `).bind(usuarioDiscord.id).first();
+
+    if (!autorizado || autorizado.active !== 1) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Esta conta não possui autorização para acessar o painel."
+      }, 403, headers);
+    }
+
+    // CONFERIR CARGOS VÁLIDOS
+    const cargosResultado = await env.DB.prepare(`
+      SELECT ur.role_key
+      FROM admin_user_roles ur
+      INNER JOIN admin_roles r
+        ON r.role_key = ur.role_key
+      WHERE ur.discord_id = ?
+      ORDER BY r.role_key
+    `).bind(usuarioDiscord.id).all();
+
+    const cargos = cargosResultado.results || [];
+
+    if (cargos.length === 0) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Nenhum cargo válido foi atribuído a esta conta."
+      }, 403, headers);
+    }
+
+    const tokenSessao = gerarToken(32);
+    const tokenHash = await gerarHash(tokenSessao);
+
+    const expiracao = new Date(
+      Date.now() + DURACAO_SESSAO
+    ).toISOString();
+
+    // ATUALIZAR USUÁRIO E CRIAR SESSÃO
+    // A SESSÃO SÓ É INSERIDA SE A CONTA
+    // CONTINUAR ATIVA E POSSUIR CARGO VÁLIDO.
+    const resultados = await env.DB.batch([
+      env.DB.prepare(`
+        UPDATE admin_users
+        SET username = ?
+        WHERE discord_id = ?
+          AND active = 1
+      `).bind(nomeUsuario, usuarioDiscord.id),
+
+      env.DB.prepare(`
+        INSERT INTO admin_sessions (
+          token_hash,
+          discord_id,
+          role,
+          expires_at
+        )
+        SELECT
+          ?,
+          u.discord_id,
+          ur.role_key,
+          ?
+        FROM admin_users u
+        INNER JOIN admin_user_roles ur
+          ON ur.discord_id = u.discord_id
+        INNER JOIN admin_roles r
+          ON r.role_key = ur.role_key
+        WHERE u.discord_id = ?
+          AND u.active = 1
+        ORDER BY ur.role_key
+        LIMIT 1
+      `).bind(
+        tokenHash,
+        expiracao,
+        usuarioDiscord.id
+      )
+    ]);
+
+    const resultadoSessao = resultados?.[1];
+
+    if (resultadoSessao?.meta?.changes !== 1) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "A autorização da conta foi alterada. Entre novamente."
+      }, 403, headers);
+    }
+
+    // APAGAR COOKIE TEMPORÁRIO E CRIAR SESSÃO
+    return redirecionar("/admin.html", {
+      "Set-Cookie": [
+        removerCookieEstado(),
+        criarCookieSessao(tokenSessao)
+      ]
+    });
+
+  } catch (erro) {
+    console.error("Erro na autenticação Discord:", erro);
+
+    if (
+      erro?.name === "TimeoutError" ||
+      erro?.name === "AbortError"
+    ) {
+      return redirecionar(
+        "/admin.html?login=indisponivel",
+        headers
+      );
+    }
+
+    return redirecionar(
+      "/admin.html?login=erro",
+      headers
+    );
+  }
+}
+
+// CONSULTAR SESSÃO
+async function consultarSessao(request, env) {
+  try {
+    const sessao = await verificarSessao(request, env);
+
+    if (!sessao) {
+      return respostaJSON({
+        autenticado: false
+      }, 401);
+    }
+
+    return respostaJSON({
+      autenticado: true,
+      usuario: {
+        id: sessao.discord_id,
+        nome: sessao.username,
+        cargo: sessao.cargos.map(cargo => cargo.nome).join(", "),
+        cargos: sessao.cargos.map(cargo => ({
+          role_key: cargo.chave,
+          display_name: cargo.nome
+        })),
+        permissoes: sessao.permissoes
+      }
+    });
+
+  } catch (erro) {
+    console.error("Erro ao consultar sessão:", erro);
+
+    return respostaJSON({
+      autenticado: false,
+      erro: "Não foi possível consultar a sessão."
+    }, 500);
+  }
+}
+
+// ENCERRAR SESSÃO
+async function encerrarSessao(request, env) {
+  if (!origemPermitida(request)) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Origem da solicitação não autorizada."
+    }, 403);
+  }
+
+  try {
+    if (!env?.DB) {
+      return respostaJSON({
+        sucesso: false,
+        erro: "Banco de dados indisponível."
+      }, 503);
+    }
+
+    const token = lerCookie(request, "yumi_session");
+
+    if (token) {
+      const hash = await gerarHash(token);
+
+      await env.DB.prepare(`
+        DELETE FROM admin_sessions
+        WHERE token_hash = ?
+      `).bind(hash).run();
+    }
+
+    return respostaJSON({
+      sucesso: true,
+      autenticado: false
+    }, 200, {
+      "Set-Cookie": removerCookieSessao()
+    });
+
+  } catch (erro) {
+    console.error("Erro ao encerrar sessão:", erro);
+
+    return respostaJSON({
+      sucesso: false,
+      erro: "Não foi possível encerrar a sessão."
+    }, 500);
+  }
+}
+
+// ROTEADOR DE AUTENTICAÇÃO
+export async function authRoute(request, env) {
+  const url = new URL(request.url);
+
+  if (
+    url.pathname === "/api/auth/discord" &&
+    request.method === "GET"
+  ) {
+    return iniciarLogin(request, env);
+  }
+
+  if (
+    url.pathname === "/api/auth/callback" &&
+    request.method === "GET"
+  ) {
+    return callbackLogin(request, env);
+  }
+
+  if (
+    url.pathname === "/api/auth/me" &&
+    request.method === "GET"
+  ) {
+    return consultarSessao(request, env);
+  }
+
+  if (
+    url.pathname === "/api/auth/logout" &&
+    request.method === "POST"
+  ) {
+    return encerrarSessao(request, env);
+  }
+
+  return respostaJSON({
+    sucesso: false,
+    erro: "Rota não encontrada."
+  }, 404);
 }
