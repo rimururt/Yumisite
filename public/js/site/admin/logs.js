@@ -1,5 +1,4 @@
-
- // YUMISITE — CENTRAL DE LOGS
+// YUMISITE — CENTRAL DE LOGS
 
 import {
   criarElemento,
@@ -74,6 +73,52 @@ export function inicializarLogs({
     });
   }
 
+  function validarRegistro(log) {
+    if (
+      !log ||
+      typeof log !== "object" ||
+      Array.isArray(log)
+    ) {
+      return false;
+    }
+
+    const camposObrigatorios = [
+      "tipo",
+      "evento",
+      "origem",
+      "detalhes"
+    ];
+
+    for (const campo of camposObrigatorios) {
+      if (
+        typeof log[campo] !== "string" ||
+        !log[campo].trim()
+      ) {
+        return false;
+      }
+    }
+
+    const camposOpcionais = [
+      "guild_id",
+      "guild_nome",
+      "usuario_id",
+      "usuario_nome",
+      "criado_em"
+    ];
+
+    for (const campo of camposOpcionais) {
+      if (
+        log[campo] !== null &&
+        log[campo] !== undefined &&
+        typeof log[campo] !== "string"
+      ) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   function renderizarLogs(registros) {
     if (!logsList) return;
 
@@ -91,8 +136,6 @@ export function inicializarLogs({
     }
 
     registros.forEach(log => {
-      if (!log || typeof log !== "object") return;
-
       const card = criarElemento(
         "article",
         "admin-log-card"
@@ -101,19 +144,19 @@ export function inicializarLogs({
       const titulo = criarElemento(
         "h4",
         "",
-        log.evento || "Evento sem identificação"
+        log.evento
       );
 
       const tipo = criarElemento(
         "p",
         "admin-log-type",
-        `Tipo: ${log.tipo || "Não informado"}`
+        `Tipo: ${log.tipo}`
       );
 
       const origem = criarElemento(
         "p",
         "",
-        `Origem: ${log.origem || "Não informada"}`
+        `Origem: ${log.origem}`
       );
 
       const servidor = criarElemento(
@@ -131,7 +174,7 @@ export function inicializarLogs({
       const detalhes = criarElemento(
         "p",
         "admin-log-details",
-        `Detalhes: ${log.detalhes || "Nenhum detalhe informado"}`
+        `Detalhes: ${log.detalhes}`
       );
 
       const data = criarElemento(
@@ -170,6 +213,23 @@ export function inicializarLogs({
     } catch {
       return null;
     }
+  }
+
+  function validarResposta(dados) {
+    if (
+      !dados ||
+      dados.sucesso !== true ||
+      !Number.isSafeInteger(dados.total) ||
+      dados.total < 0 ||
+      !Number.isSafeInteger(dados.pagina) ||
+      dados.pagina < 1 ||
+      dados.limite !== LIMITE_LOGS ||
+      !Array.isArray(dados.logs)
+    ) {
+      return false;
+    }
+
+    return dados.logs.every(validarRegistro);
   }
 
   async function carregarLogs(forcar = false) {
@@ -249,14 +309,13 @@ export function inicializarLogs({
         );
       }
 
-      const registros = Array.isArray(dados.logs)
-        ? dados.logs
-        : [];
+      if (!validarResposta(dados)) {
+        throw new Error(
+          "Os dados recebidos do servidor estão incompletos ou inválidos."
+        );
+      }
 
-      totalLogs = Math.max(
-        0,
-        Number(dados.total) || 0
-      );
+      totalLogs = dados.total;
 
       const paginas = totalPaginas();
 
@@ -270,9 +329,15 @@ export function inicializarLogs({
         return;
       }
 
+      if (dados.pagina !== paginaSolicitada) {
+        throw new Error(
+          "O servidor retornou uma página inesperada."
+        );
+      }
+
       paginaLogs = paginaSolicitada;
 
-      renderizarLogs(registros);
+      renderizarLogs(dados.logs);
 
       if (logsPageInfo) {
         logsPageInfo.textContent =
