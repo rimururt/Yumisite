@@ -489,11 +489,16 @@ export function inicializarEquipe({
           }
         );
 
-        botaoStatus.disabled = protegido;
+        // CORREÇÃO: PERMITIR REATIVAR INTEGRANTE PROTEGIDO
 
-        if (protegido) {
+        botaoStatus.disabled = protegido && integrante.ativo;
+
+        if (protegido && integrante.ativo) {
           botaoStatus.title =
             "Integrantes com cargos protegidos não podem ser desativados.";
+        } else if (protegido && !integrante.ativo) {
+          botaoStatus.title =
+            "Você pode reativar este integrante.";
         }
 
         acoes.appendChild(botaoStatus);
