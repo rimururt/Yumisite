@@ -1,10 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8d9e8">
-
   <title>Comandos | Yumi</title>
 
   <link rel="stylesheet" href="css/style.css">
@@ -40,35 +40,32 @@
   </section>
 
   <section class="commands-controls">
-
     <input
-      type="text"
+      type="search"
       id="commandSearch"
       placeholder="🔎 Pesquisar comando..."
       autocomplete="off"
       aria-label="Pesquisar comandos"
     >
 
-    <div class="category-filters">
-      <button class="filter-btn active" data-filter="todos">Todos</button>
-      <button class="filter-btn" data-filter="utilidades">Utilidades</button>
-      <button class="filter-btn" data-filter="diversao">Diversão</button>
-      <button class="filter-btn" data-filter="economia">Economia</button>
-      <button class="filter-btn" data-filter="fazenda">Fazenda</button>
-      <button class="filter-btn" data-filter="relacionamentos">Fazenda compartilhada</button>
-      <button class="filter-btn" data-filter="moderacao">Moderação</button>
-      <button class="filter-btn" data-filter="administracao">Administração</button>
-      <button class="filter-btn" data-filter="ia">Inteligência Artificial</button>
-      <button class="filter-btn" data-filter="suporte">Suporte</button>
-      <button class="filter-btn" data-filter="lembretes">Lembretes</button>
-      <button class="filter-btn" data-filter="xp">XP e Níveis</button>
+    <div class="category-filters" aria-label="Filtrar comandos">
+      <button type="button" class="filter-btn active" data-filter="todos">Todos</button>
+      <button type="button" class="filter-btn" data-filter="utilidades">Utilidades</button>
+      <button type="button" class="filter-btn" data-filter="diversao">Diversão</button>
+      <button type="button" class="filter-btn" data-filter="economia">Economia</button>
+      <button type="button" class="filter-btn" data-filter="fazenda">Fazenda</button>
+      <button type="button" class="filter-btn" data-filter="fazenda-compartilhada">Fazenda compartilhada</button>
+      <button type="button" class="filter-btn" data-filter="moderacao">Moderação</button>
+      <button type="button" class="filter-btn" data-filter="administracao">Administração</button>
+      <button type="button" class="filter-btn" data-filter="ia">Inteligência Artificial</button>
+      <button type="button" class="filter-btn" data-filter="suporte">Suporte</button>
+      <button type="button" class="filter-btn" data-filter="lembretes">Lembretes</button>
+      <button type="button" class="filter-btn" data-filter="xp">XP e Níveis</button>
     </div>
-
   </section>
 
   <section class="commands-grid" id="commandsGrid">
 
-    <!-- UTILIDADES -->
     <article class="command-card" data-category="utilidades">
       <h3>📌 Informações</h3>
       <p>Consulte informações pessoais e do servidor.</p>
@@ -84,7 +81,6 @@
       <code>yadmins</code>
     </article>
 
-    <!-- DIVERSÃO -->
     <article class="command-card" data-category="diversao">
       <h3>🎮 Jogos</h3>
       <p>Jogue com os membros do servidor.</p>
@@ -113,7 +109,6 @@
       <code>ysair</code>
     </article>
 
-    <!-- ECONOMIA -->
     <article class="command-card" data-category="economia">
       <h3>💰 Economia</h3>
       <p>Gerencie moedas, saldo e transferências.</p>
@@ -132,7 +127,6 @@
       <code>ydefinirmoedas</code>
     </article>
 
-    <!-- FAZENDA -->
     <article class="command-card" data-category="fazenda">
       <h3>🌱 Fazenda</h3>
       <p>Cuide da sua fazenda, plante e colha recursos.</p>
@@ -158,8 +152,7 @@
       <code>yfabricar</code>
     </article>
 
-    <!-- FAZENDA COMPARTILHADA -->
-    <article class="command-card" data-category="relacionamentos">
+    <article class="command-card" data-category="fazenda-compartilhada">
       <h3>💞 Fazenda compartilhada</h3>
       <p>Compartilhe e administre uma fazenda com outra pessoa.</p>
       <code>yfazendacasal</code>
@@ -176,7 +169,6 @@
       <code>ycolhercasal</code>
     </article>
 
-    <!-- MODERAÇÃO -->
     <article class="command-card" data-category="moderacao">
       <h3>🛡️ Moderação</h3>
       <p>Ferramentas para manter o servidor organizado.</p>
@@ -200,7 +192,6 @@
       <code>yantispam limites</code>
     </article>
 
-    <!-- ADMINISTRAÇÃO -->
     <article class="command-card" data-category="administracao">
       <h3>⚙️ Administração</h3>
       <p>Configure cargos e ferramentas administrativas.</p>
@@ -219,7 +210,6 @@
       <code>ymanutencao encerrar</code>
     </article>
 
-    <!-- INTELIGÊNCIA ARTIFICIAL -->
     <article class="command-card" data-category="ia">
       <h3>🤖 Inteligência Artificial</h3>
       <p>Converse com a Yumi e gerencie sua memória.</p>
@@ -228,7 +218,6 @@
       <code>ylimparconversa</code>
     </article>
 
-    <!-- SUPORTE -->
     <article class="command-card" data-category="suporte">
       <h3>🎫 Suporte e comunidade</h3>
       <p>Envie sugestões, denúncias e gerencie tickets.</p>
@@ -247,7 +236,6 @@
       <code>yticket painel</code>
     </article>
 
-    <!-- LEMBRETES -->
     <article class="command-card" data-category="lembretes">
       <h3>⏰ Lembretes</h3>
       <p>Crie e organize seus lembretes.</p>
@@ -256,7 +244,6 @@
       <code>ycancelarlembrete</code>
     </article>
 
-    <!-- XP -->
     <article class="command-card" data-category="xp">
       <h3>⭐ XP e níveis</h3>
       <p>Acompanhe sua experiência e posição no ranking.</p>
@@ -267,7 +254,6 @@
       <code>yrank</code>
     </article>
 
-    <!-- PERSONALIDADE E RESPOSTAS -->
     <article class="command-card" data-category="utilidades">
       <h3>🌷 Personalidade e respostas</h3>
       <p>Personalize a personalidade e as respostas da Yumi.</p>
@@ -277,7 +263,6 @@
     </article>
 
   </section>
-
 </main>
 
 <footer class="site-footer">
@@ -317,8 +302,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const matchesSearch = content.includes(search);
 
-      card.style.display =
-        matchesCategory && matchesSearch ? "" : "none";
+      card.hidden = !(matchesCategory && matchesSearch);
     });
   }
 
@@ -328,19 +312,16 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => {
       filterButtons.forEach(item => {
         item.classList.remove("active");
-        item.removeAttribute("aria-pressed");
+        item.setAttribute("aria-pressed", "false");
       });
 
       button.classList.add("active");
       button.setAttribute("aria-pressed", "true");
 
       activeFilter = button.dataset.filter || "todos";
-
       filterCommands();
     });
-  });
 
-  filterButtons.forEach(button => {
     button.setAttribute(
       "aria-pressed",
       button.classList.contains("active") ? "true" : "false"
