@@ -4,53 +4,49 @@
    SAKURA PREMIUM
 ======================================== */
 
-/* ESTRUTURA */
-
 .commands-page {
   box-sizing: border-box;
-  width: 92%;
-  max-width: var(--largura-conteudo);
+  width: min(92%, var(--largura-conteudo));
   margin: 0 auto;
-  padding: 65px 0;
+  padding: 65px 0 75px;
 }
 
 /* INTRODUÇÃO */
 
 .commands-intro {
-  margin-bottom: 40px;
+  max-width: 760px;
+  margin: 0 auto 42px;
   text-align: center;
 }
 
 .commands-intro h1 {
   margin: 0 0 15px;
-
   color: var(--rosa-profundo);
   font-size: clamp(28px, 5vw, 42px);
   line-height: 1.2;
+  letter-spacing: -0.7px;
 }
 
 .commands-intro p {
   max-width: 650px;
   margin: 0 auto;
-
   color: var(--texto-suave);
+  font-size: 16px;
   line-height: 1.8;
 }
 
 /* CONTROLES */
 
 .commands-controls {
-  margin-bottom: 35px;
+  margin: 0 auto 38px;
 }
-
-/* PESQUISA */
 
 #commandSearch {
   display: block;
   box-sizing: border-box;
-
   width: 100%;
   min-width: 0;
+  min-height: 52px;
   padding: 15px 18px;
 
   border: 1px solid var(--borda);
@@ -59,10 +55,14 @@
   background: var(--branco);
   color: var(--texto);
 
+  font: inherit;
   font-size: 15px;
 
   outline: none;
-  transition: border-color .2s ease, box-shadow .2s ease;
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease,
+    background .2s ease;
 }
 
 #commandSearch::placeholder {
@@ -70,10 +70,9 @@
   opacity: .8;
 }
 
-#commandSearch:focus-visible {
+#commandSearch:focus {
   border-color: var(--rosa-escuro);
   box-shadow: 0 0 0 4px rgba(216, 121, 162, .13);
-  outline: none;
 }
 
 /* FILTROS */
@@ -82,23 +81,19 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 10px;
   margin-top: 22px;
 }
-
-/* Os botões são estilizados em buttons.css. */
 
 /* GRADE */
 
 .commands-grid {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(240px, 100%), 1fr)
-  );
-
-  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
   gap: 22px;
+  width: 100%;
 }
 
 /* CARTÕES */
@@ -121,6 +116,10 @@
     border-color .2s ease;
 }
 
+.command-card[hidden] {
+  display: none !important;
+}
+
 .command-card:hover {
   transform: translateY(-4px);
   border-color: var(--rosa);
@@ -129,7 +128,6 @@
 
 .command-card h3 {
   margin: 0 0 12px;
-
   color: var(--rosa-profundo);
   font-size: 19px;
   line-height: 1.4;
@@ -137,7 +135,6 @@
 
 .command-card p {
   margin: 0 0 18px;
-
   color: var(--texto-suave);
   font-size: 14px;
   line-height: 1.7;
@@ -145,7 +142,6 @@
 
 .command-card code {
   display: inline-block;
-
   max-width: 100%;
   margin: 4px 3px 4px 0;
   padding: 6px 10px;
@@ -156,16 +152,34 @@
   background: var(--rosa-claro);
   color: var(--rosa-profundo);
 
+  font-family: inherit;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-/* RESPONSIVIDADE */
+/* TABLET */
 
-@media (max-width: 700px) {
+@media (max-width: 950px) {
+  .commands-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+/* CELULAR */
+
+@media (max-width: 650px) {
   .commands-page {
     width: 90%;
-    padding: 45px 0;
+    padding: 45px 0 55px;
+  }
+
+  .commands-intro {
+    margin-bottom: 32px;
+  }
+
+  .commands-intro p {
+    font-size: 14px;
   }
 
   .commands-grid {
@@ -176,7 +190,14 @@
   .command-card {
     padding: 22px;
   }
+
+  .category-filters {
+    justify-content: flex-start;
+    gap: 8px;
+  }
 }
+
+/* TELAS PEQUENAS */
 
 @media (max-width: 400px) {
   .commands-intro h1 {
