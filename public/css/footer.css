@@ -1,56 +1,91 @@
-/* YUMISITE — RODAPÉ */
+
+/* ========================================
+   YUMISITE — FOOTER SAKURA PREMIUM
+======================================== */
 
 .site-footer {
+  position: relative;
   box-sizing: border-box;
+
   width: 100%;
-  max-width: 100%;
-  padding: 32px 8%;
+  padding: 45px 8% 35px;
+
+  background: linear-gradient(
+    180deg,
+    #fff8fb 0%,
+    #ffedf4 100%
+  );
+
+  border-top: 1px solid var(--borda);
+  color: var(--texto-suave);
+
   text-align: center;
-  background: #ffffff;
-  border-top: 1px solid #f5dce7;
-  color: #806b76;
   overflow-wrap: anywhere;
 }
 
+/* CONTEÚDO */
+
 .site-footer p {
+  margin: 8px 0;
+
   font-size: 14px;
   line-height: 1.8;
-  margin: 6px 0;
 }
+
+/* DESTAQUES */
 
 .site-footer strong {
-  color: #d879a2;
-  font-weight: 700;
+  color: var(--rosa-profundo);
+  font-weight: 750;
 }
 
+/* LINKS */
+
 .site-footer a {
-  color: #c76591;
+  color: var(--rosa-profundo);
+  font-weight: 600;
+
   text-decoration: none;
-  text-underline-offset: 3px;
-  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  text-underline-offset: 4px;
+
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
 }
 
 .site-footer a:hover {
-  color: #a64e78;
+  color: var(--rosa-escuro);
   text-decoration: underline;
 }
 
+/* FOCO ACESSÍVEL */
+
 .site-footer a:focus-visible {
-  outline: 2px solid #d879a2;
+  outline: 2px solid var(--rosa-escuro);
   outline-offset: 4px;
-  border-radius: 3px;
+  border-radius: 4px;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 760px) {
+  .site-footer {
+    padding: 38px 6% 30px;
+  }
 }
 
 @media (max-width: 480px) {
   .site-footer {
-    padding: 26px 5%;
+    padding: 30px 5% 25px;
   }
 
   .site-footer p {
     font-size: 13px;
-    line-height: 1.7;
+    line-height: 1.75;
   }
 }
+
+/* ACESSIBILIDADE */
 
 @media (prefers-reduced-motion: reduce) {
   .site-footer a {
