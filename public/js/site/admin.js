@@ -1,3 +1,4 @@
+
 // YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
 import {
@@ -75,6 +76,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let usuarioAtual = null;
   let versaoSessao = 0;
 
+  // REFERÊNCIAS DOS MÓDULOS
+  // Declaradas antes das funções que as utilizam.
+
+  let equipe = null;
+  let logs = null;
+
   // PERMISSÕES
 
   function possuiPermissao(permissao) {
@@ -149,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // INICIALIZAR MÓDULO DA EQUIPE
 
-  const equipe = inicializarEquipe({
+  equipe = inicializarEquipe({
     elementos: elementosEquipe,
     possuiPermissao,
     podeGerenciarCargos,
@@ -159,7 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // INICIALIZAR MÓDULO DE LOGS
 
-  const logs = inicializarLogs({
+  logs = inicializarLogs({
     elementos: elementosLogs,
     possuiPermissao,
     obterVersaoSessao: () => versaoSessao,
