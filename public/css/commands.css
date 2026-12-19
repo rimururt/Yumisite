@@ -1,336 +1,206 @@
 
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f8d9e8">
-  <title>Comandos | Yumi</title>
+/* ========================================
+   YUMISITE — BIBLIOTECA DE COMANDOS
+   SAKURA PREMIUM
+======================================== */
 
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/header.css">
-  <link rel="stylesheet" href="css/buttons.css">
-  <link rel="stylesheet" href="css/cards.css">
-  <link rel="stylesheet" href="css/commands.css">
-  <link rel="stylesheet" href="css/footer.css">
-</head>
+/* ESTRUTURA */
 
-<body>
+.commands-page {
+  box-sizing: border-box;
+  width: 92%;
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+  padding: 65px 0;
+}
 
-<header class="site-header">
-  <div class="logo">🌸 Yumi</div>
+/* INTRODUÇÃO */
 
-  <nav class="site-nav">
-    <a href="index.html#inicio">Início</a>
-    <a href="index.html#sobre">Sobre</a>
-    <a href="index.html#recursos">Recursos</a>
-    <a href="comandos.html">Comandos</a>
-    <a href="admin.html">Painel</a>
-  </nav>
-</header>
+.commands-intro {
+  margin-bottom: 40px;
+  text-align: center;
+}
 
-<main class="commands-page">
+.commands-intro h1 {
+  margin: 0 0 15px;
 
-  <section class="commands-intro">
-    <h1>🌸 Biblioteca de Comandos</h1>
-    <p>
-      Conheça os comandos da Yumi e descubra tudo
-      que ela pode fazer no seu servidor!
-    </p>
-  </section>
+  color: var(--rosa-profundo);
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.2;
+}
 
-  <section class="commands-controls">
-    <input
-      type="search"
-      id="commandSearch"
-      placeholder="🔎 Pesquisar comando..."
-      autocomplete="off"
-      aria-label="Pesquisar comandos"
-    >
+.commands-intro p {
+  max-width: 650px;
+  margin: 0 auto;
 
-    <div class="category-filters" aria-label="Filtrar comandos">
-      <button type="button" class="filter-btn active" data-filter="todos">Todos</button>
-      <button type="button" class="filter-btn" data-filter="utilidades">Utilidades</button>
-      <button type="button" class="filter-btn" data-filter="diversao">Diversão</button>
-      <button type="button" class="filter-btn" data-filter="economia">Economia</button>
-      <button type="button" class="filter-btn" data-filter="fazenda">Fazenda</button>
-      <button type="button" class="filter-btn" data-filter="fazenda-compartilhada">Fazenda compartilhada</button>
-      <button type="button" class="filter-btn" data-filter="moderacao">Moderação</button>
-      <button type="button" class="filter-btn" data-filter="administracao">Administração</button>
-      <button type="button" class="filter-btn" data-filter="ia">Inteligência Artificial</button>
-      <button type="button" class="filter-btn" data-filter="suporte">Suporte</button>
-      <button type="button" class="filter-btn" data-filter="lembretes">Lembretes</button>
-      <button type="button" class="filter-btn" data-filter="xp">XP e Níveis</button>
-    </div>
-  </section>
+  color: var(--texto-suave);
+  line-height: 1.8;
+}
 
-  <section class="commands-grid" id="commandsGrid">
+/* CONTROLES */
 
-    <article class="command-card" data-category="utilidades">
-      <h3>📌 Informações</h3>
-      <p>Consulte informações pessoais e do servidor.</p>
-      <code>/perfil</code>
-      <code>yperfil</code>
-      <code>/servidor</code>
-      <code>yservidor</code>
-      <code>yping</code>
-      <code>/ping</code>
-      <code>yhelp</code>
-      <code>yajuda</code>
-      <code>ycomandos</code>
-      <code>yadmins</code>
-    </article>
+.commands-controls {
+  margin-bottom: 35px;
+}
 
-    <article class="command-card" data-category="diversao">
-      <h3>🎮 Jogos</h3>
-      <p>Jogue com os membros do servidor.</p>
-      <code>/jogos</code>
-      <code>yjogos</code>
-      <code>/ppt</code>
-      <code>yppt</code>
-      <code>/velha</code>
-      <code>yvelha</code>
-      <code>/uno</code>
-      <code>yuno</code>
-      <code>/minhascartas</code>
-      <code>yminhascartas</code>
-      <code>ymao</code>
-      <code>ymaouno</code>
-      <code>/batalha</code>
-      <code>ybatalha</code>
-      <code>/minhabatalha</code>
-      <code>yminhabatalha</code>
-      <code>ycampobatalha</code>
-      <code>/damas</code>
-      <code>ydamas</code>
-      <code>/ligue4</code>
-      <code>yligue4</code>
-      <code>/sair</code>
-      <code>ysair</code>
-    </article>
+/* PESQUISA */
 
-    <article class="command-card" data-category="economia">
-      <h3>💰 Economia</h3>
-      <p>Gerencie moedas, saldo e transferências.</p>
-      <code>ysaldo</code>
-      <code>ycarteira</code>
-      <code>ydiario</code>
-      <code>yatividade</code>
-      <code>ypix</code>
-      <code>ytransferir</code>
-      <code>ycofre</code>
-      <code>ydepositar</code>
-      <code>ysacar</code>
-      <code>yhistorico</code>
-      <code>yaddmoedas</code>
-      <code>yremovermoedas</code>
-      <code>ydefinirmoedas</code>
-    </article>
+#commandSearch {
+  display: block;
+  box-sizing: border-box;
 
-    <article class="command-card" data-category="fazenda">
-      <h3>🌱 Fazenda</h3>
-      <p>Cuide da sua fazenda, plante e colha recursos.</p>
-      <code>yfazenda</code>
-      <code>yfaz</code>
-      <code>ysementes</code>
-      <code>yplantar</code>
-      <code>ycolher</code>
-      <code>ycomprarsemente</code>
-      <code>ydiariofazenda</code>
-      <code>ymissoes</code>
-      <code>yreclamarmissao</code>
-      <code>yanimais</code>
-      <code>ylojaanimais</code>
-      <code>ycompraranimal</code>
-      <code>ycoletaranimais</code>
-      <code>yprodutosfazenda</code>
-      <code>yvenderproduto</code>
-      <code>yconstrucoes</code>
-      <code>yconstruir</code>
-      <code>ymelhorar</code>
-      <code>yreceitas</code>
-      <code>yfabricar</code>
-    </article>
+  width: 100%;
+  min-width: 0;
+  padding: 15px 18px;
 
-    <article class="command-card" data-category="fazenda-compartilhada">
-      <h3>💞 Fazenda compartilhada</h3>
-      <p>Compartilhe e administre uma fazenda com outra pessoa.</p>
-      <code>yfazendacasal</code>
-      <code>yfzc</code>
-      <code>yconvitefazenda</code>
-      <code>yencerrarfazenda</code>
-      <code>ydepositarcasal</code>
-      <code>yhistoricodepositos</code>
-      <code>yretiracasal</code>
-      <code>yhistoricoretiradas</code>
-      <code>ysementescasal</code>
-      <code>ycomprarsementecasal</code>
-      <code>yplantarcasal</code>
-      <code>ycolhercasal</code>
-    </article>
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-medio);
 
-    <article class="command-card" data-category="moderacao">
-      <h3>🛡️ Moderação</h3>
-      <p>Ferramentas para manter o servidor organizado.</p>
-      <code>/advertir</code>
-      <code>yadvertir</code>
-      <code>/avisos</code>
-      <code>yavisos</code>
-      <code>/expulsar</code>
-      <code>yexpulsar</code>
-      <code>/banir</code>
-      <code>ybanir</code>
-      <code>/timeout</code>
-      <code>ytimeout</code>
-      <code>/retirartimeout</code>
-      <code>yretirartimeout</code>
-      <code>/antispam</code>
-      <code>yantispam</code>
-      <code>yantispam ativar</code>
-      <code>yantispam desativar</code>
-      <code>yantispam status</code>
-      <code>yantispam limites</code>
-    </article>
+  background: var(--branco);
+  color: var(--texto);
 
-    <article class="command-card" data-category="administracao">
-      <h3>⚙️ Administração</h3>
-      <p>Configure cargos e ferramentas administrativas.</p>
-      <code>/admin</code>
-      <code>yadmin</code>
-      <code>yadmin cargos</code>
-      <code>yadmin cargo adicionar</code>
-      <code>yadmin cargo remover</code>
-      <code>/publicarcargos</code>
-      <code>ycentral</code>
-      <code>ychangelog</code>
-      <code>yprepararyumi</code>
-      <code>/prepararyumi</code>
-      <code>ymanutencao</code>
-      <code>ymanutencao iniciar</code>
-      <code>ymanutencao encerrar</code>
-    </article>
+  font-size: 15px;
 
-    <article class="command-card" data-category="ia">
-      <h3>🤖 Inteligência Artificial</h3>
-      <p>Converse com a Yumi e gerencie sua memória.</p>
-      <code>yia</code>
-      <code>ymemoria</code>
-      <code>ylimparconversa</code>
-    </article>
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
 
-    <article class="command-card" data-category="suporte">
-      <h3>🎫 Suporte e comunidade</h3>
-      <p>Envie sugestões, denúncias e gerencie tickets.</p>
-      <code>ysugerir</code>
-      <code>ydenunciar</code>
-      <code>yticket</code>
-      <code>ytickets</code>
-      <code>yticket modelo</code>
-      <code>yticket excluir</code>
-      <code>yticket logs</code>
-      <code>yticket modo</code>
-      <code>yticket titulo</code>
-      <code>yticket descricao</code>
-      <code>yticket pergunta1</code>
-      <code>yticket pergunta2</code>
-      <code>yticket painel</code>
-    </article>
+#commandSearch::placeholder {
+  color: var(--texto-suave);
+  opacity: .8;
+}
 
-    <article class="command-card" data-category="lembretes">
-      <h3>⏰ Lembretes</h3>
-      <p>Crie e organize seus lembretes.</p>
-      <code>ylembrar</code>
-      <code>ylembretes</code>
-      <code>ycancelarlembrete</code>
-    </article>
+#commandSearch:focus-visible {
+  border-color: var(--rosa-escuro);
+  box-shadow: 0 0 0 4px rgba(216, 121, 162, .13);
+  outline: none;
+}
 
-    <article class="command-card" data-category="xp">
-      <h3>⭐ XP e níveis</h3>
-      <p>Acompanhe sua experiência e posição no ranking.</p>
-      <code>ynivel</code>
-      <code>yxp</code>
-      <code>yranking</code>
-      <code>ytopxp</code>
-      <code>yrank</code>
-    </article>
+/* FILTROS */
 
-    <article class="command-card" data-category="utilidades">
-      <h3>🌷 Personalidade e respostas</h3>
-      <p>Personalize a personalidade e as respostas da Yumi.</p>
-      <code>ypersonalidade</code>
-      <code>yresposta</code>
-      <code>yboasvindas</code>
-    </article>
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
 
-  </section>
-</main>
+/* Os botões são estilizados em buttons.css. */
 
-<footer class="site-footer">
-  <p>🌸 Feito com carinho pela equipe da <strong>Yumi</strong>.</p>
-  <p>© 2026 Yumi — Todos os direitos reservados.</p>
-</footer>
+/* GRADE */
 
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  const searchInput = document.getElementById("commandSearch");
-  const filterButtons = document.querySelectorAll(".filter-btn");
-  const cards = document.querySelectorAll(".command-card");
+.commands-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(240px, 100%), 1fr)
+  );
 
-  if (!searchInput) {
-    console.error("Campo de pesquisa de comandos não encontrado.");
-    return;
+  width: 100%;
+  gap: 22px;
+}
+
+/* CARTÕES */
+
+.command-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 25px;
+
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-medio);
+  box-shadow: var(--sombra-card);
+
+  overflow-wrap: anywhere;
+
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease;
+}
+
+.command-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--rosa);
+  box-shadow: 0 14px 32px rgba(150, 75, 110, .12);
+}
+
+.command-card h3 {
+  margin: 0 0 12px;
+
+  color: var(--rosa-profundo);
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.command-card p {
+  margin: 0 0 18px;
+
+  color: var(--texto-suave);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.command-card code {
+  display: inline-block;
+
+  max-width: 100%;
+  margin: 4px 3px 4px 0;
+  padding: 6px 10px;
+
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+
+  background: var(--rosa-claro);
+  color: var(--rosa-profundo);
+
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .commands-page {
+    width: 90%;
+    padding: 45px 0;
   }
 
-  let activeFilter = "todos";
-
-  function normalizeText(text) {
-    return text
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
+  .commands-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
-  function filterCommands() {
-    const search = normalizeText(searchInput.value.trim());
+  .command-card {
+    padding: 22px;
+  }
+}
 
-    cards.forEach(card => {
-      const category = card.dataset.category;
-      const content = normalizeText(card.textContent);
-
-      const matchesCategory =
-        activeFilter === "todos" || category === activeFilter;
-
-      const matchesSearch = content.includes(search);
-
-      card.hidden = !(matchesCategory && matchesSearch);
-    });
+@media (max-width: 400px) {
+  .commands-intro h1 {
+    font-size: 27px;
   }
 
-  searchInput.addEventListener("input", filterCommands);
+  .command-card {
+    padding: 18px;
+  }
 
-  filterButtons.forEach(button => {
-    button.addEventListener("click", () => {
-      filterButtons.forEach(item => {
-        item.classList.remove("active");
-        item.setAttribute("aria-pressed", "false");
-      });
+  #commandSearch {
+    padding: 13px 15px;
+  }
+}
 
-      button.classList.add("active");
-      button.setAttribute("aria-pressed", "true");
+/* ACESSIBILIDADE */
 
-      activeFilter = button.dataset.filter || "todos";
-      filterCommands();
-    });
+@media (prefers-reduced-motion: reduce) {
+  #commandSearch,
+  .command-card {
+    transition: none;
+  }
 
-    button.setAttribute(
-      "aria-pressed",
-      button.classList.contains("active") ? "true" : "false"
-    );
-  });
-
-  filterCommands();
-});
-</script>
-
-</body>
-</html>
+  .command-card:hover {
+    transform: none;
+  }
+}
