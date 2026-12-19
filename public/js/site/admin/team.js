@@ -6,6 +6,11 @@ import {
   atualizarStatus
 } from "./utils.js";
 
+const CARGOS_PROTEGIDOS = new Set([
+  "fundador",
+  "desenvolvedor"
+]);
+
 export function inicializarEquipe({
   elementos,
   possuiPermissao,
@@ -30,6 +35,8 @@ export function inicializarEquipe({
 
   let carregandoEquipe = false;
   let enviandoFormulario = false;
+  let executandoAcao = false;
+
   let versaoConsultaEquipe = 0;
   let versaoFormulario = 0;
   let controladorConsulta = null;
@@ -62,6 +69,170 @@ export function inicializarEquipe({
       typeof integrante.ativo === "boolean" &&
       Array.isArray(integrante.cargos)
     );
+  }
+
+  function obterChaveCargo(cargo) {
+    if (typeof cargo === "string") {
+      return cargo;
+    }
+
+    if (
+      cargo &&
+      typeof cargo === "object" &&
+      !Array.isArray(cargo)
+    ) {
+      return cargo.chave || cargo.role_key || "";
+    }
+
+    return "";
+  }
+
+  function obterNomeCargo(cargo) {
+    if (typeof cargo === "string") {
+      return cargo;
+    }
+
+    if (
+      cargo &&
+      typeof cargo === "object" &&
+      !Array.isArray(cargo)
+    ) {
+      return cargo.nome ||
+        cargo.display_name ||
+        cargo.role_key ||
+        cargo.chave ||
+        "";
+    }
+
+    return "";
+  }
+
+  function possuiCargoProtegido(integrante) {
+    return integrante.cargos.some(cargo =>
+      CARGOS_PROTEGIDOS.has(obterChaveCargo(cargo))
+    );
+  }
+
+  // REQUISIÇÕES ADMINISTRATIVAS
+
+  async function executarRequisicao(metodo, dados) {
+    const sessaoAtual = obterVersaoSessao();
+
+    const response = await fetch("/api/team", {
+      method: metodo,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(dados),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (sessaoAtual !== obterVersaoSessao()) {
+      return null;
+    }
+
+    if (response.status === 401) {
+      aoExpirarSessao();
+      return null;
+    }
+
+    const resultado = await lerRespostaJson(response);
+
+    if (sessaoAtual !== obterVersaoSessao()) {
+      return null;
+    }
+
+    if (!resultado) {
+      throw new Error(
+        "O servidor retornou uma resposta inválida."
+      );
+    }
+
+    if (!response.ok || resultado.sucesso !== true) {
+      throw new Error(
+        resultado.erro || "Não foi possível concluir a operação."
+      );
+    }
+
+    return resultado;
+  }
+
+  // EXECUTAR AÇÃO E ATUALIZAR LISTA
+
+  async function executarAcaoEquipe(
+    metodo,
+    dados,
+    mensagemCarregamento
+  ) {
+    if (executandoAcao || !podeGerenciarCargos()) {
+      return;
+    }
+
+    executandoAcao = true;
+
+    atualizarStatus(
+      teamStatus,
+      mensagemCarregamento
+    );
+
+    if (refreshTeam) {
+      refreshTeam.disabled = true;
+    }
+
+    try {
+      const resultado = await executarRequisicao(
+        metodo,
+        dados
+      );
+
+      if (!resultado) return;
+
+      atualizarStatus(
+        teamStatus,
+        resultado.mensagem || "Operação concluída."
+      );
+
+      await carregarEquipe(true);
+
+    } catch (erro) {
+      console.error(
+        "Erro na administração da equipe:",
+        erro
+      );
+
+      atualizarStatus(
+        teamStatus,
+        erro.name === "TimeoutError" ||
+        erro.name === "AbortError"
+          ? "A operação demorou demais. Atualize a lista antes de tentar novamente."
+          : erro.message || "Erro ao executar operação."
+      );
+
+    } finally {
+      executandoAcao = false;
+
+      if (refreshTeam) {
+        refreshTeam.disabled = false;
+      }
+    }
+  }
+
+  // CRIAR BOTÃO DE AÇÃO
+
+  function criarBotaoAcao(texto, aoClicar) {
+    const botao = criarElemento(
+      "button",
+      "botao",
+      texto
+    );
+
+    botao.type = "button";
+
+    botao.addEventListener("click", aoClicar);
+
+    return botao;
   }
 
   // CONSULTAR EQUIPE
@@ -195,13 +366,22 @@ export function inicializarEquipe({
 
     if (!integrantes.length) {
       teamMembers.appendChild(
-        criarElemento("p", "", "Nenhum integrante cadastrado.")
+        criarElemento(
+          "p",
+          "",
+          "Nenhum integrante cadastrado."
+        )
       );
       return;
     }
 
+    const podeAdministrar = podeGerenciarCargos();
+
     integrantes.forEach(integrante => {
-      const card = criarElemento("article", "admin-member-card");
+      const card = criarElemento(
+        "article",
+        "admin-member-card"
+      );
 
       const nome = criarElemento(
         "h4",
@@ -212,24 +392,12 @@ export function inicializarEquipe({
       const id = criarElemento(
         "p",
         "",
-        `ID Discord: ${integrante.id || "Não informado"}`
+        `ID Discord: ${integrante.id}`
       );
 
-      const nomesCargos = integrante.cargos.map(cargo => {
-        if (typeof cargo === "string") {
-          return cargo;
-        }
-
-        if (
-          cargo &&
-          typeof cargo === "object" &&
-          !Array.isArray(cargo)
-        ) {
-          return cargo.nome || cargo.role_key || cargo.chave || "";
-        }
-
-        return "";
-      }).filter(Boolean);
+      const nomesCargos = integrante.cargos
+        .map(obterNomeCargo)
+        .filter(Boolean);
 
       const cargos = criarElemento(
         "p",
@@ -246,6 +414,124 @@ export function inicializarEquipe({
       );
 
       card.append(nome, id, cargos, status);
+
+      // AÇÕES EXCLUSIVAS DA FUNDAÇÃO
+
+      if (podeAdministrar) {
+        const protegido = possuiCargoProtegido(integrante);
+
+        const acoes = criarElemento(
+          "div",
+          "admin-member-actions"
+        );
+
+        // REMOVER CARGO
+
+        integrante.cargos.forEach(cargo => {
+          const roleKey = obterChaveCargo(cargo);
+          const nomeCargo = obterNomeCargo(cargo);
+
+          if (
+            !roleKey ||
+            CARGOS_PROTEGIDOS.has(roleKey)
+          ) {
+            return;
+          }
+
+          const botaoCargo = criarBotaoAcao(
+            `Remover ${nomeCargo}`,
+            async () => {
+              const confirmado = confirm(
+                `Deseja remover o cargo "${nomeCargo}" de ${integrante.nome}?`
+              );
+
+              if (!confirmado) return;
+
+              await executarAcaoEquipe(
+                "DELETE",
+                {
+                  discord_id: integrante.id,
+                  role_key: roleKey
+                },
+                "Removendo cargo..."
+              );
+            }
+          );
+
+          acoes.appendChild(botaoCargo);
+        });
+
+        // ATIVAR OU DESATIVAR
+
+        const botaoStatus = criarBotaoAcao(
+          integrante.ativo ? "Desativar integrante" : "Ativar integrante",
+          async () => {
+            const novoStatus = !integrante.ativo;
+
+            const confirmado = confirm(
+              novoStatus
+                ? `Deseja reativar ${integrante.nome}?`
+                : `Deseja desativar ${integrante.nome}?`
+            );
+
+            if (!confirmado) return;
+
+            await executarAcaoEquipe(
+              "PATCH",
+              {
+                discord_id: integrante.id,
+                active: novoStatus
+              },
+              novoStatus
+                ? "Ativando integrante..."
+                : "Desativando integrante..."
+            );
+          }
+        );
+
+        botaoStatus.disabled = protegido;
+
+        if (protegido) {
+          botaoStatus.title =
+            "Integrantes com cargos protegidos não podem ser desativados.";
+        }
+
+        acoes.appendChild(botaoStatus);
+
+        // REMOVER DA EQUIPE
+
+        const botaoRemover = criarBotaoAcao(
+          "Remover da equipe",
+          async () => {
+            const confirmado = confirm(
+              `Deseja realmente remover ${integrante.nome} da equipe? A conta será desativada e os cargos serão preservados.`
+            );
+
+            if (!confirmado) return;
+
+            await executarAcaoEquipe(
+              "DELETE",
+              {
+                discord_id: integrante.id
+              },
+              "Removendo integrante..."
+            );
+          }
+        );
+
+        botaoRemover.disabled =
+          protegido || !integrante.ativo;
+
+        if (protegido) {
+          botaoRemover.title =
+            "Integrantes com cargos protegidos não podem ser removidos.";
+        }
+
+        acoes.appendChild(botaoRemover);
+
+        card.appendChild(acoes);
+      }
+
       teamMembers.appendChild(card);
     });
   }
@@ -256,7 +542,9 @@ export function inicializarEquipe({
     if (!teamPanel) return;
 
     const podeListar = possuiPermissao("team.manage");
-    const possuiPermissaoAtribuir = possuiPermissao("roles.assign");
+    const possuiPermissaoAtribuir =
+      possuiPermissao("roles.assign");
+
     const podeAtribuir = podeGerenciarCargos();
 
     if (teamListPanel) {
@@ -267,7 +555,8 @@ export function inicializarEquipe({
       teamFormPanel.hidden = !podeAtribuir;
     }
 
-    teamPanel.hidden = !podeListar && !possuiPermissaoAtribuir;
+    teamPanel.hidden =
+      !podeListar && !possuiPermissaoAtribuir;
 
     if (podeListar) {
       carregarEquipe();
@@ -409,7 +698,10 @@ export function inicializarEquipe({
           return;
         }
 
-        console.error("Erro ao cadastrar integrante:", erro);
+        console.error(
+          "Erro ao cadastrar integrante:",
+          erro
+        );
 
         teamFormStatus.textContent =
           erro.name === "TimeoutError" ||
@@ -450,6 +742,7 @@ export function inicializarEquipe({
 
     carregandoEquipe = false;
     enviandoFormulario = false;
+    executandoAcao = false;
 
     if (teamMembers) {
       teamMembers.replaceChildren();
