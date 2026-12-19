@@ -7,6 +7,7 @@ import { botRoute } from "./routes/bot.js";
 import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
 import { teamRoute } from "./routes/team.js";
+import { auditRoute } from "./routes/audit.js";
 
 import {
   respostaErro
@@ -37,10 +38,16 @@ export default {
         return await botRoute(request, env);
       }
 
-      // LOGS INTERNOS
+      // LOGS INTERNOS DO BOT
 
       if (url.pathname === "/api/internal/logs") {
         return await logsRoute(request, env);
+      }
+
+      // AUDITORIA ADMINISTRATIVA
+
+      if (url.pathname === "/api/admin/audit") {
+        return await auditRoute(request, env);
       }
 
       // AUTENTICAÇÃO DISCORD
