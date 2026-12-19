@@ -13,6 +13,10 @@ import {
   inicializarLogs
 } from "./admin/logs.js";
 
+import {
+  inicializarAuditoria
+} from "./admin/audit.js";
+
 document.addEventListener("DOMContentLoaded", () => {
 
   // ELEMENTOS DE AUTENTICAÇÃO
@@ -55,6 +59,19 @@ document.addEventListener("DOMContentLoaded", () => {
     logsPageInfo: document.getElementById("logsPageInfo")
   };
 
+  // ELEMENTOS DA AUDITORIA
+
+  const elementosAuditoria = {
+    auditPanel: document.getElementById("auditPanel"),
+    auditStatus: document.getElementById("auditStatus"),
+    auditContent: document.getElementById("auditContent"),
+    auditList: document.getElementById("auditList"),
+    refreshAudit: document.getElementById("refreshAudit"),
+    previousAudit: document.getElementById("previousAudit"),
+    nextAudit: document.getElementById("nextAudit"),
+    auditPageInfo: document.getElementById("auditPageInfo")
+  };
+
   // VALIDAR ELEMENTOS ESSENCIAIS
 
   if (
@@ -68,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
     console.error(
       "Elementos essenciais do painel administrativo não encontrados."
     );
+
     return;
   }
 
@@ -77,10 +95,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let versaoSessao = 0;
 
   // REFERÊNCIAS DOS MÓDULOS
-  // Declaradas antes das funções que as utilizam.
 
   let equipe = null;
   let logs = null;
+  let auditoria = null;
 
   // PERMISSÕES
 
@@ -129,6 +147,10 @@ document.addEventListener("DOMContentLoaded", () => {
       logs.invalidar();
     }
 
+    if (auditoria) {
+      auditoria.invalidar();
+    }
+
     loginStatus.textContent = mensagem;
 
     botaoLogin.hidden = false;
@@ -168,6 +190,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   logs = inicializarLogs({
     elementos: elementosLogs,
+    possuiPermissao,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  // INICIALIZAR AUDITORIA
+
+  auditoria = inicializarAuditoria({
+    elementos: elementosAuditoria,
     possuiPermissao,
     obterVersaoSessao: () => versaoSessao,
     aoExpirarSessao: tratarSessaoExpirada
@@ -224,6 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     equipe.configurar();
     logs.configurar();
+    auditoria.configurar();
   }
 
   // CONECTAR AUTENTICAÇÃO
