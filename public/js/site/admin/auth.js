@@ -51,8 +51,12 @@ async function lerJSON(resposta) {
 }
 
 function mensagemErroServidor(status) {
-  if (status === 401 || status === 403) {
-    return "Sua sessão não está autorizada. Entre novamente.";
+  if (status === 401) {
+    return "Sua sessão expirou. Entre novamente.";
+  }
+
+  if (status === 403) {
+    return "Você não tem autorização para realizar esta operação.";
   }
 
   if (status === 503) {
@@ -67,14 +71,15 @@ function mensagemErroServidor(status) {
 }
 
 function mensagemDeErro(erro, alternativa) {
-  if (
-    erro?.name === "TimeoutError" ||
-    erro?.name === "AbortError"
-  ) {
+  if (erro?.name === "TimeoutError") {
     return "A solicitação demorou demais. Tente novamente.";
   }
 
-  return erro?.message || alternativa;
+  if (erro?.name === "AbortError") {
+    return "A solicitação foi interrompida. Tente novamente.";
+  }
+
+  return alternativa;
 }
 
 export function configurarAutenticacao({
@@ -86,7 +91,14 @@ export function configurarAutenticacao({
 }) {
   const mensagemRetorno = obterMensagemLogin();
 
+  let verificacaoEmAndamento = false;
+  let logoutEmAndamento = false;
+
   async function verificarSessao() {
+    if (verificacaoEmAndamento) return;
+
+    verificacaoEmAndamento = true;
+
     loginStatus.textContent = "Verificando autenticação...";
 
     try {
@@ -103,7 +115,8 @@ export function configurarAutenticacao({
         resposta.ok &&
         dados?.autenticado === true &&
         dados.usuario &&
-        typeof dados.usuario === "object"
+        typeof dados.usuario === "object" &&
+        !Array.isArray(dados.usuario)
       ) {
         verificarUsuario(dados.usuario);
         return;
@@ -132,24 +145,32 @@ export function configurarAutenticacao({
         mensagemRetorno ||
         mensagemDeErro(
           erro,
-          "Não foi possível verificar o acesso. Tente novamente."
+          "Não foi possível verificar o acesso. Verifique sua conexão e tente novamente."
         )
       );
+
+    } finally {
+      verificacaoEmAndamento = false;
     }
   }
 
   botaoLogin.addEventListener("click", () => {
+    if (botaoLogin.disabled) return;
+
     botaoLogin.disabled = true;
 
     loginStatus.textContent =
       "Redirecionando para o Discord...";
 
-    window.location.href = "/api/auth/discord";
+    window.location.assign("/api/auth/discord");
   });
 
   botaoLogout.addEventListener("click", async () => {
-    if (botaoLogout.disabled) return;
+    if (logoutEmAndamento || botaoLogout.disabled) {
+      return;
+    }
 
+    logoutEmAndamento = true;
     botaoLogout.disabled = true;
 
     loginStatus.textContent = "Encerrando sessão...";
@@ -164,16 +185,16 @@ export function configurarAutenticacao({
 
       const dados = await lerJSON(resposta);
 
-      if (!dados) {
+      if (!resposta.ok) {
         throw new Error(
-          "O servidor retornou uma resposta inválida."
+          dados?.erro ||
+          mensagemErroServidor(resposta.status)
         );
       }
 
-      if (!resposta.ok || dados.sucesso !== true) {
+      if (dados?.sucesso !== true) {
         throw new Error(
-          dados.erro ||
-          mensagemErroServidor(resposta.status)
+          "O servidor não confirmou o encerramento da sessão."
         );
       }
 
@@ -184,14 +205,12 @@ export function configurarAutenticacao({
     } catch (erro) {
       console.error("Erro ao encerrar sessão:", erro);
 
-      // LIMPAR A INTERFACE LOCALMENTE
-      // SEM AFIRMAR QUE A SESSÃO DO SERVIDOR FOI ENCERRADA.
-
       desconectarUsuario(
         "Não foi possível confirmar o encerramento da sessão. O painel foi ocultado neste navegador. Tente entrar novamente."
       );
 
     } finally {
+      logoutEmAndamento = false;
       botaoLogout.disabled = false;
     }
   });
