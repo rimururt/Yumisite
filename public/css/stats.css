@@ -1,95 +1,124 @@
-/* YUMISITE — ESTATÍSTICAS */
+
+/* ========================================
+   YUMISITE — ESTATÍSTICAS SAKURA PREMIUM
+======================================== */
 
 .estatisticas {
   box-sizing: border-box;
   width: 100%;
-  max-width: 100%;
-  padding: 65px 8%;
+  padding: 75px 8%;
+
   background: #ffffff;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
+/* TÍTULO */
+
 .estatisticas h2 {
-  color: #c76591;
-  font-size: 30px;
+  margin: 0 0 35px;
+
+  color: var(--rosa-profundo);
+  font-size: clamp(27px, 4vw, 35px);
   line-height: 1.3;
-  margin: 0 0 30px;
+  letter-spacing: -0.5px;
 }
+
+/* GRADE */
 
 .estatisticas-lista {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(180px, 100%), 1fr)
-  );
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
+
   width: 100%;
-  max-width: 900px;
+  max-width: 1000px;
   margin: 0 auto;
 }
+
+/* CARTÕES */
 
 .estatistica-card {
   box-sizing: border-box;
   min-width: 0;
-  width: 100%;
-  padding: 25px;
-  border-radius: 18px;
-  background: #fff0f6;
-  border: 1px solid #f5dce7;
-  box-shadow: 0 8px 22px rgba(190, 110, 145, 0.07);
-  overflow-wrap: anywhere;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 28px 20px;
+
+  background: linear-gradient(
+    145deg,
+    #fff8fb,
+    #fff0f6
+  );
+
+  border: 1px solid var(--borda);
+  border-radius: 21px;
+
+  box-shadow: 0 8px 25px rgba(151, 83, 113, 0.06);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
 }
 
-.estatistica-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 26px rgba(190, 110, 145, 0.12);
-}
+/* VALOR */
 
 .estatistica-card strong {
   display: block;
-  color: #c76591;
-  font-size: 28px;
-  line-height: 1.3;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
+
+  color: var(--rosa-profundo);
+  font-size: clamp(27px, 4vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
+/* DESCRIÇÃO */
+
 .estatistica-card span {
-  color: #69545f;
+  display: block;
+
+  color: var(--texto-suave);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+
+/* INTERAÇÃO */
+
+@media (hover: hover) {
+  .estatistica-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--rosa-escuro);
+    box-shadow: 0 14px 30px rgba(151, 83, 113, 0.11);
+  }
 }
 
 /* RESPONSIVIDADE */
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .estatisticas {
-    padding: 55px 6%;
+    padding: 60px 6%;
   }
 
-  .estatisticas h2 {
-    font-size: 27px;
+  .estatisticas-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
   }
 }
 
 @media (max-width: 480px) {
   .estatisticas {
-    padding: 45px 5%;
+    padding: 50px 5%;
   }
 
   .estatisticas-lista {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 13px;
   }
 
   .estatistica-card {
-    padding: 20px;
-  }
-
-  .estatistica-card strong {
-    font-size: 26px;
+    padding: 23px 18px;
+    border-radius: 18px;
   }
 }
 
