@@ -234,279 +234,106 @@ export function inicializarEquipe({
     return botao;
   }
 
-  // CONSULTAR EQUIPE
+async function carregarEquipe() {
+  if (carregandoEquipe) return;
 
-  async function carregarEquipe(forcar = false) {
-    if (!possuiPermissao("team.manage")) return;
+  carregandoEquipe = true;
 
-    if (carregandoEquipe && !forcar) return;
-
-    if (controladorConsulta) {
-      controladorConsulta.abort();
-      controladorConsulta = null;
-    }
-
-    carregandoEquipe = true;
-
-    const consultaAtual = ++versaoConsultaEquipe;
-    const sessaoAtual = obterVersaoSessao();
-
-    const controlador = new AbortController();
-    controladorConsulta = controlador;
-
-    const timeoutId = setTimeout(() => {
-      controlador.abort();
-    }, 10000);
-
-    atualizarStatus(teamStatus, "Carregando equipe...");
-
-    if (refreshTeam) {
-      refreshTeam.disabled = true;
-    }
-
-    try {
-      const response = await fetch("/api/team", {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: controlador.signal
-      });
-
-      if (
-        consultaAtual !== versaoConsultaEquipe ||
-        sessaoAtual !== obterVersaoSessao()
-      ) {
-        return;
+  try {
+    const resposta = await executarRequisicao(
+      "/api/team",
+      {
+        method: "GET"
       }
+    );
 
-      if (response.status === 401) {
-        aoExpirarSessao();
-        return;
-      }
-
-      const dados = await lerRespostaJson(response);
-
-      if (
-        consultaAtual !== versaoConsultaEquipe ||
-        sessaoAtual !== obterVersaoSessao() ||
-        !possuiPermissao("team.manage")
-      ) {
-        return;
-      }
-
-      if (!dados) {
-        throw new Error(
-          "O servidor retornou uma resposta inválida."
-        );
-      }
-
-      if (!response.ok || dados.sucesso !== true) {
-        throw new Error(
-          dados.erro || "Não foi possível consultar a equipe."
-        );
-      }
-
-      if (
-        !Array.isArray(dados.equipe) ||
-        !dados.equipe.every(validarIntegrante)
-      ) {
-        throw new Error(
-          "Os dados da equipe estão em formato inválido."
-        );
-      }
-
-      renderizarEquipe(dados.equipe);
-
-      atualizarStatus(
-        teamStatus,
-        `${dados.equipe.length} integrante(s) cadastrado(s).`
+    if (!resposta.ok || !resposta.dados?.sucesso) {
+      throw new Error(
+        resposta.dados?.erro || "Não foi possível carregar a equipe."
       );
-
-    } catch (erro) {
-      if (
-        consultaAtual !== versaoConsultaEquipe ||
-        sessaoAtual !== obterVersaoSessao()
-      ) {
-        return;
-      }
-
-      console.error("Erro ao carregar equipe:", erro);
-
-      const mensagem = erro.name === "AbortError"
-        ? "A consulta demorou demais ou foi cancelada. Tente novamente."
-        : erro.message || "Erro ao carregar a equipe.";
-
-      atualizarStatus(teamStatus, mensagem);
-
-      if (teamMembers) {
-        teamMembers.replaceChildren();
-      }
-
-    } finally {
-      clearTimeout(timeoutId);
-
-      if (consultaAtual === versaoConsultaEquipe) {
-        carregandoEquipe = false;
-        controladorConsulta = null;
-
-        if (refreshTeam) {
-          refreshTeam.disabled = false;
-        }
-      }
     }
+
+    const integrantes = Array.isArray(resposta.dados.integrantes)
+      ? resposta.dados.integrantes
+      : [];
+
+    renderizarEquipe(integrantes);
+
+  } catch (erro) {
+    console.error("Erro ao carregar equipe:", erro);
+
+    if (containerEquipe) {
+      containerEquipe.innerHTML = `
+        <p class="mensagem-erro">
+          Não foi possível carregar os integrantes da equipe.
+        </p>
+      `;
+    }
+
+  } finally {
+    carregandoEquipe = false;
+  }
+}
+
+function renderizarEquipe(integrantes) {
+  if (!containerEquipe) return;
+
+  containerEquipe.innerHTML = "";
+
+  if (!integrantes.length) {
+    containerEquipe.innerHTML = `
+      <p class="mensagem-vazia">
+        Nenhum integrante cadastrado.
+      </p>
+    `;
+    return;
   }
 
-  // RENDERIZAR EQUIPE
+  integrantes.forEach(integrante => {
+    if (!validarIntegrante(integrante)) return;
 
-  function renderizarEquipe(integrantes) {
-    if (!teamMembers) return;
+    const card = document.createElement("div");
+    card.className = "equipe-card";
 
-    teamMembers.replaceChildren();
+    const nome = document.createElement("h3");
+    nome.textContent = integrante.nome || "Integrante";
 
-    if (!integrantes.length) {
-      teamMembers.appendChild(
-        criarElemento(
-          "p",
-          "",
-          "Nenhum integrante cadastrado."
-        )
-      );
-      return;
-    }
+    const id = document.createElement("p");
+    id.textContent = `ID Discord: ${integrante.id}`;
 
-    const podeAdministrar = podeGerenciarCargos();
-
-    integrantes.forEach(integrante => {
-      const card = criarElemento(
-        "article",
-        "admin-member-card"
-      );
-
-      const nome = criarElemento(
-        "h4",
-        "",
-        integrante.nome || "Usuário Discord"
-      );
-
-      const id = criarElemento(
-        "p",
-        "",
-        `ID Discord: ${integrante.id}`
-      );
-
-      const nomesCargos = integrante.cargos
+    const cargos = document.createElement("p");
+    cargos.textContent = `Cargos: ${
+      integrante.cargos
         .map(obterNomeCargo)
-        .filter(Boolean);
+        .join(", ") || "Nenhum"
+    }`;
 
-      const cargos = criarElemento(
-        "p",
-        "",
-        nomesCargos.length
-          ? `Cargos: ${nomesCargos.join(", ")}`
-          : "Cargos: nenhum"
-      );
+    const status = document.createElement("p");
+    status.textContent = integrante.ativo ? "Ativo" : "Inativo";
 
-      const status = criarElemento(
-        "span",
-        "admin-status",
-        integrante.ativo ? "Ativo" : "Inativo"
-      );
+    const acoes = document.createElement("div");
+    acoes.className = "equipe-acoes";
 
-      card.append(nome, id, cargos, status);
+    // REMOVER CARGO
+    // Não permitir remover o último cargo do integrante.
 
-      // AÇÕES EXCLUSIVAS DA FUNDAÇÃO
+    if (integrante.cargos.length > 1) {
+      integrante.cargos.forEach(cargo => {
+        const roleKey = obterChaveCargo(cargo);
+        const nomeCargo = obterNomeCargo(cargo);
 
-      if (podeAdministrar) {
-        const protegido = possuiCargoProtegido(integrante);
-
-        const acoes = criarElemento(
-          "div",
-          "admin-member-actions"
-        );
-
-        // REMOVER CARGO
-
-        integrante.cargos.forEach(cargo => {
-          const roleKey = obterChaveCargo(cargo);
-          const nomeCargo = obterNomeCargo(cargo);
-
-          if (
-            !roleKey ||
-            CARGOS_PROTEGIDOS.has(roleKey)
-          ) {
-            return;
-          }
-
-          const botaoCargo = criarBotaoAcao(
-            `Remover ${nomeCargo}`,
-            async () => {
-              const confirmado = confirm(
-                `Deseja remover o cargo "${nomeCargo}" de ${integrante.nome}?`
-              );
-
-              if (!confirmado) return;
-
-              await executarAcaoEquipe(
-                "DELETE",
-                {
-                  discord_id: integrante.id,
-                  role_key: roleKey
-                },
-                "Removendo cargo..."
-              );
-            }
-          );
-
-          acoes.appendChild(botaoCargo);
-        });
-
-        // ATIVAR OU DESATIVAR
-
-        const botaoStatus = criarBotaoAcao(
-          integrante.ativo ? "Desativar integrante" : "Ativar integrante",
-          async () => {
-            const novoStatus = !integrante.ativo;
-
-            const confirmado = confirm(
-              novoStatus
-                ? `Deseja reativar ${integrante.nome}?`
-                : `Deseja desativar ${integrante.nome}?`
-            );
-
-            if (!confirmado) return;
-
-            await executarAcaoEquipe(
-              "PATCH",
-              {
-                discord_id: integrante.id,
-                active: novoStatus
-              },
-              novoStatus
-                ? "Ativando integrante..."
-                : "Desativando integrante..."
-            );
-          }
-        );
-
-        botaoStatus.disabled = protegido && integrante.ativo;
-
-        if (protegido && integrante.ativo) {
-          botaoStatus.title =
-            "Integrantes com cargos protegidos não podem ser desativados.";
-        } else if (protegido && !integrante.ativo) {
-          botaoStatus.title =
-            "Você pode reativar este integrante.";
+        if (
+          !roleKey ||
+          CARGOS_PROTEGIDOS.has(roleKey)
+        ) {
+          return;
         }
 
-        acoes.appendChild(botaoStatus);
-
-        // REMOVER DA EQUIPE
-
-        const botaoRemover = criarBotaoAcao(
-          "Remover da equipe",
+        const botaoCargo = criarBotaoAcao(
+          `Remover ${nomeCargo}`,
           async () => {
             const confirmado = confirm(
-              `Deseja realmente remover ${integrante.nome} da equipe? A conta será desativada e os cargos serão preservados.`
+              `Deseja remover o cargo "${nomeCargo}" de ${integrante.nome}?`
             );
 
             if (!confirmado) return;
@@ -514,278 +341,186 @@ export function inicializarEquipe({
             await executarAcaoEquipe(
               "DELETE",
               {
-                discord_id: integrante.id
+                discord_id: integrante.id,
+                role_key: roleKey
               },
-              "Removendo integrante..."
+              "Removendo cargo..."
             );
           }
         );
 
-        botaoRemover.disabled =
-          protegido || !integrante.ativo;
-
-        if (protegido) {
-          botaoRemover.title =
-            "Integrantes com cargos protegidos não podem ser removidos.";
-        }
-
-        acoes.appendChild(botaoRemover);
-
-        card.appendChild(acoes);
-      }
-
-      teamMembers.appendChild(card);
-    });
-  }
-
-  // CONFIGURAR VISIBILIDADE
-
-  function configurarEquipe() {
-    if (!teamPanel) return;
-
-    const podeListar = possuiPermissao("team.manage");
-    const possuiPermissaoAtribuir =
-      possuiPermissao("roles.assign");
-
-    const podeAtribuir = podeGerenciarCargos();
-
-    if (teamListPanel) {
-      teamListPanel.hidden = !podeListar;
+        acoes.appendChild(botaoCargo);
+      });
     }
 
-    if (teamFormPanel) {
-      teamFormPanel.hidden = !podeAtribuir;
-    }
+    // ATIVAR / DESATIVAR INTEGRANTE
 
-    teamPanel.hidden =
-      !podeListar && !possuiPermissaoAtribuir;
+    const possuiProtegido = possuiCargoProtegido(integrante);
 
-    if (podeListar) {
-      carregarEquipe();
-      return;
-    }
+    if (!possuiProtegido || !integrante.ativo) {
+      const botaoStatus = criarBotaoAcao(
+        integrante.ativo
+          ? "Desativar integrante"
+          : "Ativar integrante",
+        async () => {
+          const novoStatus = !integrante.ativo;
 
-    if (podeAtribuir) {
-      atualizarStatus(
-        teamStatus,
-        "Você possui autorização para gerenciar cargos."
-      );
-      return;
-    }
+          const confirmado = confirm(
+            `Deseja ${novoStatus ? "ativar" : "desativar"} ${integrante.nome}?`
+          );
 
-    if (possuiPermissaoAtribuir) {
-      atualizarStatus(
-        teamStatus,
-        "A atribuição de cargos é exclusiva da Fundadora."
-      );
-    }
-  }
+          if (!confirmado) return;
 
-  // ENVIAR FORMULÁRIO
-
-  if (teamForm) {
-    teamForm.addEventListener("submit", async evento => {
-      evento.preventDefault();
-
-      if (enviandoFormulario) return;
-
-      if (!podeGerenciarCargos()) {
-        atualizarStatus(
-          teamFormStatus,
-          "Somente a Fundadora autorizada pode atribuir cargos."
-        );
-        return;
-      }
-
-      if (
-        !teamDiscordId ||
-        !teamUsername ||
-        !teamRole ||
-        !addTeamMember ||
-        !teamFormStatus
-      ) {
-        console.error(
-          "Elementos do formulário da equipe não encontrados."
-        );
-        return;
-      }
-
-      const discordId = teamDiscordId.value.trim();
-      const username = teamUsername.value.trim();
-      const roleKey = teamRole.value;
-
-      if (!/^\d{17,20}$/.test(discordId)) {
-        teamFormStatus.textContent =
-          "Informe um ID Discord válido.";
-        return;
-      }
-
-      // LIMITE DE 100 CARACTERES NO NOME
-
-      if (username.length > 100) {
-        teamFormStatus.textContent =
-          "O nome de usuário deve ter no máximo 100 caracteres.";
-        return;
-      }
-
-      if (!roleKey) {
-        teamFormStatus.textContent =
-          "Selecione um cargo.";
-        return;
-      }
-
-      const sessaoAtual = obterVersaoSessao();
-      const operacaoAtual = ++versaoFormulario;
-
-      enviandoFormulario = true;
-      addTeamMember.disabled = true;
-
-      teamFormStatus.textContent = "Salvando integrante...";
-
-      try {
-        const response = await fetch("/api/team", {
-          method: "POST",
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            discord_id: discordId,
-            username,
-            role_key: roleKey
-          }),
-          signal: AbortSignal.timeout(10000)
-        });
-
-        if (
-          sessaoAtual !== obterVersaoSessao() ||
-          operacaoAtual !== versaoFormulario
-        ) {
-          return;
-        }
-
-        if (response.status === 401) {
-          aoExpirarSessao();
-          return;
-        }
-
-        const dados = await lerRespostaJson(response);
-
-        if (
-          sessaoAtual !== obterVersaoSessao() ||
-          operacaoAtual !== versaoFormulario
-        ) {
-          return;
-        }
-
-        if (!dados) {
-          throw new Error(
-            "O servidor retornou uma resposta inválida."
+          await executarAcaoEquipe(
+            "PATCH",
+            {
+              discord_id: integrante.id,
+              ativo: novoStatus
+            },
+            novoStatus
+              ? "Ativando integrante..."
+              : "Desativando integrante..."
           );
         }
+      );
 
-        if (!response.ok || dados.sucesso !== true) {
-          throw new Error(
-            dados.erro || "Não foi possível salvar."
+      acoes.appendChild(botaoStatus);
+    }
+
+    // REMOVER INTEGRANTE
+
+    if (!possuiProtegido) {
+      const botaoRemover = criarBotaoAcao(
+        "Remover da equipe",
+        async () => {
+          const confirmado = confirm(
+            `Deseja remover ${integrante.nome} da equipe?`
+          );
+
+          if (!confirmado) return;
+
+          await executarAcaoEquipe(
+            "DELETE",
+            {
+              discord_id: integrante.id
+            },
+            "Removendo integrante..."
           );
         }
+      );
 
-        teamFormStatus.textContent =
-          dados.mensagem || "Operação concluída!";
-
-        teamForm.reset();
-
-        if (possuiPermissao("team.manage")) {
-          await carregarEquipe(true);
-        }
-
-      } catch (erro) {
-        if (
-          sessaoAtual !== obterVersaoSessao() ||
-          operacaoAtual !== versaoFormulario
-        ) {
-          return;
-        }
-
-        console.error(
-          "Erro ao cadastrar integrante:",
-          erro
-        );
-
-        teamFormStatus.textContent =
-          erro.name === "TimeoutError" ||
-          erro.name === "AbortError"
-            ? "A operação demorou demais. Verifique se foi concluída antes de tentar novamente."
-            : erro.message || "Erro ao salvar integrante.";
-
-      } finally {
-        if (operacaoAtual === versaoFormulario) {
-          enviandoFormulario = false;
-
-          if (addTeamMember) {
-            addTeamMember.disabled = false;
-          }
-        }
-      }
-    });
-  }
-
-  // ATUALIZAR LISTA MANUALMENTE
-
-  if (refreshTeam) {
-    refreshTeam.addEventListener("click", () => {
-      carregarEquipe(true);
-    });
-  }
-
-  // INVALIDAR DADOS DA SESSÃO
-
-  function invalidarEquipe() {
-    versaoConsultaEquipe++;
-    versaoFormulario++;
-
-    if (controladorConsulta) {
-      controladorConsulta.abort();
-      controladorConsulta = null;
+      acoes.appendChild(botaoRemover);
     }
 
-    carregandoEquipe = false;
-    enviandoFormulario = false;
-    executandoAcao = false;
+    card.appendChild(nome);
+    card.appendChild(id);
+    card.appendChild(cargos);
+    card.appendChild(status);
+    card.appendChild(acoes);
 
-    if (teamMembers) {
-      teamMembers.replaceChildren();
-    }
-
-    if (teamPanel) {
-      teamPanel.hidden = true;
-    }
-
-    if (teamForm) {
-      teamForm.reset();
-    }
-
-    if (teamFormStatus) {
-      teamFormStatus.textContent = "";
-    }
-
-    if (teamStatus) {
-      teamStatus.textContent = "";
-    }
-
-    if (refreshTeam) {
-      refreshTeam.disabled = false;
-    }
-
-    if (addTeamMember) {
-      addTeamMember.disabled = false;
-    }
-  }
-
-  return {
-    configurar: configurarEquipe,
-    invalidar: invalidarEquipe,
-    carregar: carregarEquipe
-  };
+    containerEquipe.appendChild(card);
+  });
 }
+
+// CONFIGURAR VISIBILIDADE
+
+function configurarVisibilidadeEquipe() {
+  if (!secaoEquipe) return;
+
+  secaoEquipe.hidden = false;
+}
+
+// FORMULÁRIO DE EQUIPE
+
+function configurarFormularioEquipe() {
+  if (!formularioEquipe) return;
+
+  formularioEquipe.addEventListener("submit", async evento => {
+    evento.preventDefault();
+
+    if (enviandoFormulario) return;
+
+    const discordId = campoDiscordId?.value.trim() || "";
+    const username = campoUsername?.value.trim() || "";
+    const roleKey = campoCargo?.value || "";
+
+    if (!/^\d{17,20}$/.test(discordId)) {
+      alert("Informe um ID Discord válido.");
+      return;
+    }
+
+    if (username.length > 100) {
+      alert("O nome de usuário deve ter no máximo 100 caracteres.");
+      return;
+    }
+
+    if (!roleKey) {
+      alert("Selecione um cargo.");
+      return;
+    }
+
+    enviandoFormulario = true;
+
+    const botaoEnviar = formularioEquipe.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (botaoEnviar) {
+      botaoEnviar.disabled = true;
+      botaoEnviar.textContent = "Adicionando...";
+    }
+
+    try {
+      await executarAcaoEquipe(
+        "POST",
+        {
+          discord_id: discordId,
+          username: username || null,
+          role_key: roleKey
+        },
+        "Adicionando integrante..."
+      );
+
+      formularioEquipe.reset();
+
+    } catch (erro) {
+      console.error("Erro ao adicionar integrante:", erro);
+
+    } finally {
+      enviandoFormulario = false;
+
+      if (botaoEnviar) {
+        botaoEnviar.disabled = false;
+        botaoEnviar.textContent = "Adicionar integrante";
+      }
+    }
+  });
+}
+
+// ATUALIZAR LISTA
+
+function configurarAtualizacaoEquipe() {
+  if (!botaoAtualizarEquipe) return;
+
+  botaoAtualizarEquipe.addEventListener("click", carregarEquipe);
+}
+
+// INVALIDAR DADOS DA EQUIPE
+
+function invalidarEquipe() {
+  if (containerEquipe) {
+    containerEquipe.innerHTML = "";
+  }
+
+  if (formularioEquipe) {
+    formularioEquipe.reset();
+  }
+}
+
+// INICIALIZAÇÃO
+
+configurarVisibilidadeEquipe();
+configurarFormularioEquipe();
+configurarAtualizacaoEquipe();
+carregarEquipe();
+
