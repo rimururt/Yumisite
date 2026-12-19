@@ -158,8 +158,10 @@ export function configurarAutenticacao({
       }
 
       if (!resposta.ok && resposta.status >= 500) {
-        loginStatus.textContent =
-          mensagemErroServidor(resposta.status);
+        desconectarUsuario(
+          mensagemRetorno ||
+          mensagemErroServidor(resposta.status)
+        );
 
         return;
       }
@@ -180,12 +182,13 @@ export function configurarAutenticacao({
 
       console.error("Erro ao verificar sessão:", erro);
 
-      loginStatus.textContent =
+      desconectarUsuario(
         mensagemRetorno ||
         mensagemDeErro(
           erro,
           "Não foi possível verificar o acesso. Verifique sua conexão e tente novamente."
-        );
+        )
+      );
 
     } finally {
       clearTimeout(temporizador);
@@ -287,14 +290,6 @@ export function configurarAutenticacao({
           botaoLogout.disabled = false;
         }
       }
-    });
-  }
-
-  // BOTÃO DE RECUPERAÇÃO DA VERIFICAÇÃO
-
-  if (botaoLogin) {
-    botaoLogin.addEventListener("contextmenu", evento => {
-      evento.preventDefault();
     });
   }
 
