@@ -123,6 +123,7 @@ function identidadeDiscordValida(usuario) {
 }
 
 // INICIAR LOGIN
+
 async function iniciarLogin(request, env) {
   if (!env?.DB) {
     return respostaJSON({
@@ -181,6 +182,7 @@ async function iniciarLogin(request, env) {
 }
 
 // RETORNO DO DISCORD
+
 async function callbackLogin(request, env) {
   const headers = {
     "Set-Cookie": removerCookieEstado()
@@ -216,7 +218,6 @@ async function callbackLogin(request, env) {
     const stateHash = await gerarHash(state);
     const agora = new Date().toISOString();
 
-    // CONSUMIR O ESTADO UMA ÚNICA VEZ
     const consumo = await env.DB.prepare(`
       DELETE FROM oauth_states
       WHERE state_hash = ?
@@ -251,7 +252,6 @@ async function callbackLogin(request, env) {
       }, 503, headers);
     }
 
-    // TROCAR CÓDIGO POR TOKEN
     const parametros = new URLSearchParams({
       client_id: env.DISCORD_CLIENT_ID,
       client_secret: env.DISCORD_CLIENT_SECRET,
@@ -292,7 +292,6 @@ async function callbackLogin(request, env) {
       throw new Error("Token Discord inválido.");
     }
 
-    // CONSULTAR USUÁRIO DISCORD
     const respostaUsuario = await fetch(DISCORD_USER, {
       headers: {
         Authorization: `Bearer ${dadosToken.access_token}`
@@ -320,7 +319,6 @@ async function callbackLogin(request, env) {
       .trim()
       .slice(0, 100);
 
-    // VERIFICAR AUTORIZAÇÃO
     const autorizado = await env.DB.prepare(`
       SELECT discord_id, active
       FROM admin_users
@@ -335,7 +333,6 @@ async function callbackLogin(request, env) {
       }, 403, headers);
     }
 
-    // CONFERIR CARGOS VÁLIDOS
     const cargosResultado = await env.DB.prepare(`
       SELECT ur.role_key
       FROM admin_user_roles ur
@@ -361,7 +358,8 @@ async function callbackLogin(request, env) {
       Date.now() + DURACAO_SESSAO
     ).toISOString();
 
-    // ATUALIZAR USUÁRIO E CRIAR SESSÃO
+    // ATUALIZAR USUÁRIO, CRIAR SESSÃO E REGISTRAR LOGIN
+
     const resultados = await env.DB.batch([
       env.DB.prepare(`
         UPDATE admin_users
@@ -395,6 +393,25 @@ async function callbackLogin(request, env) {
         tokenHash,
         expiracao,
         usuarioDiscord.id
+      ),
+
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          actor_id,
+          action,
+          target_id,
+          details
+        )
+        SELECT ?, ?, ?, ?
+        WHERE changes() = 1
+      `).bind(
+        usuarioDiscord.id,
+        "auth.login",
+        usuarioDiscord.id,
+        JSON.stringify({
+          username: nomeUsuario,
+          origem: "discord_oauth"
+        })
       )
     ]);
 
@@ -407,7 +424,6 @@ async function callbackLogin(request, env) {
       }, 403, headers);
     }
 
-    // CRIAR COOKIE DE SESSÃO
     return redirecionar("/admin.html", {
       "Set-Cookie": [
         removerCookieEstado(),
@@ -436,6 +452,7 @@ async function callbackLogin(request, env) {
 }
 
 // CONSULTAR SESSÃO
+
 async function consultarSessao(request, env) {
   if (!env?.DB) {
     return respostaJSON({
@@ -477,7 +494,8 @@ async function consultarSessao(request, env) {
   }
 }
 
-// ENCERRAR SESSÃO
+// ENCERRAR SESSÃO E REGISTRAR LOGOUT
+
 async function encerrarSessao(request, env) {
   if (!origemPermitida(request)) {
     return respostaJSON({
@@ -503,10 +521,43 @@ async function encerrarSessao(request, env) {
     if (token) {
       const hash = await gerarHash(token);
 
-      await env.DB.prepare(`
-        DELETE FROM admin_sessions
+      const sessao = await env.DB.prepare(`
+        SELECT discord_id
+        FROM admin_sessions
         WHERE token_hash = ?
-      `).bind(hash).run();
+        LIMIT 1
+      `).bind(hash).first();
+
+      if (sessao?.discord_id) {
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO admin_audit_logs (
+              actor_id,
+              action,
+              target_id,
+              details
+            ) VALUES (?, ?, ?, ?)
+          `).bind(
+            sessao.discord_id,
+            "auth.logout",
+            sessao.discord_id,
+            JSON.stringify({
+              origem: "painel_administrativo"
+            })
+          ),
+
+          env.DB.prepare(`
+            DELETE FROM admin_sessions
+            WHERE token_hash = ?
+          `).bind(hash)
+        ]);
+
+      } else {
+        await env.DB.prepare(`
+          DELETE FROM admin_sessions
+          WHERE token_hash = ?
+        `).bind(hash).run();
+      }
     }
 
     return respostaJSON({
@@ -525,6 +576,7 @@ async function encerrarSessao(request, env) {
 }
 
 // ROTEADOR DE AUTENTICAÇÃO
+
 export async function authRoute(request, env) {
   const url = new URL(request.url);
 
