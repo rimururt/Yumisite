@@ -1,7 +1,7 @@
 
 // YUMISITE — ROTA DE STATUS
 
-import { respostaJSON, respostaErro } from "../utils/response.js";
+import { respostaJSON } from "../utils/response.js";
 
 // CONSULTAR STATUS DO SERVIDOR E DO BANCO
 
@@ -39,9 +39,12 @@ export async function statusRoute(env) {
       erro
     );
 
-    return respostaErro(
-      "Servidor online, mas banco de dados indisponível.",
-      503
-    );
+    return respostaJSON({
+      sucesso: false,
+      online: true,
+      banco: false,
+      projeto: "YumiSite",
+      mensagem: "Servidor online, mas banco indisponível."
+    }, 503);
   }
 }
