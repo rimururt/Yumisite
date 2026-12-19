@@ -31,9 +31,8 @@ export function inicializarEquipe({
   let carregandoEquipe = false;
   let enviandoFormulario = false;
   let versaoConsultaEquipe = 0;
+  let versaoFormulario = 0;
   let controladorConsulta = null;
-
-  // LER RESPOSTA JSON COM SEGURANÇA
 
   async function lerRespostaJson(response) {
     try {
@@ -52,8 +51,6 @@ export function inicializarEquipe({
       return null;
     }
   }
-
-  // VALIDAR INTEGRANTES RECEBIDOS
 
   function validarIntegrante(integrante) {
     return (
@@ -105,14 +102,15 @@ export function inicializarEquipe({
         signal: controlador.signal
       });
 
-      if (response.status === 401) {
-        if (
-          consultaAtual === versaoConsultaEquipe &&
-          sessaoAtual === obterVersaoSessao()
-        ) {
-          aoExpirarSessao();
-        }
+      if (
+        consultaAtual !== versaoConsultaEquipe ||
+        sessaoAtual !== obterVersaoSessao()
+      ) {
+        return;
+      }
 
+      if (response.status === 401) {
+        aoExpirarSessao();
         return;
       }
 
@@ -258,14 +256,8 @@ export function inicializarEquipe({
     if (!teamPanel) return;
 
     const podeListar = possuiPermissao("team.manage");
+    const possuiPermissaoAtribuir = possuiPermissao("roles.assign");
     const podeAtribuir = podeGerenciarCargos();
-
-    if (!podeListar && !podeAtribuir) {
-      teamPanel.hidden = true;
-      return;
-    }
-
-    teamPanel.hidden = false;
 
     if (teamListPanel) {
       teamListPanel.hidden = !podeListar;
@@ -275,22 +267,25 @@ export function inicializarEquipe({
       teamFormPanel.hidden = !podeAtribuir;
     }
 
+    teamPanel.hidden = !podeListar && !possuiPermissaoAtribuir;
+
     if (podeListar) {
       carregarEquipe();
-    } else if (podeAtribuir) {
+      return;
+    }
+
+    if (podeAtribuir) {
       atualizarStatus(
         teamStatus,
         "Você possui autorização para gerenciar cargos."
       );
-    } else if (possuiPermissao("roles.assign")) {
+      return;
+    }
+
+    if (possuiPermissaoAtribuir) {
       atualizarStatus(
         teamStatus,
         "A atribuição de cargos é exclusiva da Fundadora."
-      );
-    } else {
-      atualizarStatus(
-        teamStatus,
-        "Você possui acesso de consulta à equipe."
       );
     }
   }
@@ -341,6 +336,7 @@ export function inicializarEquipe({
       }
 
       const sessaoAtual = obterVersaoSessao();
+      const operacaoAtual = ++versaoFormulario;
 
       enviandoFormulario = true;
       addTeamMember.disabled = true;
@@ -363,17 +359,26 @@ export function inicializarEquipe({
           signal: AbortSignal.timeout(10000)
         });
 
-        if (response.status === 401) {
-          if (sessaoAtual === obterVersaoSessao()) {
-            aoExpirarSessao();
-          }
+        if (
+          sessaoAtual !== obterVersaoSessao() ||
+          operacaoAtual !== versaoFormulario
+        ) {
+          return;
+        }
 
+        if (response.status === 401) {
+          aoExpirarSessao();
           return;
         }
 
         const dados = await lerRespostaJson(response);
 
-        if (sessaoAtual !== obterVersaoSessao()) return;
+        if (
+          sessaoAtual !== obterVersaoSessao() ||
+          operacaoAtual !== versaoFormulario
+        ) {
+          return;
+        }
 
         if (!dados) {
           throw new Error(
@@ -397,7 +402,12 @@ export function inicializarEquipe({
         }
 
       } catch (erro) {
-        if (sessaoAtual !== obterVersaoSessao()) return;
+        if (
+          sessaoAtual !== obterVersaoSessao() ||
+          operacaoAtual !== versaoFormulario
+        ) {
+          return;
+        }
 
         console.error("Erro ao cadastrar integrante:", erro);
 
@@ -408,13 +418,12 @@ export function inicializarEquipe({
             : erro.message || "Erro ao salvar integrante.";
 
       } finally {
-        enviandoFormulario = false;
+        if (operacaoAtual === versaoFormulario) {
+          enviandoFormulario = false;
 
-        if (
-          sessaoAtual === obterVersaoSessao() &&
-          addTeamMember
-        ) {
-          addTeamMember.disabled = false;
+          if (addTeamMember) {
+            addTeamMember.disabled = false;
+          }
         }
       }
     });
@@ -432,6 +441,7 @@ export function inicializarEquipe({
 
   function invalidarEquipe() {
     versaoConsultaEquipe++;
+    versaoFormulario++;
 
     if (controladorConsulta) {
       controladorConsulta.abort();
@@ -439,6 +449,7 @@ export function inicializarEquipe({
     }
 
     carregandoEquipe = false;
+    enviandoFormulario = false;
 
     if (teamMembers) {
       teamMembers.replaceChildren();
@@ -467,8 +478,6 @@ export function inicializarEquipe({
     if (addTeamMember) {
       addTeamMember.disabled = false;
     }
-
-    enviandoFormulario = false;
   }
 
   return {
