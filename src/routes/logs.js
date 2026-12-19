@@ -5,6 +5,8 @@ import { exigirPermissao } from "../utils/permissions.js";
 
 const LIMITE_CORPO = 16000;
 const LIMITE_PAGINA = 50;
+const PAGINA_PADRAO = 1;
+const LIMITE_PADRAO = 25;
 
 // RESPOSTA JSON
 
@@ -101,6 +103,23 @@ async function receberLogs(request, env) {
       sucesso: false,
       erro: "Banco de dados indisponível."
     }, 503);
+  }
+
+  // VALIDAR TIPO DE CONTEÚDO
+
+  const tipoConteudo = request.headers
+    .get("Content-Type") || "";
+
+  const mime = tipoConteudo
+    .toLowerCase()
+    .split(";")[0]
+    .trim();
+
+  if (mime !== "application/json") {
+    return resposta({
+      sucesso: false,
+      erro: "O conteúdo precisa ser JSON."
+    }, 415);
   }
 
   // VALIDAR TAMANHO INFORMADO
@@ -240,6 +259,26 @@ async function receberLogs(request, env) {
   }
 }
 
+// VALIDAR PARÂMETROS DE PAGINAÇÃO
+
+function obterInteiroParametro(url, nome, padrao) {
+  const valor = url.searchParams.get(nome);
+
+  if (valor === null) {
+    return padrao;
+  }
+
+  if (!/^\d+$/.test(valor)) {
+    return null;
+  }
+
+  const numero = Number(valor);
+
+  return Number.isSafeInteger(numero)
+    ? numero
+    : null;
+}
+
 // CONSULTAR LOGS ADMINISTRATIVOS
 
 async function consultarLogs(request, env) {
@@ -262,13 +301,22 @@ async function consultarLogs(request, env) {
 
   const url = new URL(request.url);
 
-  const pagina = Number(url.searchParams.get("pagina") || 1);
-  const limite = Number(url.searchParams.get("limite") || 25);
+  const pagina = obterInteiroParametro(
+    url,
+    "pagina",
+    PAGINA_PADRAO
+  );
+
+  const limite = obterInteiroParametro(
+    url,
+    "limite",
+    LIMITE_PADRAO
+  );
 
   if (
-    !Number.isSafeInteger(pagina) ||
+    pagina === null ||
     pagina < 1 ||
-    !Number.isSafeInteger(limite) ||
+    limite === null ||
     limite < 1 ||
     limite > LIMITE_PAGINA
   ) {
@@ -278,20 +326,50 @@ async function consultarLogs(request, env) {
     }, 400);
   }
 
-  const deslocamento = (pagina - 1) * limite;
-
-  if (!Number.isSafeInteger(deslocamento)) {
-    return resposta({
-      sucesso: false,
-      erro: "Página inválida."
-    }, 400);
-  }
-
   try {
+    // CONTAR REGISTROS
+
     const totalResultado = await env.DB.prepare(`
       SELECT COUNT(*) AS total
       FROM yumi_logs
     `).first();
+
+    const total = Number(totalResultado?.total);
+
+    if (
+      !Number.isSafeInteger(total) ||
+      total < 0
+    ) {
+      throw new Error("Contagem de logs inválida.");
+    }
+
+    const paginas = Math.max(
+      1,
+      Math.ceil(total / limite)
+    );
+
+    // EVITAR OFFSET FORA DO INTERVALO EXISTENTE
+
+    if (pagina > paginas) {
+      return resposta({
+        sucesso: true,
+        pagina: paginas,
+        limite,
+        total,
+        logs: []
+      });
+    }
+
+    const deslocamento = (pagina - 1) * limite;
+
+    if (!Number.isSafeInteger(deslocamento)) {
+      return resposta({
+        sucesso: false,
+        erro: "Página inválida."
+      }, 400);
+    }
+
+    // CONSULTAR REGISTROS
 
     const resultado = await env.DB.prepare(`
       SELECT
@@ -313,12 +391,18 @@ async function consultarLogs(request, env) {
       deslocamento
     ).all();
 
+    const registros = resultado.results;
+
+    if (!Array.isArray(registros)) {
+      throw new Error("Resultado de logs inválido.");
+    }
+
     return resposta({
       sucesso: true,
       pagina,
       limite,
-      total: totalResultado?.total || 0,
-      logs: resultado.results || []
+      total,
+      logs: registros
     });
 
   } catch (erro) {
