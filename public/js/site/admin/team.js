@@ -29,6 +29,7 @@ export function inicializarEquipe({
   } = elementos;
 
   let carregandoEquipe = false;
+  let enviandoFormulario = false;
   let versaoConsultaEquipe = 0;
   let controladorConsulta = null;
 
@@ -36,10 +37,34 @@ export function inicializarEquipe({
 
   async function lerRespostaJson(response) {
     try {
-      return await response.json();
+      const dados = await response.json();
+
+      if (
+        !dados ||
+        typeof dados !== "object" ||
+        Array.isArray(dados)
+      ) {
+        return null;
+      }
+
+      return dados;
     } catch {
       return null;
     }
+  }
+
+  // VALIDAR INTEGRANTES RECEBIDOS
+
+  function validarIntegrante(integrante) {
+    return (
+      integrante &&
+      typeof integrante === "object" &&
+      !Array.isArray(integrante) &&
+      typeof integrante.id === "string" &&
+      typeof integrante.nome === "string" &&
+      typeof integrante.ativo === "boolean" &&
+      Array.isArray(integrante.cargos)
+    );
   }
 
   // CONSULTAR EQUIPE
@@ -101,7 +126,7 @@ export function inicializarEquipe({
         return;
       }
 
-      if (!dados || typeof dados !== "object") {
+      if (!dados) {
         throw new Error(
           "O servidor retornou uma resposta inválida."
         );
@@ -113,15 +138,20 @@ export function inicializarEquipe({
         );
       }
 
-      const integrantes = Array.isArray(dados.equipe)
-        ? dados.equipe
-        : [];
+      if (
+        !Array.isArray(dados.equipe) ||
+        !dados.equipe.every(validarIntegrante)
+      ) {
+        throw new Error(
+          "Os dados da equipe estão em formato inválido."
+        );
+      }
 
-      renderizarEquipe(integrantes);
+      renderizarEquipe(dados.equipe);
 
       atualizarStatus(
         teamStatus,
-        `${integrantes.length} integrante(s) cadastrado(s).`
+        `${dados.equipe.length} integrante(s) cadastrado(s).`
       );
 
     } catch (erro) {
@@ -187,13 +217,21 @@ export function inicializarEquipe({
         `ID Discord: ${integrante.id || "Não informado"}`
       );
 
-      const nomesCargos = Array.isArray(integrante.cargos)
-        ? integrante.cargos.map(cargo =>
-            typeof cargo === "string"
-              ? cargo
-              : cargo.nome || cargo.role_key || cargo.chave
-          ).filter(Boolean)
-        : [];
+      const nomesCargos = integrante.cargos.map(cargo => {
+        if (typeof cargo === "string") {
+          return cargo;
+        }
+
+        if (
+          cargo &&
+          typeof cargo === "object" &&
+          !Array.isArray(cargo)
+        ) {
+          return cargo.nome || cargo.role_key || cargo.chave || "";
+        }
+
+        return "";
+      }).filter(Boolean);
 
       const cargos = criarElemento(
         "p",
@@ -239,9 +277,7 @@ export function inicializarEquipe({
 
     if (podeListar) {
       carregarEquipe();
-    }
-
-    if (podeAtribuir) {
+    } else if (podeAtribuir) {
       atualizarStatus(
         teamStatus,
         "Você possui autorização para gerenciar cargos."
@@ -264,6 +300,8 @@ export function inicializarEquipe({
   if (teamForm) {
     teamForm.addEventListener("submit", async evento => {
       evento.preventDefault();
+
+      if (enviandoFormulario) return;
 
       if (!podeGerenciarCargos()) {
         atualizarStatus(
@@ -304,7 +342,9 @@ export function inicializarEquipe({
 
       const sessaoAtual = obterVersaoSessao();
 
+      enviandoFormulario = true;
       addTeamMember.disabled = true;
+
       teamFormStatus.textContent = "Salvando integrante...";
 
       try {
@@ -335,7 +375,7 @@ export function inicializarEquipe({
 
         if (sessaoAtual !== obterVersaoSessao()) return;
 
-        if (!dados || typeof dados !== "object") {
+        if (!dados) {
           throw new Error(
             "O servidor retornou uma resposta inválida."
           );
@@ -364,10 +404,12 @@ export function inicializarEquipe({
         teamFormStatus.textContent =
           erro.name === "TimeoutError" ||
           erro.name === "AbortError"
-            ? "A operação demorou demais. Tente novamente."
+            ? "A operação demorou demais. Verifique se foi concluída antes de tentar novamente."
             : erro.message || "Erro ao salvar integrante.";
 
       } finally {
+        enviandoFormulario = false;
+
         if (
           sessaoAtual === obterVersaoSessao() &&
           addTeamMember
@@ -425,6 +467,8 @@ export function inicializarEquipe({
     if (addTeamMember) {
       addTeamMember.disabled = false;
     }
+
+    enviandoFormulario = false;
   }
 
   return {
