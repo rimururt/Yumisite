@@ -295,8 +295,7 @@ async function callbackLogin(request, env) {
     // CONSULTAR USUÁRIO DISCORD
     const respostaUsuario = await fetch(DISCORD_USER, {
       headers: {
-        Authorization: `Bearer ${dadosToken.access_token}
-`
+        Authorization: `Bearer ${dadosToken.access_token}`
       },
       signal: AbortSignal.timeout(10000)
     });
