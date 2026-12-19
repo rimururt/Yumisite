@@ -1,12 +1,15 @@
 
-/* YUMISITE — BIBLIOTECA DE COMANDOS */
+/* ========================================
+   YUMISITE — BIBLIOTECA DE COMANDOS
+   SAKURA PREMIUM
+======================================== */
 
 /* ESTRUTURA */
 
 .commands-page {
   box-sizing: border-box;
   width: 92%;
-  max-width: 1100px;
+  max-width: var(--largura-conteudo);
   margin: 0 auto;
   padding: 65px 0;
 }
@@ -14,48 +17,63 @@
 /* INTRODUÇÃO */
 
 .commands-intro {
-  text-align: center;
   margin-bottom: 40px;
+  text-align: center;
 }
 
 .commands-intro h1 {
-  color: #c76591;
+  margin: 0 0 15px;
+
+  color: var(--rosa-profundo);
   font-size: clamp(28px, 5vw, 42px);
   line-height: 1.2;
-  margin: 0 0 15px;
 }
 
 .commands-intro p {
-  color: #69545f;
+  max-width: 650px;
+  margin: 0 auto;
+
+  color: var(--texto-suave);
   line-height: 1.8;
 }
 
-/* PESQUISA */
+/* CONTROLES */
 
 .commands-controls {
   margin-bottom: 35px;
 }
 
+/* PESQUISA */
+
 #commandSearch {
   display: block;
   box-sizing: border-box;
+
   width: 100%;
   min-width: 0;
   padding: 15px 18px;
-  border: 1px solid #edc2d5;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #51434b;
+
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-medio);
+
+  background: var(--branco);
+  color: var(--texto);
+
   font-size: 15px;
+
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+#commandSearch::placeholder {
+  color: var(--texto-suave);
+  opacity: .8;
 }
 
 #commandSearch:focus-visible {
-  border-color: #d879a2;
-  box-shadow: 0 0 0 3px rgba(216, 121, 162, 0.15);
-  outline: 2px solid #e9a9c5;
-  outline-offset: 2px;
+  border-color: var(--rosa-escuro);
+  box-shadow: 0 0 0 4px rgba(216, 121, 162, .13);
+  outline: none;
 }
 
 /* FILTROS */
@@ -70,7 +88,7 @@
 
 /* Os botões são estilizados em buttons.css. */
 
-/* GRADE DE COMANDOS */
+/* GRADE */
 
 .commands-grid {
   display: grid;
@@ -78,8 +96,9 @@
     auto-fit,
     minmax(min(240px, 100%), 1fr)
   );
-  gap: 22px;
+
   width: 100%;
+  gap: 22px;
 }
 
 /* CARTÕES */
@@ -88,41 +107,55 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 25px;
-  background: #ffffff;
-  border: 1px solid #f5dce7;
-  border-radius: 18px;
-  box-shadow: 0 8px 25px rgba(190, 110, 145, 0.08);
+
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-medio);
+  box-shadow: var(--sombra-card);
+
   overflow-wrap: anywhere;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease;
 }
 
 .command-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(190, 110, 145, 0.13);
+  border-color: var(--rosa);
+  box-shadow: 0 14px 32px rgba(150, 75, 110, .12);
 }
 
 .command-card h3 {
-  color: #c76591;
+  margin: 0 0 12px;
+
+  color: var(--rosa-profundo);
   font-size: 19px;
   line-height: 1.4;
-  margin: 0 0 12px;
 }
 
 .command-card p {
-  color: #69545f;
+  margin: 0 0 18px;
+
+  color: var(--texto-suave);
   font-size: 14px;
   line-height: 1.7;
-  margin: 0 0 18px;
 }
 
 .command-card code {
   display: inline-block;
+
   max-width: 100%;
   margin: 4px 3px 4px 0;
   padding: 6px 10px;
-  border-radius: 8px;
-  background: #fff0f6;
-  color: #b65380;
+
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+
+  background: var(--rosa-claro);
+  color: var(--rosa-profundo);
+
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -152,6 +185,10 @@
 
   .command-card {
     padding: 18px;
+  }
+
+  #commandSearch {
+    padding: 13px 15px;
   }
 }
 
