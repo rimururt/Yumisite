@@ -71,12 +71,11 @@ function mensagemErroServidor(status) {
 }
 
 function mensagemDeErro(erro, alternativa) {
-  if (erro?.name === "TimeoutError") {
-    return "A solicitação demorou demais. Tente novamente.";
-  }
-
-  if (erro?.name === "AbortError") {
-    return "A solicitação foi interrompida. Tente novamente.";
+  if (
+    erro?.name === "TimeoutError" ||
+    erro?.name === "AbortError"
+  ) {
+    return "A solicitação demorou demais ou foi interrompida. Tente novamente.";
   }
 
   return alternativa;
@@ -94,22 +93,58 @@ export function configurarAutenticacao({
   let verificacaoEmAndamento = false;
   let logoutEmAndamento = false;
 
+  let versaoAutenticacao = 0;
+  let controladorVerificacao = null;
+
+  function invalidarVerificacao() {
+    versaoAutenticacao++;
+
+    if (controladorVerificacao) {
+      controladorVerificacao.abort();
+      controladorVerificacao = null;
+    }
+
+    verificacaoEmAndamento = false;
+  }
+
   async function verificarSessao() {
     if (verificacaoEmAndamento) return;
 
     verificacaoEmAndamento = true;
 
+    const consultaAtual = ++versaoAutenticacao;
+    const controlador = new AbortController();
+
+    controladorVerificacao = controlador;
+
+    const temporizador = setTimeout(
+      () => controlador.abort(),
+      TEMPO_LIMITE
+    );
+
     loginStatus.textContent = "Verificando autenticação...";
+
+    if (botaoLogin) {
+      botaoLogin.disabled = true;
+    }
 
     try {
       const resposta = await fetch("/api/auth/me", {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
-        signal: AbortSignal.timeout(TEMPO_LIMITE)
+        signal: controlador.signal
       });
 
+      if (consultaAtual !== versaoAutenticacao) {
+        return;
+      }
+
       const dados = await lerJSON(resposta);
+
+      if (consultaAtual !== versaoAutenticacao) {
+        return;
+      }
 
       if (
         resposta.ok &&
@@ -123,9 +158,9 @@ export function configurarAutenticacao({
       }
 
       if (!resposta.ok && resposta.status >= 500) {
-        desconectarUsuario(
-          mensagemErroServidor(resposta.status)
-        );
+        loginStatus.textContent =
+          mensagemErroServidor(resposta.status);
+
         return;
       }
 
@@ -133,87 +168,135 @@ export function configurarAutenticacao({
         mensagemRetorno ||
         (
           resposta.ok && !dados
-            ? "O servidor retornou dados inválidos. Tente entrar novamente."
+            ? "O servidor retornou dados inválidos. Tente novamente."
             : "Entre com sua conta Discord para acessar o painel."
         )
       );
 
     } catch (erro) {
+      if (consultaAtual !== versaoAutenticacao) {
+        return;
+      }
+
       console.error("Erro ao verificar sessão:", erro);
 
-      desconectarUsuario(
+      loginStatus.textContent =
         mensagemRetorno ||
         mensagemDeErro(
           erro,
           "Não foi possível verificar o acesso. Verifique sua conexão e tente novamente."
-        )
-      );
+        );
 
     } finally {
-      verificacaoEmAndamento = false;
+      clearTimeout(temporizador);
+
+      if (consultaAtual === versaoAutenticacao) {
+        verificacaoEmAndamento = false;
+        controladorVerificacao = null;
+
+        if (botaoLogin) {
+          botaoLogin.disabled = false;
+        }
+      }
     }
   }
 
-  botaoLogin.addEventListener("click", () => {
-    if (botaoLogin.disabled) return;
-
-    botaoLogin.disabled = true;
-
-    loginStatus.textContent =
-      "Redirecionando para o Discord...";
-
-    window.location.assign("/api/auth/discord");
-  });
-
-  botaoLogout.addEventListener("click", async () => {
-    if (logoutEmAndamento || botaoLogout.disabled) {
-      return;
-    }
-
-    logoutEmAndamento = true;
-    botaoLogout.disabled = true;
-
-    loginStatus.textContent = "Encerrando sessão...";
-
-    try {
-      const resposta = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: AbortSignal.timeout(TEMPO_LIMITE)
-      });
-
-      const dados = await lerJSON(resposta);
-
-      if (!resposta.ok) {
-        throw new Error(
-          dados?.erro ||
-          mensagemErroServidor(resposta.status)
-        );
+  if (botaoLogin) {
+    botaoLogin.addEventListener("click", () => {
+      if (
+        botaoLogin.disabled ||
+        verificacaoEmAndamento ||
+        logoutEmAndamento
+      ) {
+        return;
       }
 
-      if (dados?.sucesso !== true) {
-        throw new Error(
-          "O servidor não confirmou o encerramento da sessão."
-        );
+      invalidarVerificacao();
+
+      botaoLogin.disabled = true;
+
+      loginStatus.textContent =
+        "Redirecionando para o Discord...";
+
+      window.location.assign("/api/auth/discord");
+    });
+  }
+
+  if (botaoLogout) {
+    botaoLogout.addEventListener("click", async () => {
+      if (
+        logoutEmAndamento ||
+        botaoLogout.disabled
+      ) {
+        return;
       }
 
-      desconectarUsuario(
-        "Você saiu da sua conta Discord."
-      );
+      invalidarVerificacao();
 
-    } catch (erro) {
-      console.error("Erro ao encerrar sessão:", erro);
+      logoutEmAndamento = true;
+      botaoLogout.disabled = true;
 
-      desconectarUsuario(
-        "Não foi possível confirmar o encerramento da sessão. O painel foi ocultado neste navegador. Tente entrar novamente."
-      );
+      const operacaoLogout = ++versaoAutenticacao;
 
-    } finally {
-      logoutEmAndamento = false;
-      botaoLogout.disabled = false;
-    }
-  });
+      loginStatus.textContent = "Encerrando sessão...";
+
+      try {
+        const resposta = await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({}),
+          signal: AbortSignal.timeout(TEMPO_LIMITE)
+        });
+
+        const dados = await lerJSON(resposta);
+
+        if (operacaoLogout !== versaoAutenticacao) {
+          return;
+        }
+
+        if (!resposta.ok || dados?.sucesso !== true) {
+          throw new Error(
+            dados?.erro ||
+            mensagemErroServidor(resposta.status)
+          );
+        }
+
+        desconectarUsuario(
+          "Você saiu da sua conta Discord."
+        );
+
+      } catch (erro) {
+        if (operacaoLogout !== versaoAutenticacao) {
+          return;
+        }
+
+        console.error("Erro ao encerrar sessão:", erro);
+
+        desconectarUsuario(
+          "Não foi possível confirmar o encerramento da sessão no servidor. O painel foi ocultado neste navegador. Entre novamente para verificar o acesso."
+        );
+
+      } finally {
+        logoutEmAndamento = false;
+
+        if (botaoLogout) {
+          botaoLogout.disabled = false;
+        }
+      }
+    });
+  }
+
+  // BOTÃO DE RECUPERAÇÃO DA VERIFICAÇÃO
+
+  if (botaoLogin) {
+    botaoLogin.addEventListener("contextmenu", evento => {
+      evento.preventDefault();
+    });
+  }
 
   verificarSessao();
 }
