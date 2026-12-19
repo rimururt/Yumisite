@@ -44,11 +44,17 @@ async function lerJsonLimitado(request) {
     Number.isFinite(tamanhoInformado) &&
     tamanhoInformado > LIMITE_JSON
   ) {
-    return { erro: "Corpo da requisição muito grande.", status: 413 };
+    return {
+      erro: "Corpo da requisição muito grande.",
+      status: 413
+    };
   }
 
   if (!request.body) {
-    return { erro: "Corpo da requisição vazio.", status: 400 };
+    return {
+      erro: "Corpo da requisição vazio.",
+      status: 400
+    };
   }
 
   const leitor = request.body.getReader();
@@ -216,7 +222,12 @@ async function adicionarIntegrante(request, env) {
   const tipoConteudo = request.headers
     .get("Content-Type") || "";
 
-  if (!tipoConteudo.toLowerCase().startsWith("application/json")) {
+  const mime = tipoConteudo
+    .toLowerCase()
+    .split(";")[0]
+    .trim();
+
+  if (mime !== "application/json") {
     return resposta({
       sucesso: false,
       erro: "O conteúdo precisa ser JSON."
@@ -325,8 +336,6 @@ async function adicionarIntegrante(request, env) {
       LIMIT 1
     `).bind(discordId).first();
 
-    // NÃO PERMITIR ATRIBUIÇÃO A CONTA DESATIVADA
-
     if (existente && existente.active !== 1) {
       return resposta({
         sucesso: false,
@@ -334,7 +343,7 @@ async function adicionarIntegrante(request, env) {
       }, 409);
     }
 
-    // VERIFICAR SE JÁ POSSUI O CARGO
+    // VERIFICAR CARGO JÁ EXISTENTE
 
     const cargoExistente = await env.DB.prepare(`
       SELECT 1
@@ -358,7 +367,7 @@ async function adicionarIntegrante(request, env) {
     if (!existente) {
       operacoes.push(
         env.DB.prepare(`
-          INSERT INTO admin_users (
+          INSERT OR IGNORE INTO admin_users (
             discord_id,
             username,
             role,
@@ -385,46 +394,81 @@ async function adicionarIntegrante(request, env) {
       );
     }
 
-    // ATRIBUIR CARGO
+    // ATRIBUIR CARGO SEM DUPLICAR
+
+    const indiceCargo = operacoes.length;
 
     operacoes.push(
       env.DB.prepare(`
-        INSERT INTO admin_user_roles (
+        INSERT OR IGNORE INTO admin_user_roles (
           discord_id,
           role_key,
           assigned_by
-        ) VALUES (?, ?, ?)
+        )
+        SELECT ?, ?, ?
+        WHERE EXISTS (
+          SELECT 1
+          FROM admin_users
+          WHERE discord_id = ?
+            AND active = 1
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM admin_user_roles
+          WHERE discord_id = ?
+            AND role_key = ?
+        )
       `).bind(
         discordId,
         roleKey,
-        acesso.usuario.discord_id
+        acesso.usuario.discord_id,
+        discordId,
+        discordId,
+        roleKey
       )
     );
 
-    // REGISTRAR AUDITORIA
+    // AUDITORIA APENAS SE O CARGO FOI INSERIDO
 
     operacoes.push(
-      prepararAuditoria(
-        env,
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          actor_id,
+          action,
+          target_id,
+          details
+        )
+        SELECT ?, ?, ?, ?
+        WHERE changes() = 1
+      `).bind(
         acesso.usuario.discord_id,
         existente
           ? "team.role_added"
           : "team.member_added",
         discordId,
-        {
+        JSON.stringify({
           role_key: roleKey,
           role_name: cargo.display_name,
           username:
             username ||
             existente?.username ||
             "Usuário Discord"
-        }
+        })
       )
     );
 
     // EXECUTAR OPERAÇÕES ATOMICAMENTE
 
-    await env.DB.batch(operacoes);
+    const resultados = await env.DB.batch(operacoes);
+
+    const resultadoCargo = resultados?.[indiceCargo];
+
+    if (resultadoCargo?.meta?.changes !== 1) {
+      return resposta({
+        sucesso: false,
+        erro: "O cargo já existe ou a conta foi alterada. Atualize a equipe e tente novamente."
+      }, 409);
+    }
 
     return resposta({
       sucesso: true,
@@ -441,7 +485,7 @@ async function adicionarIntegrante(request, env) {
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível concluir a operação. Nenhuma alteração parcial foi confirmada."
+      erro: "Não foi possível concluir a operação."
     }, 500);
   }
 }
