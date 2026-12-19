@@ -103,6 +103,25 @@ function origemPermitida(request) {
   }
 }
 
+function configuracaoOAuthValida(env, exigirSecret = false) {
+  return Boolean(
+    env?.DISCORD_CLIENT_ID &&
+    env?.DISCORD_REDIRECT_URI &&
+    (!exigirSecret || env?.DISCORD_CLIENT_SECRET)
+  );
+}
+
+function identidadeDiscordValida(usuario) {
+  return Boolean(
+    usuario &&
+    typeof usuario === "object" &&
+    typeof usuario.id === "string" &&
+    /^\d{17,20}$/.test(usuario.id) &&
+    typeof usuario.username === "string" &&
+    usuario.username.trim().length > 0
+  );
+}
+
 // INICIAR LOGIN
 async function iniciarLogin(request, env) {
   if (!env?.DB) {
@@ -112,10 +131,7 @@ async function iniciarLogin(request, env) {
     }, 503);
   }
 
-  if (
-    !env.DISCORD_CLIENT_ID ||
-    !env.DISCORD_REDIRECT_URI
-  ) {
+  if (!configuracaoOAuthValida(env)) {
     return respostaJSON({
       sucesso: false,
       erro: "Autenticação Discord não configurada."
@@ -228,11 +244,7 @@ async function callbackLogin(request, env) {
       }, 400, headers);
     }
 
-    if (
-      !env.DISCORD_CLIENT_ID ||
-      !env.DISCORD_CLIENT_SECRET ||
-      !env.DISCORD_REDIRECT_URI
-    ) {
+    if (!configuracaoOAuthValida(env, true)) {
       return respostaJSON({
         sucesso: false,
         erro: "Configuração OAuth2 incompleta."
@@ -261,20 +273,30 @@ async function callbackLogin(request, env) {
       throw new Error("Falha na troca do código OAuth2.");
     }
 
-    const dadosToken = await respostaToken.json();
+    let dadosToken;
+
+    try {
+      dadosToken = await respostaToken.json();
+    } catch {
+      throw new Error("Resposta inválida do serviço OAuth2.");
+    }
 
     if (
       !dadosToken ||
       typeof dadosToken.access_token !== "string" ||
-      !dadosToken.access_token
+      !dadosToken.access_token ||
+      dadosToken.access_token.length > 4096 ||
+      typeof dadosToken.token_type !== "string" ||
+      dadosToken.token_type.toLowerCase() !== "bearer"
     ) {
-      throw new Error("Token Discord não recebido.");
+      throw new Error("Token Discord inválido.");
     }
 
     // CONSULTAR USUÁRIO DISCORD
     const respostaUsuario = await fetch(DISCORD_USER, {
       headers: {
-        Authorization: `Bearer ${dadosToken.access_token}`
+        Authorization: `Bearer ${dadosToken.access_token}
+`
       },
       signal: AbortSignal.timeout(10000)
     });
@@ -283,21 +305,21 @@ async function callbackLogin(request, env) {
       throw new Error("Falha ao consultar usuário Discord.");
     }
 
-    const usuarioDiscord = await respostaUsuario.json();
+    let usuarioDiscord;
 
-    if (
-      !usuarioDiscord ||
-      typeof usuarioDiscord.id !== "string" ||
-      !/^\d{17,20}$/.test(usuarioDiscord.id)
-    ) {
+    try {
+      usuarioDiscord = await respostaUsuario.json();
+    } catch {
+      throw new Error("Resposta inválida da identidade Discord.");
+    }
+
+    if (!identidadeDiscordValida(usuarioDiscord)) {
       throw new Error("Identidade Discord inválida.");
     }
 
-    const nomeUsuario =
-      typeof usuarioDiscord.username === "string" &&
-      usuarioDiscord.username.trim()
-        ? usuarioDiscord.username.trim().slice(0, 100)
-        : "Usuário Discord";
+    const nomeUsuario = usuarioDiscord.username
+      .trim()
+      .slice(0, 100);
 
     // VERIFICAR AUTORIZAÇÃO
     const autorizado = await env.DB.prepare(`
@@ -341,8 +363,6 @@ async function callbackLogin(request, env) {
     ).toISOString();
 
     // ATUALIZAR USUÁRIO E CRIAR SESSÃO
-    // A SESSÃO SÓ É INSERIDA SE A CONTA
-    // CONTINUAR ATIVA E POSSUIR CARGO VÁLIDO.
     const resultados = await env.DB.batch([
       env.DB.prepare(`
         UPDATE admin_users
@@ -388,7 +408,7 @@ async function callbackLogin(request, env) {
       }, 403, headers);
     }
 
-    // APAGAR COOKIE TEMPORÁRIO E CRIAR SESSÃO
+    // CRIAR COOKIE DE SESSÃO
     return redirecionar("/admin.html", {
       "Set-Cookie": [
         removerCookieEstado(),
@@ -418,6 +438,13 @@ async function callbackLogin(request, env) {
 
 // CONSULTAR SESSÃO
 async function consultarSessao(request, env) {
+  if (!env?.DB) {
+    return respostaJSON({
+      autenticado: false,
+      erro: "Banco de dados indisponível."
+    }, 503);
+  }
+
   try {
     const sessao = await verificarSessao(request, env);
 
@@ -446,8 +473,8 @@ async function consultarSessao(request, env) {
 
     return respostaJSON({
       autenticado: false,
-      erro: "Não foi possível consultar a sessão."
-    }, 500);
+      erro: "Serviço de autenticação temporariamente indisponível."
+    }, 503);
   }
 }
 
@@ -460,14 +487,18 @@ async function encerrarSessao(request, env) {
     }, 403);
   }
 
-  try {
-    if (!env?.DB) {
-      return respostaJSON({
-        sucesso: false,
-        erro: "Banco de dados indisponível."
-      }, 503);
-    }
+  const headers = {
+    "Set-Cookie": removerCookieSessao()
+  };
 
+  if (!env?.DB) {
+    return respostaJSON({
+      sucesso: false,
+      erro: "Banco de dados indisponível."
+    }, 503, headers);
+  }
+
+  try {
     const token = lerCookie(request, "yumi_session");
 
     if (token) {
@@ -482,9 +513,7 @@ async function encerrarSessao(request, env) {
     return respostaJSON({
       sucesso: true,
       autenticado: false
-    }, 200, {
-      "Set-Cookie": removerCookieSessao()
-    });
+    }, 200, headers);
 
   } catch (erro) {
     console.error("Erro ao encerrar sessão:", erro);
@@ -492,7 +521,7 @@ async function encerrarSessao(request, env) {
     return respostaJSON({
       sucesso: false,
       erro: "Não foi possível encerrar a sessão."
-    }, 500);
+    }, 500, headers);
   }
 }
 
