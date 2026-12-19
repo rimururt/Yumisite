@@ -229,7 +229,6 @@ export function inicializarEquipe({
     );
 
     botao.type = "button";
-
     botao.addEventListener("click", aoClicar);
 
     return botao;
@@ -489,8 +488,6 @@ export function inicializarEquipe({
           }
         );
 
-        // CORREÇÃO: PERMITIR REATIVAR INTEGRANTE PROTEGIDO
-
         botaoStatus.disabled = protegido && integrante.ativo;
 
         if (protegido && integrante.ativo) {
@@ -620,6 +617,14 @@ export function inicializarEquipe({
       if (!/^\d{17,20}$/.test(discordId)) {
         teamFormStatus.textContent =
           "Informe um ID Discord válido.";
+        return;
+      }
+
+      // LIMITE DE 100 CARACTERES NO NOME
+
+      if (username.length > 100) {
+        teamFormStatus.textContent =
+          "O nome de usuário deve ter no máximo 100 caracteres.";
         return;
       }
 
