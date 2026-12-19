@@ -83,11 +83,10 @@ export async function botRoute(request, env) {
   const tipoConteudo = request.headers.get("Content-Type") || "";
 
   if (
-    !tipoConteudo
+    tipoConteudo
       .toLowerCase()
       .split(";")[0]
-      .trim()
-      .includes("application/json")
+      .trim() !== "application/json"
   ) {
     return respostaErro("O conteúdo precisa ser JSON.", 415);
   }
