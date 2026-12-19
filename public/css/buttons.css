@@ -1,47 +1,86 @@
-/* YUMISITE — BOTÕES */
 
-/* BOTÕES PRINCIPAIS */
+/* ========================================
+   YUMISITE — BOTÕES SAKURA PREMIUM
+======================================== */
 
+/* GRUPO DE BOTÕES */
+
+.hero-buttons,
 .hero-botoes {
   display: flex;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 30px;
+  gap: 14px;
+
   width: 100%;
   max-width: 100%;
+  margin-top: 30px;
 }
+
+/* BOTÃO BASE */
 
 .botao {
-  display: inline-block;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+
+  box-sizing: border-box;
   max-width: 100%;
-  padding: 14px 28px;
-  border-radius: 30px;
-  text-decoration: none;
-  font-weight: bold;
+  min-height: 48px;
+  padding: 13px 27px;
+
+  border: 1px solid transparent;
+  border-radius: 999px;
+
+  font-size: 14px;
+  font-weight: 700;
   text-align: center;
+  text-decoration: none;
+
+  cursor: pointer;
+
   transition:
-    transform 0.2s ease,
-    opacity 0.2s ease,
-    box-shadow 0.2s ease;
+    transform 0.22s ease,
+    background 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
 }
 
+/* PRINCIPAL */
+
 .botao-principal {
-  background: #d879a2;
+  background: var(--rosa-escuro);
   color: #ffffff;
+
+  box-shadow: 0 7px 18px rgba(190, 91, 137, 0.18);
 }
+
+.botao-principal:hover {
+  background: var(--rosa-profundo);
+  box-shadow: 0 10px 23px rgba(190, 91, 137, 0.24);
+}
+
+/* SECUNDÁRIO */
 
 .botao-secundario {
   background: #ffffff;
-  color: #c76591;
-  border: 1px solid #edc2d5;
+  color: var(--rosa-profundo);
+  border-color: var(--borda);
 }
 
-.botao:hover {
-  transform: translateY(-3px);
-  opacity: 0.92;
-  box-shadow: 0 5px 14px rgba(216, 121, 162, 0.16);
+.botao-secundario:hover {
+  background: #fff1f7;
+  border-color: var(--rosa-escuro);
+}
+
+/* INTERAÇÃO */
+
+@media (hover: hover) {
+  .botao:hover {
+    transform: translateY(-3px);
+  }
 }
 
 .botao:active {
@@ -49,20 +88,26 @@
   box-shadow: none;
 }
 
-/* FILTROS DA BIBLIOTECA */
+/* FILTROS */
 
 .filter-btn {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  padding: 9px 16px;
-  border: 1px solid #f1c8da;
-  border-radius: 25px;
-  background: #fffafd;
-  color: #806b76;
-  font-size: 14px;
-  font-weight: 600;
+
+  padding: 9px 17px;
+
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+
+  background: #ffffff;
+  color: var(--texto-suave);
+
+  font-size: 13px;
+  font-weight: 650;
+
   cursor: pointer;
+
   transition:
     background 0.2s ease,
     color 0.2s ease,
@@ -71,32 +116,30 @@
 }
 
 .filter-btn:hover {
-  background: #fceaf2;
-  color: #c76591;
-  border-color: #e9a9c5;
-  transform: translateY(-2px);
+  background: #fff0f6;
+  color: var(--rosa-profundo);
+  border-color: var(--rosa-escuro);
 }
 
 .filter-btn.active {
-  background: #d879a2;
+  background: var(--rosa-escuro);
   color: #ffffff;
-  border-color: #d879a2;
-  box-shadow: 0 4px 12px rgba(216, 121, 162, 0.2);
+  border-color: var(--rosa-escuro);
+  box-shadow: 0 5px 13px rgba(190, 91, 137, 0.16);
 }
 
-.filter-btn:active {
-  transform: translateY(0);
-}
+/* FOCO */
 
-.filter-btn:focus-visible,
-.botao:focus-visible {
-  outline: 3px solid #e9a9c5;
-  outline-offset: 3px;
+.botao:focus-visible,
+.filter-btn:focus-visible {
+  outline: 3px solid var(--rosa-escuro);
+  outline-offset: 4px;
 }
 
 /* RESPONSIVIDADE */
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
+  .hero-buttons,
   .hero-botoes {
     flex-direction: column;
     gap: 12px;
@@ -104,12 +147,12 @@
 
   .botao {
     width: 100%;
-    max-width: 280px;
+    max-width: 290px;
   }
 
   .filter-btn {
-    font-size: 13px;
     padding: 8px 13px;
+    font-size: 12px;
   }
 }
 
