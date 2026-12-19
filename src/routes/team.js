@@ -1,6 +1,4 @@
 
-// YUMISITE — GERENCIAMENTO DA EQUIPE
-
 import { exigirPermissao } from "../utils/permissions.js";
 
 const CARGOS_PROTEGIDOS = new Set([
@@ -9,8 +7,6 @@ const CARGOS_PROTEGIDOS = new Set([
 ]);
 
 const LIMITE_JSON = 8 * 1024;
-
-// RESPOSTA JSON
 
 function resposta(dados, status = 200) {
   return new Response(JSON.stringify(dados), {
@@ -22,8 +18,6 @@ function resposta(dados, status = 200) {
   });
 }
 
-// VERIFICAR ORIGEM
-
 function origemPermitida(request) {
   try {
     return request.headers.get("Origin") ===
@@ -32,8 +26,6 @@ function origemPermitida(request) {
     return false;
   }
 }
-
-// LER JSON COM LIMITE
 
 async function lerJsonLimitado(request) {
   const tamanhoInformado = Number(
@@ -99,8 +91,6 @@ async function lerJsonLimitado(request) {
   }
 }
 
-// VALIDAR OBJETO
-
 function dadosValidos(dados) {
   return (
     dados !== null &&
@@ -109,8 +99,6 @@ function dadosValidos(dados) {
   );
 }
 
-// VALIDAR ID DISCORD
-
 function idDiscordValido(id) {
   return (
     typeof id === "string" &&
@@ -118,14 +106,10 @@ function idDiscordValido(id) {
   );
 }
 
-// VERIFICAR FUNDADOR
-
 function ehFundador(usuario) {
   return Array.isArray(usuario?.cargos) &&
     usuario.cargos.some(c => c.chave === "fundador");
 }
-
-// AUTORIZAR OPERAÇÕES ADMINISTRATIVAS
 
 async function autorizarGerenciamento(request, env) {
   const acesso = await exigirPermissao(
@@ -207,8 +191,6 @@ async function autorizarGerenciamento(request, env) {
   };
 }
 
-// CONSULTAR EQUIPE
-
 async function listarEquipe(request, env) {
   const acesso = await exigirPermissao(
     request,
@@ -243,7 +225,7 @@ async function listarEquipe(request, env) {
       if (!integrantes[item.discord_id]) {
         integrantes[item.discord_id] = {
           id: item.discord_id,
-          nome: item.username,
+          nome: item.username || "Usuário Discord",
           ativo: item.active === 1,
           criado_em: item.created_at,
           cargos: []
@@ -272,8 +254,6 @@ async function listarEquipe(request, env) {
     }, 500);
   }
 }
-
-// ADICIONAR INTEGRANTE OU ATRIBUIR CARGO
 
 async function adicionarIntegrante(request, env) {
   const acesso = await autorizarGerenciamento(
@@ -491,8 +471,6 @@ async function adicionarIntegrante(request, env) {
   }
 }
 
-// ALTERAR STATUS DO INTEGRANTE
-
 async function alterarStatus(request, env) {
   const acesso = await autorizarGerenciamento(
     request,
@@ -581,7 +559,7 @@ async function alterarStatus(request, env) {
       if (!ativo) {
         return resposta({
           sucesso: false,
-          erro: "Não é permitido desativar integrantes com cargo protegido ou que já estejam desativados."
+          erro: "Não é permitido desativar integrantes com cargo protegido ou já desativados."
         }, 403);
       }
 
@@ -608,290 +586,7 @@ async function alterarStatus(request, env) {
   }
 }
 
-// REMOVER INTEGRANTE
-
-async function removerIntegrante(request, env) {
-  const acesso = await autorizarGerenciamento(
-    request,
-    env
-  );
-
-  if (!acesso.autorizado) {
-    return acesso.response;
-  }
-
-  const dados = acesso.dados;
-
-  if (!idDiscordValido(dados.discord_id)) {
-    return resposta({
-      sucesso: false,
-      erro: "ID Discord inválido."
-    }, 400);
-  }
-
-  const discordId = dados.discord_id.trim();
-
-  try {
-    const resultado = await env.DB.batch([
-      env.DB.prepare(`
-        UPDATE admin_users
-        SET active = 0
-        WHERE discord_id = ?
-          AND active = 1
-          AND NOT EXISTS (
-            SELECT 1
-            FROM admin_user_roles
-            WHERE discord_id = ?
-              AND role_key IN ('fundador', 'desenvolvedor')
-          )
-      `).bind(discordId, discordId),
-
-      env.DB.prepare(`
-        INSERT INTO admin_audit_logs (
-          actor_id,
-          action,
-          target_id,
-          details
-        )
-        SELECT ?, 'team.member_removed', ?, ?
-        WHERE changes() = 1
-      `).bind(
-        acesso.usuario.discord_id,
-        discordId,
-        JSON.stringify({
-          motivo: "Remoção da equipe",
-          metodo: "desativacao"
-        })
-      )
-    ]);
-
-    if (resultado?.[0]?.meta?.changes !== 1) {
-      const alvo = await env.DB.prepare(`
-        SELECT discord_id, active
-        FROM admin_users
-        WHERE discord_id = ?
-        LIMIT 1
-      `).bind(discordId).first();
-
-      if (!alvo) {
-        return resposta({
-          sucesso: false,
-          erro: "Integrante não encontrado."
-        }, 404);
-      }
-
-      return resposta({
-        sucesso: false,
-        erro: "Não é permitido remover integrantes com cargos protegidos ou já desativados."
-      }, 403);
-    }
-
-    return resposta({
-      sucesso: true,
-      mensagem: "Integrante removido da equipe. Os cargos foram preservados no banco."
-    });
-
-  } catch (erro) {
-    console.error("Erro ao remover integrante:", erro);
-
-    return resposta({
-      sucesso: false,
-      erro: "Não foi possível remover o integrante."
-    }, 500);
-  }
-}
-
-// REMOVER CARGO
-
-async function removerCargo(request, env) {
-  const acesso = await autorizarGerenciamento(
-    request,
-    env
-  );
-
-  if (!acesso.autorizado) {
-    return acesso.response;
-  }
-
-  const dados = acesso.dados;
-
-  if (
-    !idDiscordValido(dados.discord_id) ||
-    typeof dados.role_key !== "string"
-  ) {
-    return resposta({
-      sucesso: false,
-      erro: "Informe o ID Discord e o cargo."
-    }, 400);
-  }
-
-  const discordId = dados.discord_id.trim();
-  const roleKey = dados.role_key.trim();
-
-  if (!roleKey || roleKey.length > 50) {
-    return resposta({
-      sucesso: false,
-      erro: "Cargo inválido."
-    }, 400);
-  }
-
-  if (CARGOS_PROTEGIDOS.has(roleKey)) {
-    return resposta({
-      sucesso: false,
-      erro: "Esse cargo é protegido e não pode ser removido."
-    }, 403);
-  }
-
-  try {
-    const resultado = await env.DB.batch([
-      env.DB.prepare(`
-        DELETE FROM admin_user_roles
-        WHERE discord_id = ?
-          AND role_key = ?
-          AND (
-            SELECT COUNT(*)
-            FROM admin_user_roles
-            WHERE discord_id = ?
-          ) > 1
-      `).bind(
-        discordId,
-        roleKey,
-        discordId
-      ),
-
-      env.DB.prepare(`
-        INSERT INTO admin_audit_logs (
-          actor_id,
-          action,
-          target_id,
-          details
-        )
-        SELECT ?, 'team.role_removed', ?, ?
-        WHERE changes() = 1
-      `).bind(
-        acesso.usuario.discord_id,
-        discordId,
-        JSON.stringify({
-          role_key: roleKey
-        })
-      )
-    ]);
-
-    if (resultado?.[0]?.meta?.changes !== 1) {
-      const cargo = await env.DB.prepare(`
-        SELECT role_key
-        FROM admin_user_roles
-        WHERE discord_id = ?
-          AND role_key = ?
-        LIMIT 1
-      `).bind(discordId, roleKey).first();
-
-      if (!cargo) {
-        return resposta({
-          sucesso: false,
-          erro: "O integrante não possui esse cargo."
-        }, 404);
-      }
-
-      return resposta({
-        sucesso: false,
-        erro: "Não é possível remover o último cargo de um integrante."
-      }, 409);
-    }
-
-    return resposta({
-      sucesso: true,
-      mensagem: "Cargo removido com sucesso."
-    });
-
-  } catch (erro) {
-    console.error("Erro ao remover cargo:", erro);
-
-    return resposta({
-      sucesso: false,
-      erro: "Não foi possível remover o cargo."
-    }, 500);
-  }
-}
-
-// ROTEADOR
-
-export async function teamRoute(request, env) {
-  const url = new URL(request.url);
-
-  if (url.pathname !== "/api/team") {
-    return resposta({
-      sucesso: false,
-      erro: "Rota não encontrada."
-    }, 404);
-  }
-
-  if (request.method === "GET") {
-    return listarEquipe(request, env);
-  }
-
-  if (request.method === "POST") {
-    return adicionarIntegrante(request, env);
-  }
-
-  if (request.method === "PATCH") {
-    return alterarStatus(request, env);
-  }
-
-  if (request.method === "DELETE") {
-    // Com role_key, remove somente o cargo.
-    // Sem role_key, remove o integrante da equipe.
-
-    let leitura;
-
-    const acesso = await autorizarGerenciamento(
-      request,
-      env
-    );
-
-    if (!acesso.autorizado) {
-      return acesso.response;
-    }
-
-    leitura = acesso.dados;
-
-    // Repassa os dados já validados para a operação.
-    const requestInterno = new Request(request.url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Origin": new URL(request.url).origin
-      },
-      body: JSON.stringify(leitura)
-    });
-
-    if (typeof leitura.role_key === "string") {
-      return removerCargoInterno(
-        requestInterno,
-        env,
-        acesso.usuario,
-        leitura
-      );
-    }
-
-    return removerIntegranteInterno(
-      requestInterno,
-      env,
-      acesso.usuario,
-      leitura
-    );
-  }
-
-  return resposta({
-    sucesso: false,
-    erro: "Método não permitido."
-  }, 405);
-}
-
-// OPERAÇÕES INTERNAS DE DELETE
-
 async function removerIntegranteInterno(
-  request,
   env,
   usuario,
   dados
@@ -922,7 +617,10 @@ async function removerIntegranteInterno(
 
       env.DB.prepare(`
         INSERT INTO admin_audit_logs (
-          actor_id, action, target_id, details
+          actor_id,
+          action,
+          target_id,
+          details
         )
         SELECT ?, 'team.member_removed', ?, ?
         WHERE changes() = 1
@@ -958,7 +656,6 @@ async function removerIntegranteInterno(
 }
 
 async function removerCargoInterno(
-  request,
   env,
   usuario,
   dados
@@ -998,11 +695,18 @@ async function removerCargoInterno(
             FROM admin_user_roles
             WHERE discord_id = ?
           ) > 1
-      `).bind(discordId, roleKey, discordId),
+      `).bind(
+        discordId,
+        roleKey,
+        discordId
+      ),
 
       env.DB.prepare(`
         INSERT INTO admin_audit_logs (
-          actor_id, action, target_id, details
+          actor_id,
+          action,
+          target_id,
+          details
         )
         SELECT ?, 'team.role_removed', ?, ?
         WHERE changes() = 1
@@ -1035,4 +739,59 @@ async function removerCargoInterno(
       erro: "Não foi possível remover o cargo."
     }, 500);
   }
+}
+
+export async function teamRoute(request, env) {
+  const url = new URL(request.url);
+
+  if (url.pathname !== "/api/team") {
+    return resposta({
+      sucesso: false,
+      erro: "Rota não encontrada."
+    }, 404);
+  }
+
+  if (request.method === "GET") {
+    return listarEquipe(request, env);
+  }
+
+  if (request.method === "POST") {
+    return adicionarIntegrante(request, env);
+  }
+
+  if (request.method === "PATCH") {
+    return alterarStatus(request, env);
+  }
+
+  if (request.method === "DELETE") {
+    const acesso = await autorizarGerenciamento(
+      request,
+      env
+    );
+
+    if (!acesso.autorizado) {
+      return acesso.response;
+    }
+
+    const dados = acesso.dados;
+
+    if (typeof dados.role_key === "string") {
+      return removerCargoInterno(
+        env,
+        acesso.usuario,
+        dados
+      );
+    }
+
+    return removerIntegranteInterno(
+      env,
+      acesso.usuario,
+      dados
+    );
+  }
+
+  return resposta({
+    sucesso: false,
+    erro: "Método não permitido."
+  }, 405);
 }
