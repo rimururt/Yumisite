@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -296,6 +297,78 @@
           <button
             class="botao"
             id="nextLogs"
+            type="button"
+            disabled
+          >
+            Próxima página
+          </button>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CENTRAL DE AUDITORIA ADMINISTRATIVA -->
+
+    <section class="admin-logs" id="auditPanel" hidden>
+
+      <div class="admin-section-heading">
+        <span class="admin-label">🔎 HISTÓRICO ADMINISTRATIVO</span>
+
+        <h2>Auditoria do painel</h2>
+
+        <p>
+          Consulte as ações realizadas pela equipe administrativa,
+          incluindo alterações e operações registradas no sistema.
+        </p>
+      </div>
+
+      <p
+        class="admin-logs-status"
+        id="auditStatus"
+        aria-live="polite"
+      >
+        Aguardando autorização...
+      </p>
+
+      <div class="admin-logs-content" id="auditContent" hidden>
+
+        <div class="admin-subheading">
+          <h3>Histórico de atividades administrativas</h3>
+
+          <button
+            class="botao"
+            id="refreshAudit"
+            type="button"
+          >
+            Atualizar auditoria
+          </button>
+        </div>
+
+        <div
+          class="admin-logs-list"
+          id="auditList"
+          aria-live="polite"
+        >
+          <p>Carregando histórico...</p>
+        </div>
+
+        <div class="admin-logs-pagination">
+
+          <button
+            class="botao"
+            id="previousAudit"
+            type="button"
+            disabled
+          >
+            Página anterior
+          </button>
+
+          <span id="auditPageInfo">Página 1</span>
+
+          <button
+            class="botao"
+            id="nextAudit"
             type="button"
             disabled
           >
