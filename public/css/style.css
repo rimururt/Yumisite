@@ -1,19 +1,36 @@
 
-/* YUMISITE — ESTILO GLOBAL */
+/* ========================================
+   YUMISITE — IDENTIDADE VISUAL GLOBAL
+   Sakura Premium
+======================================== */
 
 :root {
-  --rosa: #f4b8d0;
-  --rosa-claro: #fff0f6;
-  --rosa-escuro: #d879a2;
-  --rosa-destaque: #c76591;
-  --texto: #51434b;
-  --texto-suave: #69545f;
+  color-scheme: light;
+
+  --rosa: #e5a0bd;
+  --rosa-claro: #fff3f8;
+  --rosa-suave: #fce7f0;
+  --rosa-escuro: #c76591;
+  --rosa-profundo: #a94f78;
+
+  --texto: #493b43;
+  --texto-suave: #806d77;
+
   --branco: #ffffff;
-  --borda: #f5dce7;
-  --sombra: 0 8px 22px rgba(190, 110, 145, 0.08);
+  --fundo: #fff9fc;
+  --borda: #f0dce5;
+
+  --sombra-suave: 0 5px 20px rgba(150, 75, 110, .06);
+  --sombra-card: 0 10px 30px rgba(150, 75, 110, .08);
+
+  --raio-pequeno: 10px;
+  --raio-medio: 18px;
+  --raio-grande: 26px;
+
+  --largura-conteudo: 1120px;
 }
 
-/* RESET GLOBAL */
+/* RESET */
 
 *,
 *::before,
@@ -31,44 +48,94 @@
 html {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
+  scroll-padding-top: 24px;
 }
 
 body {
   width: 100%;
-  max-width: 100%;
   min-height: 100vh;
-  overflow-x: hidden;
-  font-family: Arial, sans-serif;
+  overflow-x: clip;
+
+  background: var(--fundo);
   color: var(--texto);
-  background: var(--rosa-claro);
-  line-height: 1.6;
+
+  font-family:
+    Inter,
+    "Segoe UI",
+    Roboto,
+    Arial,
+    sans-serif;
+
+  font-size: 16px;
+  line-height: 1.7;
+  letter-spacing: .01em;
+
   -webkit-font-smoothing: antialiased;
-}
-
-/* ELEMENTOS DE MÍDIA */
-
-img,
-video,
-iframe {
-  max-width: 100%;
-}
-
-img {
-  height: auto;
+  text-rendering: optimizeLegibility;
 }
 
 /* ESTRUTURA */
 
-main,
+main {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
 section,
 header,
 footer {
   max-width: 100%;
 }
 
-/* FORMULÁRIOS E CONTROLES */
+/* TIPOGRAFIA */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--texto);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+
+p {
+  color: var(--texto-suave);
+  line-height: 1.8;
+}
+
+strong {
+  font-weight: 700;
+}
+
+/* LINKS */
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* MÍDIA */
+
+img,
+video,
+iframe,
+svg {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+  vertical-align: middle;
+}
+
+/* FORMULÁRIOS */
 
 input,
 button,
@@ -82,37 +149,52 @@ button {
   cursor: pointer;
 }
 
-/* LINKS */
-
-a {
-  color: inherit;
-}
-
-/* CÓDIGO */
-
-code {
-  font-family: "Courier New", monospace;
-}
-
-/* SELEÇÃO DE TEXTO */
+/* SELEÇÃO */
 
 ::selection {
-  background: var(--rosa);
+  background: #f3c4d8;
   color: #713d55;
 }
 
-/* ACESSIBILIDADE */
+/* FOCO ACESSÍVEL */
 
 :focus-visible {
-  outline: 3px solid #e9a9c5;
-  outline-offset: 3px;
+  outline: 3px solid #d879a2;
+  outline-offset: 4px;
 }
 
-/* RESPONSIVIDADE GLOBAL */
+/* BARRA DE ROLAGEM */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #e5b4ca #fff3f8;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #fff3f8;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #e5b4ca;
+  border: 2px solid #fff3f8;
+  border-radius: 20px;
+}
+
+/* RESPONSIVIDADE */
 
 @media (max-width: 700px) {
   body {
     font-size: 15px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -.015em;
   }
 }
 
@@ -126,9 +208,8 @@ code {
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }
