@@ -1,5 +1,5 @@
 
-// YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
+ // YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
 import {
   configurarAutenticacao
@@ -17,9 +17,13 @@ import {
   inicializarAuditoria
 } from "./admin/audit.js";
 
+import {
+  inicializarCentralAtendimento
+} from "./admin/service-center.js";
+
 document.addEventListener("DOMContentLoaded", () => {
 
-  // ELEMENTOS DE AUTENTICAÇÃO
+  // AUTENTICAÇÃO
 
   const botaoLogin = document.getElementById("discordLogin");
   const botaoLogout = document.getElementById("discordLogout");
@@ -29,15 +33,30 @@ document.addEventListener("DOMContentLoaded", () => {
   const userName = document.getElementById("userName");
   const userRole = document.getElementById("userRole");
 
-  // ATALHOS ADMINISTRATIVOS
+  if (
+    !botaoLogin ||
+    !botaoLogout ||
+    !loginStatus ||
+    !userPanel ||
+    !userName ||
+    !userRole
+  ) {
+    console.error(
+      "Elementos essenciais do painel administrativo não encontrados."
+    );
+    return;
+  }
+
+  // ATALHOS
 
   const atalhos = {
     equipe: document.getElementById("teamShortcutCard"),
     logs: document.getElementById("logsShortcutCard"),
-    auditoria: document.getElementById("auditShortcutCard")
+    auditoria: document.getElementById("auditShortcutCard"),
+    atendimento: document.getElementById("serviceCenterCard")
   };
 
-  // ELEMENTOS DA EQUIPE
+  // EQUIPE
 
   const elementosEquipe = {
     teamPanel: document.getElementById("teamPanel"),
@@ -54,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
     addTeamMember: document.getElementById("addTeamMember")
   };
 
-  // ELEMENTOS DOS LOGS
+  // LOGS
 
   const elementosLogs = {
     logsPanel: document.getElementById("logsPanel"),
@@ -67,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
     logsPageInfo: document.getElementById("logsPageInfo")
   };
 
-  // ELEMENTOS DA AUDITORIA
+  // AUDITORIA
 
   const elementosAuditoria = {
     auditPanel: document.getElementById("auditPanel"),
@@ -80,33 +99,44 @@ document.addEventListener("DOMContentLoaded", () => {
     auditPageInfo: document.getElementById("auditPageInfo")
   };
 
-  // VALIDAR ELEMENTOS ESSENCIAIS
+  // CENTRAL DE ATENDIMENTO
 
-  if (
-    !botaoLogin ||
-    !botaoLogout ||
-    !loginStatus ||
-    !userPanel ||
-    !userName ||
-    !userRole
-  ) {
-    console.error(
-      "Elementos essenciais do painel administrativo não encontrados."
-    );
+  const elementosAtendimento = {
+    servicePanel: document.getElementById("servicePanel"),
+    serviceStatus: document.getElementById("serviceStatus"),
+    serviceContent: document.getElementById("serviceContent"),
+    refreshService: document.getElementById("refreshService"),
+    serviceCategory: document.getElementById("serviceCategory"),
+    serviceStatusFilter: document.getElementById("serviceStatusFilter"),
+    applyServiceFilters: document.getElementById("applyServiceFilters"),
+    serviceTickets: document.getElementById("serviceTickets"),
+    previousService: document.getElementById("previousService"),
+    nextService: document.getElementById("nextService"),
+    servicePageInfo: document.getElementById("servicePageInfo"),
+    serviceDetail: document.getElementById("serviceDetail"),
+    backToServiceList: document.getElementById("backToServiceList"),
+    serviceDetailContent: document.getElementById("serviceDetailContent"),
+    serviceActions: document.getElementById("serviceActions"),
+    serviceNewStatus: document.getElementById("serviceNewStatus"),
+    servicePriority: document.getElementById("servicePriority"),
+    serviceAssignedTo: document.getElementById("serviceAssignedTo"),
+    saveServiceChanges: document.getElementById("saveServiceChanges"),
+    serviceMessages: document.getElementById("serviceMessages"),
+    serviceMessageList: document.getElementById("serviceMessageList"),
+    serviceReply: document.getElementById("serviceReply"),
+    serviceMessageVisibility: document.getElementById("serviceMessageVisibility"),
+    sendServiceReply: document.getElementById("sendServiceReply")
+  };
 
-    return;
-  }
-
-  // ESTADO DA SESSÃO
+  // SESSÃO
 
   let usuarioAtual = null;
   let versaoSessao = 0;
 
-  // REFERÊNCIAS DOS MÓDULOS
-
   let equipe = null;
   let logs = null;
   let auditoria = null;
+  let atendimento = null;
 
   // PERMISSÕES
 
@@ -141,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  // ATUALIZAR VISIBILIDADE DOS ATALHOS
+  // ATALHOS AUTORIZADOS
 
   function atualizarAtalhos() {
     if (atalhos.equipe) {
@@ -158,19 +188,28 @@ document.addEventListener("DOMContentLoaded", () => {
       atalhos.auditoria.hidden =
         !possuiPermissao("audit.view");
     }
-  }
 
-  // OCULTAR ATALHOS E PAINÉIS AO DESCONECTAR
+    const podeAtender =
+      possuiPermissao("panel.access") &&
+      (
+        possuiPermissao("feedback.manage") ||
+        possuiPermissao("reports.view") ||
+        possuiPermissao("reports.manage") ||
+        possuiPermissao("suggestions.manage")
+      );
+
+    if (atalhos.atendimento) {
+      atalhos.atendimento.hidden = !podeAtender;
+    }
+  }
 
   function ocultarAtalhos() {
     Object.values(atalhos).forEach(elemento => {
-      if (elemento) {
-        elemento.hidden = true;
-      }
+      if (elemento) elemento.hidden = true;
     });
   }
 
-  // OCULTAR PAINÉIS AO DESCONECTAR
+  // DESCONECTAR
 
   function mostrarDesconectado(mensagem) {
     usuarioAtual = null;
@@ -178,22 +217,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     ocultarAtalhos();
 
-    if (equipe) {
-      equipe.invalidar();
-    }
-
-    if (logs) {
-      logs.invalidar();
-    }
-
-    if (auditoria) {
-      auditoria.invalidar();
-    }
+    equipe?.invalidar();
+    logs?.invalidar();
+    auditoria?.invalidar();
+    atendimento?.invalidar();
 
     loginStatus.textContent = mensagem;
 
     botaoLogin.hidden = false;
-
     botaoLogout.hidden = true;
     botaoLogout.disabled = false;
 
@@ -203,19 +234,15 @@ document.addEventListener("DOMContentLoaded", () => {
     userRole.textContent = "";
   }
 
-  // TRATAR SESSÃO EXPIRADA
-
   function tratarSessaoExpirada() {
-    if (!usuarioAtual) {
-      return;
-    }
+    if (!usuarioAtual) return;
 
     mostrarDesconectado(
       "Sua sessão expirou ou não está mais autorizada. Entre novamente."
     );
   }
 
-  // INICIALIZAR MÓDULO DA EQUIPE
+  // INICIALIZAR MÓDULOS
 
   equipe = inicializarEquipe({
     elementos: elementosEquipe,
@@ -225,16 +252,12 @@ document.addEventListener("DOMContentLoaded", () => {
     aoExpirarSessao: tratarSessaoExpirada
   });
 
-  // INICIALIZAR MÓDULO DE LOGS
-
   logs = inicializarLogs({
     elementos: elementosLogs,
     possuiPermissao,
     obterVersaoSessao: () => versaoSessao,
     aoExpirarSessao: tratarSessaoExpirada
   });
-
-  // INICIALIZAR AUDITORIA
 
   auditoria = inicializarAuditoria({
     elementos: elementosAuditoria,
@@ -243,7 +266,14 @@ document.addEventListener("DOMContentLoaded", () => {
     aoExpirarSessao: tratarSessaoExpirada
   });
 
-  // MOSTRAR DADOS DO USUÁRIO AUTENTICADO
+  atendimento = inicializarCentralAtendimento({
+    elementos: elementosAtendimento,
+    possuiPermissao,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  // USUÁRIO AUTENTICADO
 
   function mostrarConectado(usuario) {
     if (!usuario || typeof usuario !== "object") {
@@ -286,24 +316,20 @@ document.addEventListener("DOMContentLoaded", () => {
     userRole.textContent = cargoExibido;
 
     botaoLogin.hidden = true;
-
     userPanel.hidden = false;
 
     botaoLogout.hidden = false;
     botaoLogout.disabled = false;
 
-    // MOSTRAR SOMENTE OS ATALHOS AUTORIZADOS
-
     atualizarAtalhos();
-
-    // CONFIGURAR MÓDULOS
 
     equipe.configurar();
     logs.configurar();
     auditoria.configurar();
+    atendimento.configurar();
   }
 
-  // CONECTAR AUTENTICAÇÃO
+  // AUTENTICAÇÃO
 
   configurarAutenticacao({
     botaoLogin,
