@@ -1,10 +1,11 @@
 
-// YUMISITE — ABERTURA PÚBLICA DE ATENDIMENTOS
+// YUMISITE — CENTRAL PÚBLICA DE ATENDIMENTO
 
 import { gerarHash } from "../utils/discord_auth.js";
 
 const COOKIE_SESSION = "yumi_public_session";
 const LIMITE_JSON = 16 * 1024;
+const LIMITE_ATENDIMENTOS = 20;
 
 const CATEGORIAS_VALIDAS = new Set([
   "feedback",
@@ -262,7 +263,7 @@ async function criarAtendimento(request, env) {
       `).bind(
         usuario.discord_id,
         JSON.stringify({
-          categoria: categoria,
+          categoria,
           origem: "site_publico"
         }),
         protocolo
@@ -272,7 +273,7 @@ async function criarAtendimento(request, env) {
     return resposta({
       sucesso: true,
       mensagem: "Atendimento criado com sucesso.",
-      protocolo: protocolo
+      protocolo
     }, 201);
 
   } catch (erro) {
@@ -285,7 +286,90 @@ async function criarAtendimento(request, env) {
   }
 }
 
-// ROTA PÚBLICA
+// CONSULTAR OS ATENDIMENTOS DO PRÓPRIO USUÁRIO
+
+async function listarMeusAtendimentos(request, env) {
+  let usuario;
+
+  try {
+    usuario = await consultarUsuario(request, env);
+  } catch (erro) {
+    console.error("Erro ao validar sessão pública:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível validar sua sessão."
+    }, 503);
+  }
+
+  if (!usuario) {
+    return resposta({
+      sucesso: false,
+      erro: "Você precisa entrar com sua conta Discord."
+    }, 401);
+  }
+
+  try {
+    const resultado = await env.DB.prepare(`
+      SELECT
+        id,
+        protocol,
+        category,
+        title,
+        description,
+        status,
+        priority,
+        created_at,
+        updated_at,
+        closed_at
+      FROM service_tickets
+      WHERE author_discord_id = ?
+      ORDER BY id DESC
+      LIMIT ?
+    `).bind(
+      usuario.discord_id,
+      LIMITE_ATENDIMENTOS
+    ).all();
+
+    const atendimentos = [];
+
+    for (const atendimento of resultado.results || []) {
+      const consultaMensagens = await env.DB.prepare(`
+        SELECT
+          author_name,
+          message,
+          created_at
+        FROM service_ticket_messages
+        WHERE ticket_id = ?
+          AND visibility = 'publica'
+        ORDER BY id ASC
+      `).bind(atendimento.id).all();
+
+      atendimentos.push({
+        ...atendimento,
+        mensagens: consultaMensagens.results || []
+      });
+    }
+
+    return resposta({
+      sucesso: true,
+      atendimentos
+    });
+
+  } catch (erro) {
+    console.error(
+      "Erro ao consultar atendimentos do usuário:",
+      erro
+    );
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível consultar seus atendimentos."
+    }, 500);
+  }
+}
+
+// ROTAS PÚBLICAS
 
 export async function publicServiceCenterRoute(request, env) {
   if (!env?.DB) {
@@ -297,11 +381,14 @@ export async function publicServiceCenterRoute(request, env) {
 
   const url = new URL(request.url);
 
-  if (
-    url.pathname === "/api/public/service-center" &&
-    request.method === "POST"
-  ) {
-    return criarAtendimento(request, env);
+  if (url.pathname === "/api/public/service-center") {
+    if (request.method === "POST") {
+      return criarAtendimento(request, env);
+    }
+
+    if (request.method === "GET") {
+      return listarMeusAtendimentos(request, env);
+    }
   }
 
   return resposta({
