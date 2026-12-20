@@ -201,20 +201,20 @@ async function criarAtendimento(request, env) {
     }, 400);
   }
 
-  if (titulo.length < 5 || titulo.length > 120) {
+  if (titulo.length < 10 || titulo.length > 80) {
     return resposta({
       sucesso: false,
-      erro: "O título deve ter entre 5 e 120 caracteres."
+      erro: "O título deve ter entre 10 e 80 caracteres."
     }, 400);
   }
 
   if (
     descricao.length < 20 ||
-    descricao.length > 5000
+    descricao.length > 1000
   ) {
     return resposta({
       sucesso: false,
-      erro: "A descrição deve ter entre 20 e 5000 caracteres."
+      erro: "A descrição deve ter entre 20 e 1000 caracteres."
     }, 400);
   }
 
