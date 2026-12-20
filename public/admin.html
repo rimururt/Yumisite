@@ -5,7 +5,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8d9e8">
-
   <meta name="description" content="Painel administrativo oficial da Yumi.">
 
   <title>Painel Administrativo | Yumi</title>
@@ -88,49 +87,79 @@
     <!-- ÁREAS ADMINISTRATIVAS -->
 
     <section class="admin-sections">
-      <h2>Áreas administrativas</h2>
+      <h2>Central de gerenciamento</h2>
 
       <div class="admin-grid">
 
-        <article class="admin-card">
+        <article class="admin-card" id="teamShortcutCard" hidden>
           <span class="admin-icon">👑</span>
-          <h3>Administração principal</h3>
+
+          <h3>Gerenciamento da equipe</h3>
+
           <p>
-            Área destinada ao gerenciamento das configurações
-            gerais da Yumi. Funcionalidades em desenvolvimento.
+            Consulte integrantes, organize cargos e gerencie
+            o acesso da equipe administrativa.
           </p>
-          <span class="admin-status">Em desenvolvimento</span>
+
+          <a class="botao botao-principal" href="#teamPanel">
+            Acessar equipe
+          </a>
+        </article>
+
+        <article class="admin-card" id="logsShortcutCard" hidden>
+          <span class="admin-icon">📋</span>
+
+          <h3>Central de registros</h3>
+
+          <p>
+            Consulte os registros enviados pela Yumi
+            e acompanhe atividades dos servidores.
+          </p>
+
+          <a class="botao botao-principal" href="#logsPanel">
+            Consultar registros
+          </a>
+        </article>
+
+        <article class="admin-card" id="auditShortcutCard" hidden>
+          <span class="admin-icon">🔎</span>
+
+          <h3>Auditoria administrativa</h3>
+
+          <p>
+            Acompanhe alterações e operações realizadas
+            pela equipe no painel administrativo.
+          </p>
+
+          <a class="botao botao-principal" href="#auditPanel">
+            Consultar auditoria
+          </a>
         </article>
 
         <article class="admin-card">
-          <span class="admin-icon">🛡️</span>
-          <h3>Equipe de moderação</h3>
+          <span class="admin-icon">⚙️</span>
+
+          <h3>Administração principal</h3>
+
           <p>
-            Organização e gerenciamento da equipe responsável
-            pela moderação.
+            Configurações gerais e ferramentas administrativas
+            da Yumi.
           </p>
-          <span class="admin-status">Acesso protegido</span>
+
+          <span class="admin-status">Em desenvolvimento</span>
         </article>
 
         <article class="admin-card">
           <span class="admin-icon">🌐</span>
-          <h3>Servidores</h3>
-          <p>
-            Área destinada à visualização e ao gerenciamento
-            dos servidores que utilizam a Yumi.
-            Funcionalidades em desenvolvimento.
-          </p>
-          <span class="admin-status">Em desenvolvimento</span>
-        </article>
 
-        <article class="admin-card">
-          <span class="admin-icon">📋</span>
-          <h3>Registros e atividades</h3>
+          <h3>Servidores</h3>
+
           <p>
-            Consulta dos registros enviados pelo bot
-            e das atividades administrativas.
+            Gerenciamento e acompanhamento dos servidores
+            que utilizam a Yumi.
           </p>
-          <span class="admin-status">Acesso protegido</span>
+
+          <span class="admin-status">Em desenvolvimento</span>
         </article>
 
       </div>
@@ -142,7 +171,9 @@
 
       <div class="admin-section-heading">
         <span class="admin-label">🌸 EQUIPE YUMI</span>
+
         <h2>Gerenciamento da equipe</h2>
+
         <p>
           Consulte os integrantes e organize os cargos
           administrativos da Yumi.
@@ -170,6 +201,7 @@
         >
           <p>Carregando integrantes...</p>
         </div>
+
       </div>
 
       <div class="admin-team-form" id="teamFormPanel" hidden>
@@ -183,7 +215,9 @@
 
         <form id="teamForm">
 
-          <label for="teamDiscordId">ID do usuário no Discord</label>
+          <label for="teamDiscordId">
+            ID do usuário no Discord
+          </label>
 
           <input
             id="teamDiscordId"
@@ -233,6 +267,7 @@
           id="teamFormStatus"
           aria-live="polite"
         ></p>
+
       </div>
     </section>
 
@@ -264,11 +299,7 @@
         <div class="admin-subheading">
           <h3>Histórico de registros</h3>
 
-          <button
-            class="botao"
-            id="refreshLogs"
-            type="button"
-          >
+          <button class="botao" id="refreshLogs" type="button">
             Atualizar registros
           </button>
         </div>
@@ -304,11 +335,10 @@
           </button>
 
         </div>
-
       </div>
     </section>
 
-    <!-- CENTRAL DE AUDITORIA ADMINISTRATIVA -->
+    <!-- CENTRAL DE AUDITORIA -->
 
     <section class="admin-logs" id="auditPanel" hidden>
 
@@ -336,11 +366,7 @@
         <div class="admin-subheading">
           <h3>Histórico de atividades administrativas</h3>
 
-          <button
-            class="botao"
-            id="refreshAudit"
-            type="button"
-          >
+          <button class="botao" id="refreshAudit" type="button">
             Atualizar auditoria
           </button>
         </div>
@@ -376,7 +402,6 @@
           </button>
 
         </div>
-
       </div>
     </section>
 
@@ -386,9 +411,9 @@
       <h2>🌸 Segurança em primeiro lugar</h2>
 
       <p>
-        Cada área administrativa deverá respeitar as permissões
-        da conta autenticada. Nenhuma ação administrativa será
-        liberada apenas por acessar esta página.
+        Cada área administrativa respeita as permissões
+        da conta autenticada. Nenhuma ação administrativa
+        será liberada apenas por acessar esta página.
       </p>
     </section>
 
