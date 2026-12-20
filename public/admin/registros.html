@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Registros e atividades da Yumi.">
+
+  <title>Registros | Yumi</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <script type="module" src="/js/site/admin.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#sobre">Sobre</a>
+      <a href="/comandos.html">Comandos</a>
+      <a href="/admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">📋 CENTRAL DE MONITORAMENTO</span>
+
+      <h1>Registros e atividades</h1>
+
+      <p>
+        Acompanhe os registros enviados pela Yumi
+        e consulte o histórico de atividades.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Acesso administrativo</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button class="botao" id="discordLogout" type="button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-logs" id="logsPanel" hidden>
+
+      <div class="admin-section-heading">
+        <span class="admin-label">📋 MONITORAMENTO YUMI</span>
+
+        <h2>Histórico de registros</h2>
+
+        <p>
+          Consulte as atividades registradas pelo sistema
+          e acompanhe os acontecimentos.
+        </p>
+      </div>
+
+      <p
+        class="admin-logs-status"
+        id="logsStatus"
+        aria-live="polite"
+      >
+        Aguardando autorização...
+      </p>
+
+      <div class="admin-logs-content" id="logsContent" hidden>
+
+        <div class="admin-subheading">
+          <h3>Registros recebidos</h3>
+
+          <button class="botao" id="refreshLogs" type="button">
+            Atualizar registros
+          </button>
+        </div>
+
+        <div
+          class="admin-logs-list"
+          id="logsList"
+          aria-live="polite"
+        >
+          <p>Carregando registros...</p>
+        </div>
+
+        <div class="admin-logs-pagination">
+
+          <button
+            class="botao"
+            id="previousLogs"
+            type="button"
+            disabled
+          >
+            Página anterior
+          </button>
+
+          <span id="logsPageInfo">Página 1</span>
+
+          <button
+            class="botao"
+            id="nextLogs"
+            type="button"
+            disabled
+          >
+            Próxima página
+          </button>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-notice">
+      <h2>🌸 Monitoramento seguro</h2>
+
+      <p>
+        Os registros são disponibilizados conforme
+        as permissões administrativas da conta.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração oficial 🌸
+    </p>
+  </footer>
+</body>
+</html>
