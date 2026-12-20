@@ -460,51 +460,38 @@
     function mostrarMensagem(elemento, texto, tipo = "") {
       elemento.textContent = texto;
       elemento.className = "mensagem";
-
       if (tipo) elemento.classList.add(tipo);
-
       elemento.hidden = false;
     }
 
     function atualizarContadores() {
       const titulo = document.getElementById("titulo");
       const descricao = document.getElementById("descricao");
-
       document.getElementById("contadorTitulo").textContent =
         `${titulo.value.length}/80`;
-
       document.getElementById("contadorDescricao").textContent =
         `${descricao.value.length}/1000`;
     }
 
     function formatarData(data) {
       if (!data) return "Data não disponível";
-
       const valor = String(data).replace(" ", "T");
       const dataConvertida = new Date(valor);
-
-      if (Number.isNaN(dataConvertida.getTime())) {
-        return String(data);
-      }
-
+      if (Number.isNaN(dataConvertida.getTime())) return String(data);
       return dataConvertida.toLocaleString("pt-BR");
     }
 
     function criarElemento(tag, texto, classe) {
       const elemento = document.createElement(tag);
-
       if (texto !== undefined && texto !== null) {
         elemento.textContent = texto;
       }
-
       if (classe) elemento.className = classe;
-
       return elemento;
     }
 
     async function enviarRespostaAtendimento(id, mensagem, botao, status) {
       const texto = mensagem.trim();
-
       if (texto.length < 1 || texto.length > 3000) {
         status.textContent = "A resposta deve ter entre 1 e 3.000 caracteres.";
         return;
@@ -518,17 +505,12 @@
           `/api/public/service-center/${id}/messages`,
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              message: texto
-            })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: texto })
           }
         );
 
         const dados = await resposta.json();
-
         if (!resposta.ok || dados.sucesso === false) {
           throw new Error(
             dados.erro || dados.mensagem || "Não foi possível enviar a resposta."
@@ -537,7 +519,6 @@
 
         status.textContent = "Resposta enviada com sucesso!";
         await consultarMeusAtendimentos();
-
       } catch (erro) {
         status.textContent = erro.message || "Erro ao enviar resposta.";
         botao.disabled = false;
@@ -546,11 +527,7 @@
 
     async function consultarMeusAtendimentos() {
       listaMeusAtendimentos.replaceChildren();
-
-      mostrarMensagem(
-        statusMeusAtendimentos,
-        "Carregando seus atendimentos..."
-      );
+      mostrarMensagem(statusMeusAtendimentos, "Carregando seus atendimentos...");
 
       try {
         const resposta = await fetch("/api/public/service-center", {
@@ -560,7 +537,6 @@
         });
 
         const dados = await resposta.json();
-
         if (!resposta.ok) {
           throw new Error(
             dados.erro || "Não foi possível consultar seus atendimentos."
@@ -620,45 +596,26 @@
             atendimento.description || atendimento.descricao || ""
           );
 
-          card.append(
-            titulo,
-            protocolo,
-            categoria,
-            situacao,
-            data,
-            descricao
-          );
+          card.append(titulo, protocolo, categoria, situacao, data, descricao);
 
-          const mensagens = Array.isArray(atendimento.messages)
-            ? atendimento.messages
+          const mensagens = Array.isArray(atendimento.mensagens)
+            ? atendimento.mensagens
             : [];
 
           for (const mensagem of mensagens) {
-            const bloco = criarElemento(
-              "div",
-              null,
-              "chamado-mensagem"
-            );
-
+            const bloco = criarElemento("div", null, "chamado-mensagem");
             const autor = criarElemento(
               "strong",
-              mensagem.author_name ||
-              mensagem.autor_nome ||
-              "Mensagem"
+              mensagem.author_name || mensagem.autor_nome || "Mensagem"
             );
-
             const conteudo = criarElemento(
               "p",
               mensagem.message || mensagem.mensagem || ""
             );
-
             const horario = criarElemento(
               "small",
-              formatarData(
-                mensagem.created_at || mensagem.criado_em
-              )
+              formatarData(mensagem.created_at || mensagem.criado_em)
             );
-
             bloco.append(autor, conteudo, horario);
             card.append(bloco);
           }
@@ -677,12 +634,7 @@
               null,
               "resposta-formulario"
             );
-
-            const rotulo = criarElemento(
-              "label",
-              "Enviar uma resposta"
-            );
-
+            const rotulo = criarElemento("label", "Enviar uma resposta");
             const campo = document.createElement("textarea");
             campo.maxLength = 3000;
             campo.placeholder = "Escreva sua mensagem para a equipe...";
@@ -693,25 +645,14 @@
               "Enviar resposta",
               "botao-responder"
             );
-
             botao.type = "submit";
 
-            const statusResposta = criarElemento(
-              "p",
-              "",
-              "resposta-status"
-            );
+            const statusResposta = criarElemento("p", "", "resposta-status");
 
-            formularioResposta.append(
-              rotulo,
-              campo,
-              botao,
-              statusResposta
-            );
+            formularioResposta.append(rotulo, campo, botao, statusResposta);
 
             formularioResposta.addEventListener("submit", async (evento) => {
               evento.preventDefault();
-
               await enviarRespostaAtendimento(
                 atendimento.id,
                 campo.value,
@@ -725,7 +666,6 @@
 
           listaMeusAtendimentos.append(card);
         }
-
       } catch (erro) {
         mostrarMensagem(
           statusMeusAtendimentos,
@@ -743,7 +683,6 @@
         });
 
         const dados = await resposta.json();
-
         carregando.hidden = true;
 
         if (!resposta.ok || !dados.autenticado) {
@@ -752,7 +691,6 @@
         }
 
         const usuario = dados.usuario || dados.user || {};
-
         nomeUsuario.textContent =
           usuario.global_name ||
           usuario.username ||
@@ -764,11 +702,9 @@
         meusAtendimentosCard.hidden = false;
 
         await consultarMeusAtendimentos();
-
       } catch {
         carregando.hidden = true;
         naoAutenticado.hidden = false;
-
         mostrarMensagem(
           mensagemLogin,
           "Não foi possível verificar sua sessão. Atualize a página.",
@@ -786,12 +722,9 @@
           method: "POST",
           credentials: "same-origin"
         });
-
         window.location.reload();
-
       } catch {
         botao.disabled = false;
-
         mostrarMensagem(
           mensagemLogin,
           "Não foi possível encerrar a sessão.",
@@ -813,7 +746,6 @@
       evento.preventDefault();
 
       const botao = document.getElementById("enviarAtendimento");
-
       const categoria = document.getElementById("categoria").value;
       const titulo = document.getElementById("titulo").value.trim();
       const descricao = document.getElementById("descricao").value.trim();
@@ -843,18 +775,15 @@
         const resposta = await fetch("/api/public/service-center", {
           method: "POST",
           credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json"
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            category: categoria,
-            title: titulo,
-            description: descricao
+            categoria,
+            titulo,
+            descricao
           })
         });
 
         const dados = await resposta.json();
-
         if (!resposta.ok || dados.sucesso === false) {
           throw new Error(
             dados.erro || dados.mensagem || "Não foi possível enviar a solicitação."
@@ -862,7 +791,6 @@
         }
 
         const protocolo = dados.protocol || dados.protocolo;
-
         mostrarMensagem(
           mensagemEnvio,
           protocolo
@@ -873,16 +801,13 @@
 
         formulario.reset();
         atualizarContadores();
-
         await consultarMeusAtendimentos();
-
       } catch (erro) {
         mostrarMensagem(
           mensagemEnvio,
           erro.message || "Erro ao enviar solicitação.",
           "erro"
         );
-
       } finally {
         botao.disabled = false;
         botao.textContent = "Enviar solicitação";
@@ -903,3 +828,4 @@
   </script>
 </body>
 </html>
+
