@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Auditoria administrativa da Yumi.">
+
+  <title>Auditoria | Yumi</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <script type="module" src="/js/site/admin.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#sobre">Sobre</a>
+      <a href="/comandos.html">Comandos</a>
+      <a href="/admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">🔎 HISTÓRICO ADMINISTRATIVO</span>
+
+      <h1>Auditoria do painel</h1>
+
+      <p>
+        Acompanhe alterações e operações realizadas
+        pela equipe administrativa da Yumi.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Acesso administrativo</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button class="botao" id="discordLogout" type="button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-logs" id="auditPanel" hidden>
+
+      <div class="admin-section-heading">
+        <span class="admin-label">🔎 HISTÓRICO YUMI</span>
+
+        <h2>Atividades administrativas</h2>
+
+        <p>
+          Consulte as ações realizadas pela equipe,
+          incluindo alterações e operações registradas.
+        </p>
+      </div>
+
+      <p
+        class="admin-logs-status"
+        id="auditStatus"
+        aria-live="polite"
+      >
+        Aguardando autorização...
+      </p>
+
+      <div class="admin-logs-content" id="auditContent" hidden>
+
+        <div class="admin-subheading">
+          <h3>Histórico de auditoria</h3>
+
+          <button class="botao" id="refreshAudit" type="button">
+            Atualizar auditoria
+          </button>
+        </div>
+
+        <div
+          class="admin-logs-list"
+          id="auditList"
+          aria-live="polite"
+        >
+          <p>Carregando histórico...</p>
+        </div>
+
+        <div class="admin-logs-pagination">
+
+          <button
+            class="botao"
+            id="previousAudit"
+            type="button"
+            disabled
+          >
+            Página anterior
+          </button>
+
+          <span id="auditPageInfo">Página 1</span>
+
+          <button
+            class="botao"
+            id="nextAudit"
+            type="button"
+            disabled
+          >
+            Próxima página
+          </button>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-notice">
+      <h2>🌸 Integridade administrativa</h2>
+
+      <p>
+        O histórico de auditoria é protegido e só pode
+        ser consultado por contas com autorização.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração oficial 🌸
+    </p>
+  </footer>
+</body>
+</html>
