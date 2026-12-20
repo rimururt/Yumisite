@@ -1,5 +1,5 @@
 
- // YUMISITE — CENTRAL PÚBLICA DE ATENDIMENTO
+// YUMISITE — CENTRAL PÚBLICA DE ATENDIMENTO
 
 import { gerarHash } from "../utils/discord_auth.js";
 
@@ -48,6 +48,8 @@ function lerCookie(request, nome) {
   }
 }
 
+// VALIDAR SESSÃO DISCORD
+
 async function consultarUsuario(request, env) {
   const token = lerCookie(request, COOKIE_SESSION);
 
@@ -83,6 +85,8 @@ async function consultarUsuario(request, env) {
     username: sessao.username
   };
 }
+
+// LER E VALIDAR JSON
 
 async function lerJson(request) {
   const tamanho = Number(
@@ -282,7 +286,7 @@ async function criarAtendimento(request, env) {
   }
 }
 
-// CONSULTAR ATENDIMENTOS DO USUÁRIO
+// CONSULTAR OS ATENDIMENTOS DO PRÓPRIO USUÁRIO
 
 async function listarMeusAtendimentos(request, env) {
   let usuario;
@@ -405,11 +409,11 @@ async function responderAtendimento(request, env, id) {
   }
 
   const mensagem =
-    typeof leitura.dados.message === "string"
-      ? leitura.dados.message.trim()
+    typeof leitura.dados.mensagem === "string"
+      ? leitura.dados.mensagem.trim()
       : "";
 
-  if (!mensagem || mensagem.length > 3000) {
+  if (mensagem.length < 1 || mensagem.length > 3000) {
     return resposta({
       sucesso: false,
       erro: "A mensagem deve ter entre 1 e 3000 caracteres."
@@ -441,14 +445,9 @@ async function responderAtendimento(request, env, id) {
     ) {
       return resposta({
         sucesso: false,
-        erro: "Este atendimento está encerrado e não aceita novas respostas."
+        erro: "Este atendimento está encerrado e não aceita novas mensagens."
       }, 409);
     }
-
-    const novoStatus =
-      atendimento.status === "aguardando_usuario"
-        ? "aberto"
-        : atendimento.status;
 
     await env.DB.batch([
       env.DB.prepare(`
@@ -469,12 +468,16 @@ async function responderAtendimento(request, env, id) {
       env.DB.prepare(`
         UPDATE service_tickets
         SET
-          status = ?,
+          status = CASE
+            WHEN status = 'aguardando_usuario' THEN 'aberto'
+            ELSE status
+          END,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
+          AND author_discord_id = ?
       `).bind(
-        novoStatus,
-        id
+        id,
+        usuario.discord_id
       ),
 
       env.DB.prepare(`
@@ -489,7 +492,7 @@ async function responderAtendimento(request, env, id) {
         usuario.discord_id,
         JSON.stringify({
           origem: "site_publico",
-          visibility: "publica"
+          visibilidade: "publica"
         })
       )
     ]);
@@ -500,10 +503,7 @@ async function responderAtendimento(request, env, id) {
     }, 201);
 
   } catch (erro) {
-    console.error(
-      "Erro ao responder atendimento:",
-      erro
-    );
+    console.error("Erro ao responder atendimento:", erro);
 
     return resposta({
       sucesso: false,
@@ -524,6 +524,18 @@ export async function publicServiceCenterRoute(request, env) {
 
   const url = new URL(request.url);
 
+  const rotaMensagem = url.pathname.match(
+    /^\/api\/public\/service-center\/([1-9]\d*)\/messages$/
+  );
+
+  if (rotaMensagem && request.method === "POST") {
+    return responderAtendimento(
+      request,
+      env,
+      Number(rotaMensagem[1])
+    );
+  }
+
   if (url.pathname === "/api/public/service-center") {
     if (request.method === "POST") {
       return criarAtendimento(request, env);
@@ -532,30 +544,6 @@ export async function publicServiceCenterRoute(request, env) {
     if (request.method === "GET") {
       return listarMeusAtendimentos(request, env);
     }
-  }
-
-  const mensagens = url.pathname.match(
-    /^\/api\/public\/service-center\/([1-9]\d*)\/messages$/
-  );
-
-  if (mensagens) {
-    const id = Number(mensagens[1]);
-
-    if (!Number.isSafeInteger(id)) {
-      return resposta({
-        sucesso: false,
-        erro: "Identificador inválido."
-      }, 400);
-    }
-
-    if (request.method === "POST") {
-      return responderAtendimento(request, env, id);
-    }
-
-    return resposta({
-      sucesso: false,
-      erro: "Método não permitido."
-    }, 405);
   }
 
   return resposta({
