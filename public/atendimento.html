@@ -129,6 +129,14 @@
       resize: vertical;
     }
 
+    .contador {
+      display: block;
+      text-align: right;
+      font-size: 12px;
+      opacity: .7;
+      margin-top: 5px;
+    }
+
     .botao-enviar {
       width: 100%;
       margin-top: 20px;
@@ -259,26 +267,28 @@
         </div>
 
         <div class="campo">
-          <label for="titulo">Título</label>
+          <label for="titulo">Título (10 a 80 caracteres)</label>
           <input
             id="titulo"
             type="text"
-            minlength="5"
-            maxlength="120"
+            minlength="10"
+            maxlength="80"
             placeholder="Resuma sua solicitação"
             required
           >
+          <small class="contador" id="contadorTitulo">0/80</small>
         </div>
 
         <div class="campo">
-          <label for="descricao">Descrição</label>
+          <label for="descricao">Descrição (20 a 1.000 caracteres)</label>
           <textarea
             id="descricao"
             minlength="20"
-            maxlength="5000"
-            placeholder="Explique com detalhes o que aconteceu ou o que você precisa..."
+            maxlength="1000"
+            placeholder="Explique o que aconteceu ou o que você precisa..."
             required
           ></textarea>
+          <small class="contador" id="contadorDescricao">0/1000</small>
         </div>
 
         <button class="botao-enviar" id="enviarAtendimento" type="submit">
@@ -321,12 +331,25 @@
     const sairDiscord = document.getElementById("sairDiscord");
     const formulario = document.getElementById("formularioAtendimento");
     const enviarAtendimento = document.getElementById("enviarAtendimento");
+    const titulo = document.getElementById("titulo");
+    const descricao = document.getElementById("descricao");
 
     function mostrarMensagem(elemento, texto, tipo) {
       elemento.textContent = texto;
       elemento.className = "mensagem " + (tipo || "");
       elemento.hidden = false;
     }
+
+    function atualizarContadores() {
+      document.getElementById("contadorTitulo").textContent =
+        titulo.value.length + "/80";
+
+      document.getElementById("contadorDescricao").textContent =
+        descricao.value.length + "/1000";
+    }
+
+    titulo.addEventListener("input", atualizarContadores);
+    descricao.addEventListener("input", atualizarContadores);
 
     async function consultarSessao() {
       carregando.hidden = false;
@@ -397,8 +420,8 @@
 
       const dados = {
         categoria: document.getElementById("categoria").value,
-        titulo: document.getElementById("titulo").value.trim(),
-        descricao: document.getElementById("descricao").value.trim()
+        titulo: titulo.value.trim(),
+        descricao: descricao.value.trim()
       };
 
       try {
@@ -421,6 +444,7 @@
         }
 
         formulario.reset();
+        atualizarContadores();
 
         mostrarMensagem(
           mensagemEnvio,
@@ -457,6 +481,7 @@
       );
     }
 
+    atualizarContadores();
     consultarSessao();
   </script>
 </body>
