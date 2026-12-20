@@ -69,7 +69,11 @@
             <strong id="userRole">Carregando...</strong>
           </p>
 
-          <button class="botao" id="discordLogout" type="button">
+          <button
+            class="botao"
+            id="discordLogout"
+            type="button"
+          >
             Sair da conta
           </button>
         </div>
@@ -89,7 +93,11 @@
         </p>
       </div>
 
-      <p id="serviceStatus" class="admin-team-status" aria-live="polite">
+      <p
+        id="serviceStatus"
+        class="admin-team-status"
+        aria-live="polite"
+      >
         Aguardando autorização...
       </p>
 
@@ -122,10 +130,11 @@
 
           <select id="serviceStatusFilter">
             <option value="">Todas as situações</option>
-            <option value="open">Aberto</option>
-            <option value="in_progress">Em atendimento</option>
-            <option value="waiting">Aguardando resposta</option>
-            <option value="closed">Encerrado</option>
+            <option value="aberto">Aberto</option>
+            <option value="em_analise">Em análise</option>
+            <option value="aguardando_usuario">Aguardando usuário</option>
+            <option value="resolvido">Resolvido</option>
+            <option value="arquivado">Arquivado</option>
           </select>
 
           <button
@@ -169,7 +178,11 @@
 
       </div>
 
-      <section id="serviceDetail" class="admin-team-form" hidden>
+      <section
+        id="serviceDetail"
+        class="admin-team-form"
+        hidden
+      >
         <div class="admin-subheading">
           <h3>Detalhes do atendimento</h3>
 
@@ -190,22 +203,25 @@
           <label for="serviceNewStatus">Situação</label>
 
           <select id="serviceNewStatus">
-            <option value="open">Aberto</option>
-            <option value="in_progress">Em atendimento</option>
-            <option value="waiting">Aguardando resposta</option>
-            <option value="closed">Encerrado</option>
+            <option value="aberto">Aberto</option>
+            <option value="em_analise">Em análise</option>
+            <option value="aguardando_usuario">Aguardando usuário</option>
+            <option value="resolvido">Resolvido</option>
+            <option value="arquivado">Arquivado</option>
           </select>
 
           <label for="servicePriority">Prioridade</label>
 
           <select id="servicePriority">
-            <option value="low">Baixa</option>
+            <option value="baixa">Baixa</option>
             <option value="normal">Normal</option>
-            <option value="high">Alta</option>
-            <option value="urgent">Urgente</option>
+            <option value="alta">Alta</option>
+            <option value="urgente">Urgente</option>
           </select>
 
-          <label for="serviceAssignedTo">Responsável (ID Discord)</label>
+          <label for="serviceAssignedTo">
+            Responsável (ID Discord)
+          </label>
 
           <input
             id="serviceAssignedTo"
@@ -224,8 +240,9 @@
           </button>
         </div>
 
-        <div id="serviceMessages">
+        <div id="serviceMessages" hidden>
           <h3>Mensagens do atendimento</h3>
+
           <div id="serviceMessageList"></div>
 
           <label for="serviceReply">Nova mensagem</label>
@@ -237,11 +254,13 @@
             placeholder="Escreva uma resposta..."
           ></textarea>
 
-          <label for="serviceMessageVisibility">Visibilidade</label>
+          <label for="serviceMessageVisibility">
+            Visibilidade
+          </label>
 
           <select id="serviceMessageVisibility">
-            <option value="public">Pública</option>
-            <option value="internal">Interna — equipe</option>
+            <option value="publica">Pública</option>
+            <option value="interna">Interna — equipe</option>
           </select>
 
           <button
