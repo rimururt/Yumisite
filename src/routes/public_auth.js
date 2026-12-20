@@ -6,14 +6,9 @@ import {
   gerarHash
 } from "../utils/discord_auth.js";
 
-const DISCORD_AUTHORIZE =
-  "https://discord.com/oauth2/authorize";
-
-const DISCORD_TOKEN =
-  "https://discord.com/api/oauth2/token";
-
-const DISCORD_USER =
-  "https://discord.com/api/users/@me";
+const DISCORD_AUTHORIZE = "https://discord.com/oauth2/authorize";
+const DISCORD_TOKEN = "https://discord.com/api/oauth2/token";
+const DISCORD_USER = "https://discord.com/api/users/@me";
 
 const COOKIE_STATE = "yumi_public_oauth_state";
 const COOKIE_SESSION = "yumi_public_session";
@@ -21,25 +16,29 @@ const COOKIE_SESSION = "yumi_public_session";
 const DURACAO_SESSAO = 8 * 60 * 60 * 1000;
 const DURACAO_STATE = 10 * 60 * 1000;
 
-function resposta(dados, status = 200, headers = {}) {
+// RESPOSTA JSON
+
+function resposta(dados, status, headers) {
   return new Response(JSON.stringify(dados), {
-    status,
+    status: status || 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      ...headers
+      ...(headers || {})
     }
   });
 }
 
+// COOKIES
+
 function cookie(nome, valor, idade) {
   return [
-    `${nome}=${encodeURIComponent(valor)}`,
+    nome + "=" + encodeURIComponent(valor),
     "HttpOnly",
     "Secure",
     "SameSite=Lax",
     "Path=/",
-    `Max-Age=${idade}`
+    "Max-Age=" + idade
   ].join("; ");
 }
 
@@ -52,10 +51,16 @@ function lerCookie(request, nome) {
 
   const encontrado = cookies
     .split(";")
-    .map(item => item.trim())
-    .find(item => item.startsWith(`${nome}=`));
+    .map(function(item) {
+      return item.trim();
+    })
+    .find(function(item) {
+      return item.startsWith(nome + "=");
+    });
 
-  if (!encontrado) return null;
+  if (!encontrado) {
+    return null;
+  }
 
   try {
     return decodeURIComponent(
@@ -66,32 +71,36 @@ function lerCookie(request, nome) {
   }
 }
 
-function redirecionar(destino, cookies = []) {
+// REDIRECIONAMENTO
+
+function redirecionar(destino, cookies) {
   const headers = new Headers({
     Location: destino,
     "Cache-Control": "no-store"
   });
 
-  for (const item of cookies) {
+  for (const item of cookies || []) {
     headers.append("Set-Cookie", item);
   }
 
   return new Response(null, {
     status: 302,
-    headers
+    headers: headers
   });
 }
+
+// VALIDAR ORIGEM
 
 function origemPermitida(request) {
   return request.headers.get("Origin") ===
     new URL(request.url).origin;
 }
 
-// INICIAR LOGIN PÚBLICO
+// INICIAR LOGIN
 
 async function iniciarLogin(request, env) {
   if (
-    !env?.DB ||
+    !env.DB ||
     !env.DISCORD_CLIENT_ID ||
     !env.DISCORD_CLIENT_SECRET ||
     !env.PUBLIC_DISCORD_REDIRECT_URI
@@ -110,17 +119,18 @@ async function iniciarLogin(request, env) {
       Date.now() + DURACAO_STATE
     ).toISOString();
 
-    await env.DB.prepare(`
-      DELETE FROM public_oauth_states
-      WHERE expires_at <= ?
-    `).bind(new Date().toISOString()).run();
+    await env.DB.prepare(
+      "DELETE FROM public_oauth_states WHERE expires_at <= ?"
+    ).bind(
+      new Date().toISOString()
+    ).run();
 
-    await env.DB.prepare(`
-      INSERT INTO public_oauth_states (
-        state_hash,
-        expires_at
-      ) VALUES (?, ?)
-    `).bind(stateHash, expiracao).run();
+    await env.DB.prepare(
+      "INSERT INTO public_oauth_states (state_hash, expires_at) VALUES (?, ?)"
+    ).bind(
+      stateHash,
+      expiracao
+    ).run();
 
     const destino = new URL(DISCORD_AUTHORIZE);
 
@@ -144,11 +154,15 @@ async function iniciarLogin(request, env) {
       "identify"
     );
 
-    destino.searchParams.set("state", state);
+    destino.searchParams.set(
+      "state",
+      state
+    );
 
-    return redirecionar(destino.toString(), [
-      cookie(COOKIE_STATE, state, 600)
-    ]);
+    return redirecionar(
+      destino.toString(),
+      [cookie(COOKIE_STATE, state, 600)]
+    );
 
   } catch (erro) {
     console.error("Erro no login público:", erro);
@@ -193,23 +207,28 @@ async function callbackLogin(request, env) {
 
     const stateHash = await gerarHash(state);
 
-    const consumo = await env.DB.prepare(`
-      DELETE FROM public_oauth_states
-      WHERE state_hash = ?
-        AND expires_at > ?
-    `).bind(
+    const consumo = await env.DB.prepare(
+      "DELETE FROM public_oauth_states WHERE state_hash = ? AND expires_at > ?"
+    ).bind(
       stateHash,
       new Date().toISOString()
     ).run();
 
-    if (consumo.meta?.changes !== 1) {
+    if (
+      !consumo.meta ||
+      consumo.meta.changes !== 1
+    ) {
       return redirecionar(
         "/atendimento.html?login=expirado",
         cookies
       );
     }
 
-    if (erroDiscord || !code || code.length > 2048) {
+    if (
+      erroDiscord ||
+      !code ||
+      code.length > 2048
+    ) {
       return redirecionar(
         "/atendimento.html?login=cancelado",
         cookies
@@ -220,7 +239,7 @@ async function callbackLogin(request, env) {
       client_id: env.DISCORD_CLIENT_ID,
       client_secret: env.DISCORD_CLIENT_SECRET,
       grant_type: "authorization_code",
-      code,
+      code: code,
       redirect_uri: env.PUBLIC_DISCORD_REDIRECT_URI
     });
 
@@ -240,7 +259,7 @@ async function callbackLogin(request, env) {
     const dadosToken = await respostaToken.json();
 
     if (
-      typeof dadosToken?.access_token !== "string" ||
+      typeof dadosToken.access_token !== "string" ||
       !dadosToken.access_token
     ) {
       throw new Error("Token Discord inválido.");
@@ -248,7 +267,7 @@ async function callbackLogin(request, env) {
 
     const respostaUsuario = await fetch(DISCORD_USER, {
       headers: {
-        Authorization: `Bearer ${dadosToken.access_token}`
+        Authorization: "Bearer " + dadosToken.access_token
       },
       signal: AbortSignal.timeout(10000)
     });
@@ -260,7 +279,7 @@ async function callbackLogin(request, env) {
     const usuario = await respostaUsuario.json();
 
     if (
-      typeof usuario?.id !== "string" ||
+      typeof usuario.id !== "string" ||
       !/^\d{17,20}$/.test(usuario.id) ||
       typeof usuario.username !== "string" ||
       !usuario.username.trim()
@@ -275,14 +294,9 @@ async function callbackLogin(request, env) {
       Date.now() + DURACAO_SESSAO
     ).toISOString();
 
-    await env.DB.prepare(`
-      INSERT INTO public_sessions (
-        token_hash,
-        discord_id,
-        username,
-        expires_at
-      ) VALUES (?, ?, ?, ?)
-    `).bind(
+    await env.DB.prepare(
+      "INSERT INTO public_sessions (token_hash, discord_id, username, expires_at) VALUES (?, ?, ?, ?)"
+    ).bind(
       tokenHash,
       usuario.id,
       usuario.username.trim().slice(0, 100),
@@ -303,7 +317,10 @@ async function callbackLogin(request, env) {
     );
 
   } catch (erro) {
-    console.error("Erro no retorno do login público:", erro);
+    console.error(
+      "Erro no retorno do login público:",
+      erro
+    );
 
     return redirecionar(
       "/atendimento.html?login=erro",
@@ -312,10 +329,13 @@ async function callbackLogin(request, env) {
   }
 }
 
-// CONSULTAR USUÁRIO AUTENTICADO
+// CONSULTAR SESSÃO
 
 async function consultarSessao(request, env) {
-  const token = lerCookie(request, COOKIE_SESSION);
+  const token = lerCookie(
+    request,
+    COOKIE_SESSION
+  );
 
   if (
     !token ||
@@ -329,21 +349,17 @@ async function consultarSessao(request, env) {
   try {
     const hash = await gerarHash(token);
 
-    const sessao = await env.DB.prepare(`
-      SELECT discord_id, username, expires_at
-      FROM public_sessions
-      WHERE token_hash = ?
-      LIMIT 1
-    `).bind(hash).first();
+    const sessao = await env.DB.prepare(
+      "SELECT discord_id, username, expires_at FROM public_sessions WHERE token_hash = ? LIMIT 1"
+    ).bind(hash).first();
 
     if (
       !sessao ||
       Date.parse(sessao.expires_at) <= Date.now()
     ) {
-      await env.DB.prepare(`
-        DELETE FROM public_sessions
-        WHERE token_hash = ?
-      `).bind(hash).run();
+      await env.DB.prepare(
+        "DELETE FROM public_sessions WHERE token_hash = ?"
+      ).bind(hash).run();
 
       return resposta({
         autenticado: false
@@ -361,7 +377,10 @@ async function consultarSessao(request, env) {
     });
 
   } catch (erro) {
-    console.error("Erro ao consultar sessão pública:", erro);
+    console.error(
+      "Erro ao consultar sessão pública:",
+      erro
+    );
 
     return resposta({
       autenticado: false,
@@ -380,16 +399,21 @@ async function encerrarSessao(request, env) {
     }, 403);
   }
 
-  const token = lerCookie(request, COOKIE_SESSION);
+  const token = lerCookie(
+    request,
+    COOKIE_SESSION
+  );
 
   try {
-    if (token && /^[a-f0-9]{64}$/.test(token)) {
+    if (
+      token &&
+      /^[a-f0-9]{64}$/.test(token)
+    ) {
       const hash = await gerarHash(token);
 
-      await env.DB.prepare(`
-        DELETE FROM public_sessions
-        WHERE token_hash = ?
-      `).bind(hash).run();
+      await env.DB.prepare(
+        "DELETE FROM public_sessions WHERE token_hash = ?"
+      ).bind(hash).run();
     }
 
     return resposta({
@@ -400,7 +424,10 @@ async function encerrarSessao(request, env) {
     });
 
   } catch (erro) {
-    console.error("Erro ao encerrar sessão pública:", erro);
+    console.error(
+      "Erro ao encerrar sessão pública:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -414,7 +441,7 @@ async function encerrarSessao(request, env) {
 export async function publicAuthRoute(request, env) {
   const url = new URL(request.url);
 
-  if (!env?.DB) {
+  if (!env.DB) {
     return resposta({
       sucesso: false,
       erro: "Banco de dados indisponível."
