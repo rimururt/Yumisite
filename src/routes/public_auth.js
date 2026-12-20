@@ -1,4 +1,4 @@
-```javascript
+
 // YUMISITE — AUTENTICAÇÃO PÚBLICA DISCORD
 
 import {
@@ -454,4 +454,3 @@ export async function publicAuthRoute(request, env) {
     erro: "Rota não encontrada."
   }, 404);
 }
-```
