@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Gerenciamento da equipe administrativa da Yumi.">
+
+  <title>Equipe Administrativa | Yumi</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <script type="module" src="/js/site/admin.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#sobre">Sobre</a>
+      <a href="/comandos.html">Comandos</a>
+      <a href="/admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">🌸 ADMINISTRAÇÃO YUMI</span>
+
+      <h1>Gerenciamento da equipe</h1>
+
+      <p>
+        Consulte os integrantes e organize os cargos
+        administrativos da Yumi.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Acesso administrativo</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button class="botao" id="discordLogout" type="button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-team" id="teamPanel" hidden>
+
+      <div class="admin-section-heading">
+        <span class="admin-label">🌸 EQUIPE YUMI</span>
+
+        <h2>Integrantes administrativos</h2>
+
+        <p>
+          Gerencie os integrantes cadastrados e suas
+          permissões dentro do painel.
+        </p>
+      </div>
+
+      <p class="admin-team-status" id="teamStatus" aria-live="polite">
+        Aguardando autorização...
+      </p>
+
+      <div class="admin-team-list" id="teamListPanel" hidden>
+
+        <div class="admin-subheading">
+          <h3>Integrantes cadastrados</h3>
+
+          <button class="botao" id="refreshTeam" type="button">
+            Atualizar lista
+          </button>
+        </div>
+
+        <div
+          class="admin-team-members"
+          id="teamMembers"
+          aria-live="polite"
+        >
+          <p>Carregando integrantes...</p>
+        </div>
+
+      </div>
+
+      <div class="admin-team-form" id="teamFormPanel" hidden>
+
+        <h3>Adicionar integrante ou cargo</h3>
+
+        <p>
+          Informe o ID Discord da pessoa e escolha
+          o cargo administrativo.
+        </p>
+
+        <form id="teamForm">
+
+          <label for="teamDiscordId">
+            ID do usuário no Discord
+          </label>
+
+          <input
+            id="teamDiscordId"
+            name="discord_id"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            minlength="17"
+            maxlength="20"
+            pattern="[0-9]{17,20}"
+            placeholder="ID do Discord"
+            required
+          >
+
+          <label for="teamUsername">
+            Nome de usuário
+          </label>
+
+          <input
+            id="teamUsername"
+            name="username"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            placeholder="Nome no Discord"
+          >
+
+          <label for="teamRole">
+            Cargo administrativo
+          </label>
+
+          <select id="teamRole" name="role_key" required>
+            <option value="">Selecione um cargo</option>
+            <option value="admin_site">Administrador do Site</option>
+            <option value="moderador">Moderador</option>
+            <option value="suporte">Suporte</option>
+          </select>
+
+          <button
+            class="botao botao-principal"
+            id="addTeamMember"
+            type="submit"
+          >
+            Cadastrar integrante / atribuir cargo
+          </button>
+
+        </form>
+
+        <p
+          class="admin-form-status"
+          id="teamFormStatus"
+          aria-live="polite"
+        ></p>
+
+      </div>
+    </section>
+
+    <section class="admin-notice">
+      <h2>🌸 Proteção administrativa</h2>
+
+      <p>
+        As alterações de cargos são verificadas pelo servidor.
+        Apenas contas autorizadas podem gerenciar integrantes.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração oficial 🌸
+    </p>
+  </footer>
+</body>
+</html>
