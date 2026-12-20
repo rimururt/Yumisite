@@ -7,6 +7,7 @@ import { botRoute } from "./routes/bot.js";
 import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
 import { publicAuthRoute } from "./routes/public_auth.js";
+import { publicServiceCenterRoute } from "./routes/public_service_center.js";
 import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
@@ -57,12 +58,17 @@ export default {
         return await publicAuthRoute(request, env);
       }
 
+      // ABERTURA PÚBLICA DE ATENDIMENTOS
+      if (url.pathname === "/api/public/service-center") {
+        return await publicServiceCenterRoute(request, env);
+      }
+
       // GERENCIAMENTO DA EQUIPE
       if (url.pathname === "/api/team") {
         return await teamRoute(request, env);
       }
 
-      // CENTRAL DE ATENDIMENTO
+      // CENTRAL DE ATENDIMENTO ADMINISTRATIVA
       if (
         url.pathname === "/api/admin/service-center" ||
         url.pathname.startsWith("/api/admin/service-center/")
