@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Central de Atendimento YumiSite.">
+  <title>Central de Atendimento — Yumi</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+
+  <style>
+    .atendimento {
+      width: min(760px, calc(100% - 32px));
+      margin: 55px auto;
+    }
+
+    .atendimento-topo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .atendimento-topo .icone {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .atendimento-topo h1 {
+      font-size: clamp(27px, 5vw, 38px);
+      margin-bottom: 10px;
+    }
+
+    .atendimento-card {
+      background: #fff;
+      border: 1px solid var(--borda);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--sombra-card);
+      margin-bottom: 20px;
+    }
+
+    .atendimento-card h2 {
+      font-size: 21px;
+      margin-bottom: 12px;
+    }
+
+    .atendimento-card p {
+      margin-bottom: 15px;
+    }
+
+    .usuario {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 15px;
+      background: var(--rosa-claro);
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 18px;
+    }
+
+    .usuario strong {
+      color: var(--rosa-profundo);
+    }
+
+    .botao-discord {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #5865f2;
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .botao-discord:hover {
+      background: #4752c4;
+      transform: translateY(-2px);
+    }
+
+    .botao-sair {
+      border: 1px solid var(--borda);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--texto);
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+
+    .mensagem {
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: var(--rosa-claro);
+      color: var(--texto);
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    .mensagem.erro {
+      background: #fff0f0;
+      color: #a33b3b;
+    }
+
+    .mensagem.sucesso {
+      background: #effaf1;
+      color: #286b39;
+    }
+
+    .atendimento-voltar {
+      display: block;
+      text-align: center;
+      margin-top: 25px;
+      color: var(--rosa-profundo);
+      font-weight: 600;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .atendimento {
+        margin: 30px auto;
+      }
+
+      .atendimento-card {
+        padding: 21px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="atendimento">
+    <header class="atendimento-topo">
+      <div class="icone">🎫</div>
+      <h1>Central de Atendimento</h1>
+      <p>Estamos aqui para ouvir você e ajudar no que for necessário.</p>
+    </header>
+
+    <section class="atendimento-card">
+      <h2>🌸 Bem-vindo à Central da Yumi!</h2>
+      <p>
+        Para abrir um atendimento, primeiro precisamos confirmar
+        sua identidade através da sua conta Discord.
+      </p>
+
+      <div id="carregando">
+        <p>Verificando sua sessão...</p>
+      </div>
+
+      <div id="naoAutenticado" hidden>
+        <p>
+          Entre com sua conta Discord para continuar.
+          Não solicitaremos sua senha: a autenticação acontece
+          diretamente no Discord.
+        </p>
+
+        <a
+          class="botao-discord"
+          href="/api/public/auth/discord"
+        >
+          <span>🎮</span>
+          Entrar com Discord
+        </a>
+      </div>
+
+      <div id="autenticado" hidden>
+        <div class="usuario">
+          <div>
+            <small>Conectado como</small>
+            <br>
+            <strong id="nomeUsuario">Usuário Discord</strong>
+          </div>
+
+          <button class="botao-sair" id="sairDiscord" type="button">
+            Sair
+          </button>
+        </div>
+
+        <div class="mensagem sucesso">
+          Sua conta Discord foi autenticada com sucesso!
+        </div>
+      </div>
+
+      <div id="mensagemLogin" class="mensagem" hidden></div>
+    </section>
+
+    <section class="atendimento-card">
+      <h2>📋 Como funciona?</h2>
+
+      <p>
+        Nossa Central recebe solicitações de suporte, sugestões,
+        feedbacks e denúncias.
+      </p>
+
+      <p>
+        Depois da autenticação, você poderá preencher sua solicitação
+        e acompanhar o andamento do atendimento.
+      </p>
+
+      <div class="mensagem">
+        <strong>🔒 Segurança:</strong>
+        o login é realizado pelo Discord e sua sessão é protegida
+        por cookie seguro.
+      </div>
+    </section>
+
+    <a class="atendimento-voltar" href="/">
+      ← Voltar para o YumiSite
+    </a>
+  </main>
+
+  <script>
+    const carregando = document.getElementById("carregando");
+    const naoAutenticado = document.getElementById("naoAutenticado");
+    const autenticado = document.getElementById("autenticado");
+    const nomeUsuario = document.getElementById("nomeUsuario");
+    const mensagemLogin = document.getElementById("mensagemLogin");
+    const sairDiscord = document.getElementById("sairDiscord");
+
+    function mostrarMensagem(texto, tipo) {
+      mensagemLogin.textContent = texto;
+      mensagemLogin.className = "mensagem " + (tipo || "");
+      mensagemLogin.hidden = false;
+    }
+
+    async function consultarSessao() {
+      carregando.hidden = false;
+      naoAutenticado.hidden = true;
+      autenticado.hidden = true;
+
+      try {
+        const resposta = await fetch("/api/public/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+
+        const dados = await resposta.json();
+
+        if (resposta.ok && dados.autenticado && dados.usuario) {
+          nomeUsuario.textContent = dados.usuario.nome;
+          autenticado.hidden = false;
+        } else {
+          naoAutenticado.hidden = false;
+        }
+      } catch {
+        mostrarMensagem(
+          "Não foi possível verificar seu login. Atualize a página.",
+          "erro"
+        );
+        naoAutenticado.hidden = false;
+      } finally {
+        carregando.hidden = true;
+      }
+    }
+
+    sairDiscord.addEventListener("click", async function() {
+      sairDiscord.disabled = true;
+
+      try {
+        const resposta = await fetch("/api/public/auth/logout", {
+          method: "POST",
+          credentials: "same-origin"
+        });
+
+        if (!resposta.ok) {
+          throw new Error("Falha ao encerrar sessão.");
+        }
+
+        window.location.reload();
+      } catch {
+        mostrarMensagem(
+          "Não foi possível sair. Tente novamente.",
+          "erro"
+        );
+        sairDiscord.disabled = false;
+      }
+    });
+
+    const parametros = new URLSearchParams(window.location.search);
+    const resultadoLogin = parametros.get("login");
+
+    if (resultadoLogin === "sucesso") {
+      mostrarMensagem("Login realizado com sucesso!", "sucesso");
+    } else if (resultadoLogin) {
+      mostrarMensagem(
+        "Não foi possível concluir o login. Tente novamente.",
+        "erro"
+      );
+    }
+
+    consultarSessao();
+  </script>
+</body>
+</html>
