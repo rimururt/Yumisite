@@ -6,6 +6,7 @@ import { statsRoute } from "./routes/stats.js";
 import { botRoute } from "./routes/bot.js";
 import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
+import { publicAuthRoute } from "./routes/public_auth.js";
 import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
@@ -46,9 +47,14 @@ export default {
         return await auditRoute(request, env);
       }
 
-      // AUTENTICAÇÃO DISCORD
+      // AUTENTICAÇÃO ADMINISTRATIVA
       if (url.pathname.startsWith("/api/auth/")) {
         return await authRoute(request, env);
+      }
+
+      // AUTENTICAÇÃO PÚBLICA DISCORD
+      if (url.pathname.startsWith("/api/public/auth/")) {
+        return await publicAuthRoute(request, env);
       }
 
       // GERENCIAMENTO DA EQUIPE
