@@ -14,6 +14,11 @@ const CATEGORIAS_VALIDAS = new Set([
   "sugestao"
 ]);
 
+const STATUS_FECHADOS = new Set([
+  "resolvido",
+  "arquivado"
+]);
+
 function resposta(dados, status = 200) {
   return new Response(JSON.stringify(dados), {
     status,
@@ -243,7 +248,7 @@ async function criarAtendimento(request, env) {
         titulo,
         descricao,
         usuario.discord_id,
-        usuario.username.slice(0, 100)
+        (usuario.username || "Usuário Discord").slice(0, 100)
       ),
 
       env.DB.prepare(`
@@ -369,6 +374,146 @@ async function listarMeusAtendimentos(request, env) {
   }
 }
 
+// RESPONDER AO PRÓPRIO ATENDIMENTO
+
+async function responderAtendimento(request, env, id) {
+  if (!origemPermitida(request)) {
+    return resposta({
+      sucesso: false,
+      erro: "Origem não autorizada."
+    }, 403);
+  }
+
+  let usuario;
+
+  try {
+    usuario = await consultarUsuario(request, env);
+  } catch (erro) {
+    console.error("Erro ao validar sessão pública:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível validar sua sessão."
+    }, 503);
+  }
+
+  if (!usuario) {
+    return resposta({
+      sucesso: false,
+      erro: "Você precisa entrar com sua conta Discord."
+    }, 401);
+  }
+
+  const leitura = await lerJson(request);
+
+  if (leitura.erro) {
+    return resposta({
+      sucesso: false,
+      erro: leitura.erro
+    }, leitura.status);
+  }
+
+  const mensagem =
+    typeof leitura.dados.message === "string"
+      ? leitura.dados.message.trim()
+      : "";
+
+  if (!mensagem || mensagem.length > 3000) {
+    return resposta({
+      sucesso: false,
+      erro: "A mensagem deve ter entre 1 e 3000 caracteres."
+    }, 400);
+  }
+
+  try {
+    const atendimento = await env.DB.prepare(`
+      SELECT id, status
+      FROM service_tickets
+      WHERE id = ?
+        AND author_discord_id = ?
+      LIMIT 1
+    `).bind(
+      id,
+      usuario.discord_id
+    ).first();
+
+    if (!atendimento) {
+      return resposta({
+        sucesso: false,
+        erro: "Atendimento não encontrado."
+      }, 404);
+    }
+
+    if (STATUS_FECHADOS.has(atendimento.status)) {
+      return resposta({
+        sucesso: false,
+        erro: "Este atendimento está encerrado e não aceita novas mensagens."
+      }, 409);
+    }
+
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO service_ticket_messages (
+          ticket_id,
+          author_discord_id,
+          author_name,
+          message,
+          visibility
+        ) VALUES (?, ?, ?, ?, 'publica')
+      `).bind(
+        id,
+        usuario.discord_id,
+        (usuario.username || "Usuário Discord").slice(0, 100),
+        mensagem
+      ),
+
+      env.DB.prepare(`
+        UPDATE service_tickets
+        SET
+          status = CASE
+            WHEN status = 'aguardando_usuario' THEN 'aberto'
+            ELSE status
+          END,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+          AND author_discord_id = ?
+      `).bind(
+        id,
+        usuario.discord_id
+      ),
+
+      env.DB.prepare(`
+        INSERT INTO service_ticket_history (
+          ticket_id,
+          actor_discord_id,
+          action,
+          details
+        ) VALUES (?, ?, 'mensagem.adicionada', ?)
+      `).bind(
+        id,
+        usuario.discord_id,
+        JSON.stringify({
+          origem: "site_publico",
+          visibility: "publica"
+        })
+      )
+    ]);
+
+    return resposta({
+      sucesso: true,
+      mensagem: "Resposta enviada com sucesso."
+    }, 201);
+
+  } catch (erro) {
+    console.error("Erro ao responder atendimento:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível enviar sua resposta."
+    }, 500);
+  }
+}
+
 // ROTAS PÚBLICAS
 
 export async function publicServiceCenterRoute(request, env) {
@@ -389,6 +534,35 @@ export async function publicServiceCenterRoute(request, env) {
     if (request.method === "GET") {
       return listarMeusAtendimentos(request, env);
     }
+
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
+  }
+
+  const mensagens = url.pathname.match(
+    /^\/api\/public\/service-center\/([1-9]\d*)\/messages$/
+  );
+
+  if (mensagens) {
+    const id = Number(mensagens[1]);
+
+    if (!Number.isSafeInteger(id)) {
+      return resposta({
+        sucesso: false,
+        erro: "Identificador inválido."
+      }, 400);
+    }
+
+    if (request.method === "POST") {
+      return responderAtendimento(request, env, id);
+    }
+
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
   }
 
   return resposta({
