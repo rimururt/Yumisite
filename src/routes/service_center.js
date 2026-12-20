@@ -1,17 +1,31 @@
 
-// YUMISITE — CENTRAL PÚBLICA DE ATENDIMENTO
+// YUMISITE — CENTRAL DE ATENDIMENTO
 
-import { gerarHash } from "../utils/discord_auth.js";
+import { exigirPermissao } from "../utils/permissions.js";
 
-const COOKIE_SESSION = "yumi_public_session";
 const LIMITE_JSON = 16 * 1024;
-const LIMITE_ATENDIMENTOS = 20;
+const LIMITE_MAXIMO = 50;
 
-const CATEGORIAS_VALIDAS = new Set([
-  "feedback",
-  "denuncia",
-  "suporte",
-  "sugestao"
+const PERMISSOES = {
+  feedback: "feedback.manage",
+  denuncia: "reports.manage",
+  suporte: "feedback.manage",
+  sugestao: "suggestions.manage"
+};
+
+const STATUS_VALIDOS = new Set([
+  "aberto",
+  "em_analise",
+  "aguardando_usuario",
+  "resolvido",
+  "arquivado"
+]);
+
+const PRIORIDADES_VALIDAS = new Set([
+  "baixa",
+  "normal",
+  "alta",
+  "urgente"
 ]);
 
 function resposta(dados, status = 200) {
@@ -29,94 +43,56 @@ function origemPermitida(request) {
     new URL(request.url).origin;
 }
 
-function lerCookie(request, nome) {
-  const cookies = request.headers.get("Cookie") || "";
-
-  const encontrado = cookies
-    .split(";")
-    .map(item => item.trim())
-    .find(item => item.startsWith(nome + "="));
-
-  if (!encontrado) return null;
-
-  try {
-    return decodeURIComponent(
-      encontrado.substring(nome.length + 1)
-    );
-  } catch {
-    return null;
-  }
-}
-
-// VALIDAR SESSÃO DISCORD
-
-async function consultarUsuario(request, env) {
-  const token = lerCookie(request, COOKIE_SESSION);
-
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-    return null;
-  }
-
-  const hash = await gerarHash(token);
-
-  const sessao = await env.DB.prepare(`
-    SELECT discord_id, username, expires_at
-    FROM public_sessions
-    WHERE token_hash = ?
-    LIMIT 1
-  `).bind(hash).first();
-
-  if (
-    !sessao ||
-    Date.parse(sessao.expires_at) <= Date.now() ||
-    !/^\d{17,20}$/.test(sessao.discord_id)
-  ) {
-    if (sessao) {
-      await env.DB.prepare(
-        "DELETE FROM public_sessions WHERE token_hash = ?"
-      ).bind(hash).run();
-    }
-
-    return null;
-  }
-
-  return {
-    discord_id: sessao.discord_id,
-    username: sessao.username
-  };
-}
-
-// LER E VALIDAR JSON
-
 async function lerJson(request) {
   const tamanho = Number(
     request.headers.get("Content-Length")
   );
 
-  if (
-    Number.isFinite(tamanho) &&
-    tamanho > LIMITE_JSON
-  ) {
+  if (Number.isFinite(tamanho) && tamanho > LIMITE_JSON) {
     return {
-      erro: "O conteúdo enviado é muito grande.",
+      erro: "Conteúdo muito grande.",
       status: 413
     };
   }
 
-  try {
-    const texto = await request.text();
+  if (!request.body) {
+    return {
+      erro: "Corpo da requisição vazio.",
+      status: 400
+    };
+  }
 
-    if (
-      new TextEncoder().encode(texto).byteLength >
-      LIMITE_JSON
-    ) {
-      return {
-        erro: "O conteúdo enviado é muito grande.",
-        status: 413
-      };
+  const leitor = request.body.getReader();
+  const decoder = new TextDecoder();
+
+  let conteudo = "";
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await leitor.read();
+
+      if (done) break;
+
+      total += value.byteLength;
+
+      if (total > LIMITE_JSON) {
+        await leitor.cancel();
+
+        return {
+          erro: "Conteúdo muito grande.",
+          status: 413
+        };
+      }
+
+      conteudo += decoder.decode(value, {
+        stream: true
+      });
     }
 
-    const dados = JSON.parse(texto);
+    conteudo += decoder.decode();
+
+    const dados = JSON.parse(conteudo);
 
     if (
       !dados ||
@@ -139,34 +115,296 @@ async function lerJson(request) {
   }
 }
 
-// CRIAR ATENDIMENTO
+async function verificarAcesso(request, env, permissao) {
+  const acesso = await exigirPermissao(
+    request,
+    env,
+    permissao
+  );
 
-async function criarAtendimento(request, env) {
-  if (!origemPermitida(request)) {
+  if (!acesso.permitido) {
+    return {
+      permitido: false,
+      response: acesso.response
+    };
+  }
+
+  return {
+    permitido: true,
+    usuario: acesso.usuario
+  };
+}
+
+// PERMISSÕES POR CATEGORIA
+
+function permissaoParaCategoria(categoria) {
+  return PERMISSOES[categoria] || null;
+}
+
+function podeVisualizarCategoria(usuario, categoria) {
+  const permissoes = usuario?.permissoes || [];
+
+  if (categoria === "denuncia") {
+    return permissoes.includes("reports.view") ||
+      permissoes.includes("reports.manage");
+  }
+
+  const permissao = permissaoParaCategoria(categoria);
+
+  return Boolean(
+    permissao &&
+    permissoes.includes(permissao)
+  );
+}
+
+function podeGerenciarCategoria(usuario, categoria) {
+  const permissao = permissaoParaCategoria(categoria);
+
+  return Boolean(
+    permissao &&
+    usuario?.permissoes?.includes(permissao)
+  );
+}
+
+function categoriasPermitidas(usuario) {
+  return Object.keys(PERMISSOES)
+    .filter(categoria =>
+      podeVisualizarCategoria(usuario, categoria)
+    );
+}
+
+// LISTAR ATENDIMENTOS
+
+async function listarAtendimentos(request, env) {
+  const acesso = await verificarAcesso(
+    request,
+    env,
+    "panel.access"
+  );
+
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
+
+  const categorias = categoriasPermitidas(
+    acesso.usuario
+  );
+
+  if (categorias.length === 0) {
+    return resposta({
+      sucesso: true,
+      atendimentos: [],
+      total: 0,
+      pagina: 1,
+      total_paginas: 1
+    });
+  }
+
+  const url = new URL(request.url);
+
+  const paginaTexto =
+    url.searchParams.get("pagina") || "1";
+
+  const limiteTexto =
+    url.searchParams.get("limite") || "25";
+
+  if (
+    !/^[1-9]\d*$/.test(paginaTexto) ||
+    !/^[1-9]\d*$/.test(limiteTexto)
+  ) {
     return resposta({
       sucesso: false,
-      erro: "Origem não autorizada."
+      erro: "Paginação inválida."
+    }, 400);
+  }
+
+  const pagina = Number(paginaTexto);
+  const limite = Number(limiteTexto);
+
+  if (
+    !Number.isSafeInteger(pagina) ||
+    !Number.isSafeInteger(limite) ||
+    limite > LIMITE_MAXIMO
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Limite de paginação inválido."
+    }, 400);
+  }
+
+  const categoria =
+    url.searchParams.get("categoria");
+
+  const status =
+    url.searchParams.get("status");
+
+  if (
+    categoria &&
+    !categorias.includes(categoria)
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Categoria não autorizada."
     }, 403);
   }
 
-  let usuario;
-
-  try {
-    usuario = await consultarUsuario(request, env);
-  } catch (erro) {
-    console.error("Erro ao validar sessão pública:", erro);
-
+  if (status && !STATUS_VALIDOS.has(status)) {
     return resposta({
       sucesso: false,
-      erro: "Não foi possível validar sua sessão."
-    }, 503);
+      erro: "Status inválido."
+    }, 400);
   }
 
-  if (!usuario) {
+  try {
+    const placeholders = categorias
+      .map(() => "?")
+      .join(",");
+
+    let condicoes =
+      `category IN (${placeholders})`;
+
+    const parametros = [...categorias];
+
+    if (categoria) {
+      condicoes += " AND category = ?";
+      parametros.push(categoria);
+    }
+
+    if (status) {
+      condicoes += " AND status = ?";
+      parametros.push(status);
+    }
+
+    const contagem = await env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      FROM service_tickets
+      WHERE ${condicoes}
+    `).bind(...parametros).first();
+
+    const total = Number(contagem?.total || 0);
+
+    const totalPaginas = Math.max(
+      1,
+      Math.ceil(total / limite)
+    );
+
+    const paginaAtual = Math.min(
+      pagina,
+      totalPaginas
+    );
+
+    const deslocamento =
+      (paginaAtual - 1) * limite;
+
+    const resultado = await env.DB.prepare(`
+      SELECT
+        id,
+        protocol,
+        category,
+        title,
+        description,
+        author_discord_id,
+        author_name,
+        status,
+        priority,
+        assigned_to,
+        created_at,
+        updated_at,
+        closed_at
+      FROM service_tickets
+      WHERE ${condicoes}
+      ORDER BY id DESC
+      LIMIT ?
+      OFFSET ?
+    `).bind(
+      ...parametros,
+      limite,
+      deslocamento
+    ).all();
+
+    return resposta({
+      sucesso: true,
+      atendimentos: resultado.results || [],
+      total,
+      pagina: paginaAtual,
+      limite,
+      total_paginas: totalPaginas
+    });
+
+  } catch (erro) {
+    console.error(
+      "Erro ao listar atendimentos:",
+      erro
+    );
+
     return resposta({
       sucesso: false,
-      erro: "Você precisa entrar com sua conta Discord."
-    }, 401);
+      erro: "Não foi possível consultar os atendimentos."
+    }, 500);
+  }
+}
+
+// LOCALIZAR ATENDIMENTO AUTORIZADO
+
+async function buscarAtendimento(id, env, usuario) {
+  const categorias = categoriasPermitidas(usuario);
+
+  if (categorias.length === 0) {
+    return null;
+  }
+
+  const placeholders = categorias
+    .map(() => "?")
+    .join(",");
+
+  return await env.DB.prepare(`
+    SELECT *
+    FROM service_tickets
+    WHERE id = ?
+      AND category IN (${placeholders})
+    LIMIT 1
+  `).bind(
+    id,
+    ...categorias
+  ).first();
+}
+
+// ALTERAR ATENDIMENTO
+
+async function atualizarAtendimento(request, env, id) {
+  const acesso = await verificarAcesso(
+    request,
+    env,
+    "panel.access"
+  );
+
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
+
+  const atendimento = await buscarAtendimento(
+    id,
+    env,
+    acesso.usuario
+  );
+
+  if (!atendimento) {
+    return resposta({
+      sucesso: false,
+      erro: "Atendimento não encontrado."
+    }, 404);
+  }
+
+  if (
+    !podeGerenciarCategoria(
+      acesso.usuario,
+      atendimento.category
+    )
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Você não pode alterar este atendimento."
+    }, 403);
   }
 
   const leitura = await lerJson(request);
@@ -180,70 +418,94 @@ async function criarAtendimento(request, env) {
 
   const dados = leitura.dados;
 
-  const categoria =
-    typeof dados.categoria === "string"
-      ? dados.categoria.trim()
-      : "";
+  const camposPermitidos = [
+    "status",
+    "priority",
+    "assigned_to"
+  ];
 
-  const titulo =
-    typeof dados.titulo === "string"
-      ? dados.titulo.trim()
-      : "";
-
-  const descricao =
-    typeof dados.descricao === "string"
-      ? dados.descricao.trim()
-      : "";
-
-  if (!CATEGORIAS_VALIDAS.has(categoria)) {
+  if (
+    Object.keys(dados).length === 0 ||
+    Object.keys(dados).some(
+      campo => !camposPermitidos.includes(campo)
+    )
+  ) {
     return resposta({
       sucesso: false,
-      erro: "Selecione uma categoria válida."
-    }, 400);
-  }
-
-  if (titulo.length < 10 || titulo.length > 80) {
-    return resposta({
-      sucesso: false,
-      erro: "O título deve ter entre 10 e 80 caracteres."
+      erro: "Campos de atualização inválidos."
     }, 400);
   }
 
   if (
-    descricao.length < 20 ||
-    descricao.length > 1000
+    dados.status !== undefined &&
+    !STATUS_VALIDOS.has(dados.status)
   ) {
     return resposta({
       sucesso: false,
-      erro: "A descrição deve ter entre 20 e 1000 caracteres."
+      erro: "Status inválido."
     }, 400);
   }
 
-  const protocolo = "YUMI-" +
-    new Date().toISOString().slice(0, 10).replace(/-/g, "") +
-    "-" +
-    crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+  if (
+    dados.priority !== undefined &&
+    !PRIORIDADES_VALIDAS.has(dados.priority)
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Prioridade inválida."
+    }, 400);
+  }
+
+  if (
+    dados.assigned_to !== undefined &&
+    dados.assigned_to !== null &&
+    (
+      typeof dados.assigned_to !== "string" ||
+      !/^\d{17,20}$/.test(dados.assigned_to)
+    )
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Responsável inválido."
+    }, 400);
+  }
 
   try {
+    const status =
+      dados.status ?? atendimento.status;
+
+    const prioridade =
+      dados.priority ?? atendimento.priority;
+
+    const responsavel =
+      dados.assigned_to !== undefined
+        ? dados.assigned_to
+        : atendimento.assigned_to;
+
+    const fechadoEm = [
+      "resolvido",
+      "arquivado"
+    ].includes(status)
+      ? atendimento.closed_at ||
+        new Date().toISOString()
+      : null;
+
     await env.DB.batch([
       env.DB.prepare(`
-        INSERT INTO service_tickets (
-          protocol,
-          category,
-          title,
-          description,
-          author_discord_id,
-          author_name,
-          status,
-          priority
-        ) VALUES (?, ?, ?, ?, ?, ?, 'aberto', 'normal')
+        UPDATE service_tickets
+        SET
+          status = ?,
+          priority = ?,
+          assigned_to = ?,
+          updated_at = CURRENT_TIMESTAMP,
+          closed_at = ?
+        WHERE id = ?
       `).bind(
-        protocolo,
-        categoria,
-        titulo,
-        descricao,
-        usuario.discord_id,
-        (usuario.username || "Usuário Discord").slice(0, 100)
+        status,
+        prioridade,
+        responsavel,
+        fechadoEm,
+        id
       ),
 
       env.DB.prepare(`
@@ -252,151 +514,72 @@ async function criarAtendimento(request, env) {
           actor_discord_id,
           action,
           details
-        )
-        SELECT
-          id,
-          ?,
-          'atendimento.criado',
-          ?
-        FROM service_tickets
-        WHERE protocol = ?
+        ) VALUES (?, ?, 'atendimento.atualizado', ?)
       `).bind(
-        usuario.discord_id,
+        id,
+        acesso.usuario.discord_id,
         JSON.stringify({
-          categoria,
-          origem: "site_publico"
-        }),
-        protocolo
+          status,
+          priority: prioridade,
+          assigned_to: responsavel
+        })
       )
     ]);
 
     return resposta({
       sucesso: true,
-      mensagem: "Atendimento criado com sucesso.",
-      protocolo
-    }, 201);
-
-  } catch (erro) {
-    console.error("Erro ao criar atendimento:", erro);
-
-    return resposta({
-      sucesso: false,
-      erro: "Não foi possível registrar seu atendimento."
-    }, 500);
-  }
-}
-
-// CONSULTAR OS ATENDIMENTOS DO PRÓPRIO USUÁRIO
-
-async function listarMeusAtendimentos(request, env) {
-  let usuario;
-
-  try {
-    usuario = await consultarUsuario(request, env);
-  } catch (erro) {
-    console.error("Erro ao validar sessão pública:", erro);
-
-    return resposta({
-      sucesso: false,
-      erro: "Não foi possível validar sua sessão."
-    }, 503);
-  }
-
-  if (!usuario) {
-    return resposta({
-      sucesso: false,
-      erro: "Você precisa entrar com sua conta Discord."
-    }, 401);
-  }
-
-  try {
-    const resultado = await env.DB.prepare(`
-      SELECT
-        id,
-        protocol,
-        category,
-        title,
-        description,
-        status,
-        priority,
-        created_at,
-        updated_at,
-        closed_at
-      FROM service_tickets
-      WHERE author_discord_id = ?
-      ORDER BY id DESC
-      LIMIT ?
-    `).bind(
-      usuario.discord_id,
-      LIMITE_ATENDIMENTOS
-    ).all();
-
-    const atendimentos = [];
-
-    for (const atendimento of resultado.results || []) {
-      const consultaMensagens = await env.DB.prepare(`
-        SELECT
-          author_name,
-          message,
-          created_at
-        FROM service_ticket_messages
-        WHERE ticket_id = ?
-          AND visibility = 'publica'
-        ORDER BY id ASC
-      `).bind(atendimento.id).all();
-
-      atendimentos.push({
-        ...atendimento,
-        mensagens: consultaMensagens.results || []
-      });
-    }
-
-    return resposta({
-      sucesso: true,
-      atendimentos
+      mensagem: "Atendimento atualizado."
     });
 
   } catch (erro) {
     console.error(
-      "Erro ao consultar atendimentos do usuário:",
+      "Erro ao atualizar atendimento:",
       erro
     );
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível consultar seus atendimentos."
+      erro: "Não foi possível atualizar o atendimento."
     }, 500);
   }
 }
 
-// RESPONDER AO PRÓPRIO ATENDIMENTO
+// ADICIONAR MENSAGEM OU OBSERVAÇÃO
 
-async function responderAtendimento(request, env, id) {
-  if (!origemPermitida(request)) {
+async function adicionarMensagem(request, env, id) {
+  const acesso = await verificarAcesso(
+    request,
+    env,
+    "panel.access"
+  );
+
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
+
+  const atendimento = await buscarAtendimento(
+    id,
+    env,
+    acesso.usuario
+  );
+
+  if (!atendimento) {
     return resposta({
       sucesso: false,
-      erro: "Origem não autorizada."
+      erro: "Atendimento não encontrado."
+    }, 404);
+  }
+
+  if (
+    !podeGerenciarCategoria(
+      acesso.usuario,
+      atendimento.category
+    )
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Você não pode responder a este atendimento."
     }, 403);
-  }
-
-  let usuario;
-
-  try {
-    usuario = await consultarUsuario(request, env);
-  } catch (erro) {
-    console.error("Erro ao validar sessão pública:", erro);
-
-    return resposta({
-      sucesso: false,
-      erro: "Não foi possível validar sua sessão."
-    }, 503);
-  }
-
-  if (!usuario) {
-    return resposta({
-      sucesso: false,
-      erro: "Você precisa entrar com sua conta Discord."
-    }, 401);
   }
 
   const leitura = await lerJson(request);
@@ -408,47 +591,32 @@ async function responderAtendimento(request, env, id) {
     }, leitura.status);
   }
 
-  const mensagem =
-    typeof leitura.dados.mensagem === "string"
-      ? leitura.dados.mensagem.trim()
-      : "";
+  const dados = leitura.dados;
 
-  if (mensagem.length < 1 || mensagem.length > 3000) {
+  if (
+    typeof dados.message !== "string" ||
+    !dados.message.trim() ||
+    dados.message.trim().length > 5000
+  ) {
     return resposta({
       sucesso: false,
-      erro: "A mensagem deve ter entre 1 e 3000 caracteres."
+      erro: "Mensagem inválida. Use entre 1 e 5000 caracteres."
+    }, 400);
+  }
+
+  const visibilidade =
+    dados.visibility || "publica";
+
+  if (
+    !["publica", "interna"].includes(visibilidade)
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Visibilidade inválida."
     }, 400);
   }
 
   try {
-    const atendimento = await env.DB.prepare(`
-      SELECT id, status
-      FROM service_tickets
-      WHERE id = ?
-        AND author_discord_id = ?
-      LIMIT 1
-    `).bind(
-      id,
-      usuario.discord_id
-    ).first();
-
-    if (!atendimento) {
-      return resposta({
-        sucesso: false,
-        erro: "Atendimento não encontrado."
-      }, 404);
-    }
-
-    if (
-      atendimento.status === "resolvido" ||
-      atendimento.status === "arquivado"
-    ) {
-      return resposta({
-        sucesso: false,
-        erro: "Este atendimento está encerrado e não aceita novas mensagens."
-      }, 409);
-    }
-
     await env.DB.batch([
       env.DB.prepare(`
         INSERT INTO service_ticket_messages (
@@ -457,28 +625,20 @@ async function responderAtendimento(request, env, id) {
           author_name,
           message,
           visibility
-        ) VALUES (?, ?, ?, ?, 'publica')
+        ) VALUES (?, ?, ?, ?, ?)
       `).bind(
         id,
-        usuario.discord_id,
-        (usuario.username || "Usuário Discord").slice(0, 100),
-        mensagem
+        acesso.usuario.discord_id,
+        acesso.usuario.username || "Equipe Yumi",
+        dados.message.trim(),
+        visibilidade
       ),
 
       env.DB.prepare(`
         UPDATE service_tickets
-        SET
-          status = CASE
-            WHEN status = 'aguardando_usuario' THEN 'aberto'
-            ELSE status
-          END,
-          updated_at = CURRENT_TIMESTAMP
+        SET updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
-          AND author_discord_id = ?
-      `).bind(
-        id,
-        usuario.discord_id
-      ),
+      `).bind(id),
 
       env.DB.prepare(`
         INSERT INTO service_ticket_history (
@@ -489,32 +649,134 @@ async function responderAtendimento(request, env, id) {
         ) VALUES (?, ?, 'mensagem.adicionada', ?)
       `).bind(
         id,
-        usuario.discord_id,
+        acesso.usuario.discord_id,
         JSON.stringify({
-          origem: "site_publico",
-          visibilidade: "publica"
+          visibility: visibilidade
         })
       )
     ]);
 
     return resposta({
       sucesso: true,
-      mensagem: "Resposta enviada com sucesso."
+      mensagem: "Mensagem adicionada."
     }, 201);
 
   } catch (erro) {
-    console.error("Erro ao responder atendimento:", erro);
+    console.error(
+      "Erro ao adicionar mensagem:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível enviar sua resposta."
+      erro: "Não foi possível adicionar a mensagem."
     }, 500);
   }
 }
 
-// ROTAS PÚBLICAS
+// CONSULTAR DETALHES
 
-export async function publicServiceCenterRoute(request, env) {
+async function consultarDetalhes(request, env, id) {
+  const acesso = await verificarAcesso(
+    request,
+    env,
+    "panel.access"
+  );
+
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
+
+  const atendimento = await buscarAtendimento(
+    id,
+    env,
+    acesso.usuario
+  );
+
+  if (!atendimento) {
+    return resposta({
+      sucesso: false,
+      erro: "Atendimento não encontrado."
+    }, 404);
+  }
+
+  if (
+    !podeVisualizarCategoria(
+      acesso.usuario,
+      atendimento.category
+    )
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Acesso não autorizado."
+    }, 403);
+  }
+
+  const podeVerInternas = podeGerenciarCategoria(
+    acesso.usuario,
+    atendimento.category
+  );
+
+  try {
+    const [mensagens, historico] = await Promise.all([
+      env.DB.prepare(`
+        SELECT
+          id,
+          author_discord_id,
+          author_name,
+          message,
+          visibility,
+          created_at
+        FROM service_ticket_messages
+        WHERE ticket_id = ?
+          AND (
+            visibility = 'publica'
+            OR ? = 1
+          )
+        ORDER BY id ASC
+      `).bind(
+        id,
+        podeVerInternas ? 1 : 0
+      ).all(),
+
+      env.DB.prepare(`
+        SELECT
+          id,
+          actor_discord_id,
+          action,
+          details,
+          created_at
+        FROM service_ticket_history
+        WHERE ticket_id = ?
+        ORDER BY id ASC
+      `).bind(id).all()
+    ]);
+
+    return resposta({
+      sucesso: true,
+      atendimento,
+      mensagens: mensagens.results || [],
+      historico: historico.results || []
+    });
+
+  } catch (erro) {
+    console.error(
+      "Erro ao consultar detalhes:",
+      erro
+    );
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível consultar os detalhes."
+    }, 500);
+  }
+}
+
+// ROTA PRINCIPAL
+
+export async function serviceCenterRoute(request, env) {
+  const url = new URL(request.url);
+
   if (!env?.DB) {
     return resposta({
       sucesso: false,
@@ -522,28 +784,96 @@ export async function publicServiceCenterRoute(request, env) {
     }, 503);
   }
 
-  const url = new URL(request.url);
+  if (
+    url.pathname ===
+    "/api/admin/service-center"
+  ) {
+    if (request.method === "GET") {
+      return listarAtendimentos(request, env);
+    }
 
-  const rotaMensagem = url.pathname.match(
-    /^\/api\/public\/service-center\/([1-9]\d*)\/messages$/
-  );
-
-  if (rotaMensagem && request.method === "POST") {
-    return responderAtendimento(
-      request,
-      env,
-      Number(rotaMensagem[1])
-    );
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
   }
 
-  if (url.pathname === "/api/public/service-center") {
+  const mensagens = url.pathname.match(
+    /^\/api\/admin\/service-center\/([1-9]\d*)\/messages$/
+  );
+
+  if (mensagens) {
+    const id = Number(mensagens[1]);
+
+    if (!Number.isSafeInteger(id)) {
+      return resposta({
+        sucesso: false,
+        erro: "Identificador inválido."
+      }, 400);
+    }
+
     if (request.method === "POST") {
-      return criarAtendimento(request, env);
+      if (!origemPermitida(request)) {
+        return resposta({
+          sucesso: false,
+          erro: "Origem não autorizada."
+        }, 403);
+      }
+
+      return adicionarMensagem(
+        request,
+        env,
+        id
+      );
+    }
+
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
+  }
+
+  const detalhes = url.pathname.match(
+    /^\/api\/admin\/service-center\/([1-9]\d*)$/
+  );
+
+  if (detalhes) {
+    const id = Number(detalhes[1]);
+
+    if (!Number.isSafeInteger(id)) {
+      return resposta({
+        sucesso: false,
+        erro: "Identificador inválido."
+      }, 400);
     }
 
     if (request.method === "GET") {
-      return listarMeusAtendimentos(request, env);
+      return consultarDetalhes(
+        request,
+        env,
+        id
+      );
     }
+
+    if (request.method === "PATCH") {
+      if (!origemPermitida(request)) {
+        return resposta({
+          sucesso: false,
+          erro: "Origem não autorizada."
+        }, 403);
+      }
+
+      return atualizarAtendimento(
+        request,
+        env,
+        id
+      );
+    }
+
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
   }
 
   return resposta({
