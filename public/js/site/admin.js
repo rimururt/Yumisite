@@ -29,6 +29,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const userName = document.getElementById("userName");
   const userRole = document.getElementById("userRole");
 
+  // ATALHOS ADMINISTRATIVOS
+
+  const atalhos = {
+    equipe: document.getElementById("teamShortcutCard"),
+    logs: document.getElementById("logsShortcutCard"),
+    auditoria: document.getElementById("auditShortcutCard")
+  };
+
   // ELEMENTOS DA EQUIPE
 
   const elementosEquipe = {
@@ -133,11 +141,42 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
+  // ATUALIZAR VISIBILIDADE DOS ATALHOS
+
+  function atualizarAtalhos() {
+    if (atalhos.equipe) {
+      atalhos.equipe.hidden =
+        !possuiPermissao("team.manage");
+    }
+
+    if (atalhos.logs) {
+      atalhos.logs.hidden =
+        !possuiPermissao("logs.view");
+    }
+
+    if (atalhos.auditoria) {
+      atalhos.auditoria.hidden =
+        !possuiPermissao("audit.view");
+    }
+  }
+
+  // OCULTAR ATALHOS E PAINÉIS AO DESCONECTAR
+
+  function ocultarAtalhos() {
+    Object.values(atalhos).forEach(elemento => {
+      if (elemento) {
+        elemento.hidden = true;
+      }
+    });
+  }
+
   // OCULTAR PAINÉIS AO DESCONECTAR
 
   function mostrarDesconectado(mensagem) {
     usuarioAtual = null;
     versaoSessao++;
+
+    ocultarAtalhos();
 
     if (equipe) {
       equipe.invalidar();
@@ -252,6 +291,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     botaoLogout.hidden = false;
     botaoLogout.disabled = false;
+
+    // MOSTRAR SOMENTE OS ATALHOS AUTORIZADOS
+
+    atualizarAtalhos();
+
+    // CONFIGURAR MÓDULOS
 
     equipe.configurar();
     logs.configurar();
