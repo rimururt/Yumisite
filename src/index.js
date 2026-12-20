@@ -8,6 +8,7 @@ import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
 import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
+import { serviceCenterRoute } from "./routes/service_center.js";
 
 import {
   respostaErro
@@ -21,49 +22,49 @@ export default {
       const url = new URL(request.url);
 
       // STATUS
-
       if (url.pathname === "/api/status") {
         return await statusRoute(env);
       }
 
       // ESTATÍSTICAS
-
       if (url.pathname === "/api/stats") {
         return await statsRoute(env);
       }
 
       // ESTATÍSTICAS ENVIADAS PELO BOT
-
       if (url.pathname === "/api/bot/stats") {
         return await botRoute(request, env);
       }
 
       // LOGS INTERNOS DO BOT
-
       if (url.pathname === "/api/internal/logs") {
         return await logsRoute(request, env);
       }
 
       // AUDITORIA ADMINISTRATIVA
-
       if (url.pathname === "/api/admin/audit") {
         return await auditRoute(request, env);
       }
 
       // AUTENTICAÇÃO DISCORD
-
       if (url.pathname.startsWith("/api/auth/")) {
         return await authRoute(request, env);
       }
 
       // GERENCIAMENTO DA EQUIPE
-
       if (url.pathname === "/api/team") {
         return await teamRoute(request, env);
       }
 
-      // ARQUIVOS DO SITE
+      // CENTRAL DE ATENDIMENTO
+      if (
+        url.pathname === "/api/admin/service-center" ||
+        url.pathname.startsWith("/api/admin/service-center/")
+      ) {
+        return await serviceCenterRoute(request, env);
+      }
 
+      // ARQUIVOS DO SITE
       if (!env.ASSETS) {
         console.error(
           "Serviço de arquivos estáticos não configurado."
