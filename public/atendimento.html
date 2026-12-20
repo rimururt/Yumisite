@@ -182,6 +182,55 @@
       font-weight: 600;
     }
 
+    .chamado-card {
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+      padding: 17px;
+      margin-top: 14px;
+      background: #fffafd;
+    }
+
+    .chamado-card h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .chamado-card p {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      margin-bottom: 9px;
+    }
+
+    .chamado-meta {
+      font-size: 13px;
+      opacity: .8;
+    }
+
+    .chamado-mensagem {
+      border-left: 3px solid var(--rosa-profundo);
+      padding: 10px 12px;
+      margin-top: 12px;
+      background: #fff;
+      border-radius: 7px;
+    }
+
+    .chamado-mensagem strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .botao-atualizar {
+      border: 1px solid var(--borda);
+      border-radius: 10px;
+      padding: 10px 15px;
+      background: var(--rosa-claro);
+      color: var(--texto);
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
     [hidden] {
       display: none !important;
     }
@@ -208,9 +257,7 @@
 
     <section class="atendimento-card">
       <h2>🌸 Bem-vindo à Central da Yumi!</h2>
-      <p>
-        Entre com sua conta Discord para abrir um atendimento.
-      </p>
+      <p>Entre com sua conta Discord para abrir e acompanhar seus atendimentos.</p>
 
       <div id="carregando">
         <p>Verificando sua sessão...</p>
@@ -299,19 +346,38 @@
       <div id="mensagemEnvio" class="mensagem" hidden></div>
     </section>
 
+    <section class="atendimento-card" id="meusAtendimentosCard" hidden>
+      <h2>📋 Meus atendimentos</h2>
+      <p>
+        Consulte o andamento das suas solicitações e as respostas públicas
+        da equipe.
+      </p>
+
+      <button
+        class="botao-atualizar"
+        id="atualizarMeusAtendimentos"
+        type="button"
+      >
+        Atualizar atendimentos
+      </button>
+
+      <div id="statusMeusAtendimentos" class="mensagem" hidden></div>
+      <div id="listaMeusAtendimentos"></div>
+    </section>
+
     <section class="atendimento-card">
-      <h2>📋 Como funciona?</h2>
+      <h2>📌 Como funciona?</h2>
       <p>
         Nossa Central recebe solicitações de suporte, sugestões,
         feedbacks e denúncias.
       </p>
       <p>
-        Após o envio, sua solicitação será encaminhada para nossa equipe.
+        Após o envio, você poderá acompanhar o andamento nesta mesma página.
       </p>
 
       <div class="mensagem">
         <strong>🔒 Segurança:</strong>
-        o envio exige autenticação pelo Discord.
+        o envio e a consulta exigem autenticação pelo Discord.
       </div>
     </section>
 
@@ -325,14 +391,43 @@
     const naoAutenticado = document.getElementById("naoAutenticado");
     const autenticado = document.getElementById("autenticado");
     const formularioCard = document.getElementById("formularioCard");
+    const meusAtendimentosCard =
+      document.getElementById("meusAtendimentosCard");
+
     const nomeUsuario = document.getElementById("nomeUsuario");
     const mensagemLogin = document.getElementById("mensagemLogin");
     const mensagemEnvio = document.getElementById("mensagemEnvio");
+
     const sairDiscord = document.getElementById("sairDiscord");
     const formulario = document.getElementById("formularioAtendimento");
     const enviarAtendimento = document.getElementById("enviarAtendimento");
+
     const titulo = document.getElementById("titulo");
     const descricao = document.getElementById("descricao");
+
+    const atualizarMeusAtendimentos =
+      document.getElementById("atualizarMeusAtendimentos");
+
+    const statusMeusAtendimentos =
+      document.getElementById("statusMeusAtendimentos");
+
+    const listaMeusAtendimentos =
+      document.getElementById("listaMeusAtendimentos");
+
+    const STATUS = {
+      aberto: "Aberto",
+      em_analise: "Em análise",
+      aguardando_usuario: "Aguardando usuário",
+      resolvido: "Resolvido",
+      arquivado: "Arquivado"
+    };
+
+    const CATEGORIAS = {
+      suporte: "Suporte",
+      feedback: "Feedback",
+      sugestao: "Sugestão",
+      denuncia: "Denúncia"
+    };
 
     function mostrarMensagem(elemento, texto, tipo) {
       elemento.textContent = texto;
@@ -348,14 +443,195 @@
         descricao.value.length + "/1000";
     }
 
+    function formatarData(valor) {
+      if (!valor) return "Data não informada";
+
+      const data = new Date(
+        String(valor).includes("T")
+          ? valor
+          : String(valor).replace(" ", "T") + "Z"
+      );
+
+      if (Number.isNaN(data.getTime())) {
+        return String(valor);
+      }
+
+      return data.toLocaleString("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short"
+      });
+    }
+
+    function criarElemento(tag, classe, texto) {
+      const elemento = document.createElement(tag);
+
+      if (classe) elemento.className = classe;
+      if (texto !== undefined) elemento.textContent = texto;
+
+      return elemento;
+    }
+
     titulo.addEventListener("input", atualizarContadores);
     descricao.addEventListener("input", atualizarContadores);
+
+    async function consultarMeusAtendimentos() {
+      atualizarMeusAtendimentos.disabled = true;
+
+      mostrarMensagem(
+        statusMeusAtendimentos,
+        "Carregando seus atendimentos...",
+        ""
+      );
+
+      listaMeusAtendimentos.replaceChildren();
+
+      try {
+        const resposta = await fetch(
+          "/api/public/service-center",
+          {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+          }
+        );
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok || !dados.sucesso) {
+          throw new Error(
+            dados.erro || "Não foi possível consultar seus atendimentos."
+          );
+        }
+
+        if (!Array.isArray(dados.atendimentos)) {
+          throw new Error("Resposta inválida do servidor.");
+        }
+
+        if (dados.atendimentos.length === 0) {
+          mostrarMensagem(
+            statusMeusAtendimentos,
+            "Você ainda não possui atendimentos.",
+            ""
+          );
+          return;
+        }
+
+        statusMeusAtendimentos.hidden = true;
+
+        for (const item of dados.atendimentos) {
+          const card = criarElemento("article", "chamado-card");
+
+          card.appendChild(
+            criarElemento(
+              "h3",
+              "",
+              item.protocol || "Atendimento"
+            )
+          );
+
+          card.appendChild(
+            criarElemento(
+              "p",
+              "",
+              item.title || "Sem título"
+            )
+          );
+
+          card.appendChild(
+            criarElemento(
+              "p",
+              "chamado-meta",
+              "Categoria: " +
+                (CATEGORIAS[item.category] || item.category)
+            )
+          );
+
+          card.appendChild(
+            criarElemento(
+              "p",
+              "chamado-meta",
+              "Status: " +
+                (STATUS[item.status] || item.status)
+            )
+          );
+
+          card.appendChild(
+            criarElemento(
+              "p",
+              "chamado-meta",
+              "Criado em: " + formatarData(item.created_at)
+            )
+          );
+
+          card.appendChild(
+            criarElemento(
+              "p",
+              "",
+              item.description || ""
+            )
+          );
+
+          if (Array.isArray(item.mensagens)) {
+            for (const mensagem of item.mensagens) {
+              const bloco = criarElemento(
+                "div",
+                "chamado-mensagem"
+              );
+
+              bloco.appendChild(
+                criarElemento(
+                  "strong",
+                  "",
+                  mensagem.author_name || "Equipe Yumi"
+                )
+              );
+
+              bloco.appendChild(
+                criarElemento(
+                  "p",
+                  "",
+                  mensagem.message || ""
+                )
+              );
+
+              bloco.appendChild(
+                criarElemento(
+                  "small",
+                  "",
+                  formatarData(mensagem.created_at)
+                )
+              );
+
+              card.appendChild(bloco);
+            }
+          }
+
+          listaMeusAtendimentos.appendChild(card);
+        }
+
+        mostrarMensagem(
+          statusMeusAtendimentos,
+          dados.atendimentos.length + " atendimento(s) encontrado(s).",
+          "sucesso"
+        );
+
+      } catch (erro) {
+        mostrarMensagem(
+          statusMeusAtendimentos,
+          erro.message || "Erro ao consultar atendimentos.",
+          "erro"
+        );
+      } finally {
+        atualizarMeusAtendimentos.disabled = false;
+      }
+    }
 
     async function consultarSessao() {
       carregando.hidden = false;
       naoAutenticado.hidden = true;
       autenticado.hidden = true;
       formularioCard.hidden = true;
+      meusAtendimentosCard.hidden = true;
 
       try {
         const resposta = await fetch("/api/public/auth/me", {
@@ -368,8 +644,12 @@
 
         if (resposta.ok && dados.autenticado && dados.usuario) {
           nomeUsuario.textContent = dados.usuario.nome;
+
           autenticado.hidden = false;
           formularioCard.hidden = false;
+          meusAtendimentosCard.hidden = false;
+
+          await consultarMeusAtendimentos();
         } else {
           naoAutenticado.hidden = false;
         }
@@ -379,6 +659,7 @@
           "Não foi possível verificar seu login. Atualize a página.",
           "erro"
         );
+
         naoAutenticado.hidden = false;
       } finally {
         carregando.hidden = true;
@@ -405,9 +686,15 @@
           "Não foi possível sair. Tente novamente.",
           "erro"
         );
+
         sairDiscord.disabled = false;
       }
     });
+
+    atualizarMeusAtendimentos.addEventListener(
+      "click",
+      consultarMeusAtendimentos
+    );
 
     formulario.addEventListener("submit", async function(evento) {
       evento.preventDefault();
@@ -438,7 +725,8 @@
 
         if (!resposta.ok || !resultado.sucesso) {
           throw new Error(
-            resultado.erro || resultado.mensagem ||
+            resultado.erro ||
+            resultado.mensagem ||
             "Não foi possível enviar sua solicitação."
           );
         }
@@ -452,6 +740,9 @@
             resultado.protocolo,
           "sucesso"
         );
+
+        await consultarMeusAtendimentos();
+
       } catch (erro) {
         mostrarMensagem(
           mensagemEnvio,
