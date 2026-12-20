@@ -1,5 +1,5 @@
 
-// YUMISITE — CENTRAL DE ATENDIMENTO
+ // YUMISITE — CENTRAL DE ATENDIMENTO
 
 import { exigirPermissao } from "../utils/permissions.js";
 
@@ -49,11 +49,17 @@ async function lerJson(request) {
   );
 
   if (Number.isFinite(tamanho) && tamanho > LIMITE_JSON) {
-    return { erro: "Conteúdo muito grande.", status: 413 };
+    return {
+      erro: "Conteúdo muito grande.",
+      status: 413
+    };
   }
 
   if (!request.body) {
-    return { erro: "Corpo da requisição vazio.", status: 400 };
+    return {
+      erro: "Corpo da requisição vazio.",
+      status: 400
+    };
   }
 
   const leitor = request.body.getReader();
@@ -72,10 +78,16 @@ async function lerJson(request) {
 
       if (total > LIMITE_JSON) {
         await leitor.cancel();
-        return { erro: "Conteúdo muito grande.", status: 413 };
+
+        return {
+          erro: "Conteúdo muito grande.",
+          status: 413
+        };
       }
 
-      conteudo += decoder.decode(value, { stream: true });
+      conteudo += decoder.decode(value, {
+        stream: true
+      });
     }
 
     conteudo += decoder.decode();
@@ -87,13 +99,19 @@ async function lerJson(request) {
       typeof dados !== "object" ||
       Array.isArray(dados)
     ) {
-      return { erro: "Dados inválidos.", status: 400 };
+      return {
+        erro: "Dados inválidos.",
+        status: 400
+      };
     }
 
     return { dados };
 
   } catch {
-    return { erro: "JSON inválido.", status: 400 };
+    return {
+      erro: "JSON inválido.",
+      status: 400
+    };
   }
 }
 
@@ -117,23 +135,42 @@ async function verificarAcesso(request, env, permissao) {
   };
 }
 
-function categoriasPermitidas(usuario) {
-  const permissoes = usuario.permissoes || [];
-
-  return Object.entries(PERMISSOES)
-    .filter(([categoria, permissao]) => {
-      if (categoria === "denuncia") {
-        return permissoes.includes("reports.view") ||
-          permissoes.includes("reports.manage");
-      }
-
-      return permissoes.includes(permissao);
-    })
-    .map(([categoria]) => categoria);
-}
+// PERMISSÕES POR CATEGORIA
 
 function permissaoParaCategoria(categoria) {
   return PERMISSOES[categoria] || null;
+}
+
+function podeVisualizarCategoria(usuario, categoria) {
+  const permissoes = usuario?.permissoes || [];
+
+  if (categoria === "denuncia") {
+    return permissoes.includes("reports.view") ||
+      permissoes.includes("reports.manage");
+  }
+
+  const permissao = permissaoParaCategoria(categoria);
+
+  return Boolean(
+    permissao &&
+    permissoes.includes(permissao)
+  );
+}
+
+function podeGerenciarCategoria(usuario, categoria) {
+  const permissao = permissaoParaCategoria(categoria);
+
+  return Boolean(
+    permissao &&
+    usuario?.permissoes?.includes(permissao)
+  );
+}
+
+function categoriasPermitidas(usuario) {
+  return Object.keys(PERMISSOES)
+    .filter(categoria =>
+      podeVisualizarCategoria(usuario, categoria)
+    );
 }
 
 // LISTAR ATENDIMENTOS
@@ -149,7 +186,9 @@ async function listarAtendimentos(request, env) {
     return acesso.response;
   }
 
-  const categorias = categoriasPermitidas(acesso.usuario);
+  const categorias = categoriasPermitidas(
+    acesso.usuario
+  );
 
   if (categorias.length === 0) {
     return resposta({
@@ -163,8 +202,11 @@ async function listarAtendimentos(request, env) {
 
   const url = new URL(request.url);
 
-  const paginaTexto = url.searchParams.get("pagina") || "1";
-  const limiteTexto = url.searchParams.get("limite") || "25";
+  const paginaTexto =
+    url.searchParams.get("pagina") || "1";
+
+  const limiteTexto =
+    url.searchParams.get("limite") || "25";
 
   if (
     !/^[1-9]\d*$/.test(paginaTexto) ||
@@ -190,8 +232,11 @@ async function listarAtendimentos(request, env) {
     }, 400);
   }
 
-  const categoria = url.searchParams.get("categoria");
-  const status = url.searchParams.get("status");
+  const categoria =
+    url.searchParams.get("categoria");
+
+  const status =
+    url.searchParams.get("status");
 
   if (
     categoria &&
@@ -211,9 +256,13 @@ async function listarAtendimentos(request, env) {
   }
 
   try {
-    const placeholders = categorias.map(() => "?").join(",");
+    const placeholders = categorias
+      .map(() => "?")
+      .join(",");
 
-    let condicoes = `category IN (${placeholders})`;
+    let condicoes =
+      `category IN (${placeholders})`;
+
     const parametros = [...categorias];
 
     if (categoria) {
@@ -239,8 +288,13 @@ async function listarAtendimentos(request, env) {
       Math.ceil(total / limite)
     );
 
-    const paginaAtual = Math.min(pagina, totalPaginas);
-    const deslocamento = (paginaAtual - 1) * limite;
+    const paginaAtual = Math.min(
+      pagina,
+      totalPaginas
+    );
+
+    const deslocamento =
+      (paginaAtual - 1) * limite;
 
     const resultado = await env.DB.prepare(`
       SELECT
@@ -278,7 +332,10 @@ async function listarAtendimentos(request, env) {
     });
 
   } catch (erro) {
-    console.error("Erro ao listar atendimentos:", erro);
+    console.error(
+      "Erro ao listar atendimentos:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -292,9 +349,13 @@ async function listarAtendimentos(request, env) {
 async function buscarAtendimento(id, env, usuario) {
   const categorias = categoriasPermitidas(usuario);
 
-  if (!categorias.length) return null;
+  if (categorias.length === 0) {
+    return null;
+  }
 
-  const placeholders = categorias.map(() => "?").join(",");
+  const placeholders = categorias
+    .map(() => "?")
+    .join(",");
 
   return await env.DB.prepare(`
     SELECT *
@@ -302,7 +363,10 @@ async function buscarAtendimento(id, env, usuario) {
     WHERE id = ?
       AND category IN (${placeholders})
     LIMIT 1
-  `).bind(id, ...categorias).first();
+  `).bind(
+    id,
+    ...categorias
+  ).first();
 }
 
 // ALTERAR ATENDIMENTO
@@ -314,7 +378,9 @@ async function atualizarAtendimento(request, env, id) {
     "panel.access"
   );
 
-  if (!acesso.permitido) return acesso.response;
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
 
   const atendimento = await buscarAtendimento(
     id,
@@ -329,11 +395,12 @@ async function atualizarAtendimento(request, env, id) {
     }, 404);
   }
 
-  const permissao = permissaoParaCategoria(
-    atendimento.category
-  );
-
-  if (!acesso.usuario.permissoes.includes(permissao)) {
+  if (
+    !podeGerenciarCategoria(
+      acesso.usuario,
+      atendimento.category
+    )
+  ) {
     return resposta({
       sucesso: false,
       erro: "Você não pode alterar este atendimento."
@@ -404,17 +471,23 @@ async function atualizarAtendimento(request, env, id) {
   }
 
   try {
-    const status = dados.status ?? atendimento.status;
-    const prioridade = dados.priority ?? atendimento.priority;
-    const responsavel = dados.assigned_to !== undefined
-      ? dados.assigned_to
-      : atendimento.assigned_to;
+    const status =
+      dados.status ?? atendimento.status;
+
+    const prioridade =
+      dados.priority ?? atendimento.priority;
+
+    const responsavel =
+      dados.assigned_to !== undefined
+        ? dados.assigned_to
+        : atendimento.assigned_to;
 
     const fechadoEm = [
       "resolvido",
       "arquivado"
     ].includes(status)
-      ? atendimento.closed_at || new Date().toISOString()
+      ? atendimento.closed_at ||
+        new Date().toISOString()
       : null;
 
     await env.DB.batch([
@@ -459,7 +532,10 @@ async function atualizarAtendimento(request, env, id) {
     });
 
   } catch (erro) {
-    console.error("Erro ao atualizar atendimento:", erro);
+    console.error(
+      "Erro ao atualizar atendimento:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -468,7 +544,7 @@ async function atualizarAtendimento(request, env, id) {
   }
 }
 
-// MENSAGENS E OBSERVAÇÕES
+// ADICIONAR MENSAGEM OU OBSERVAÇÃO
 
 async function adicionarMensagem(request, env, id) {
   const acesso = await verificarAcesso(
@@ -477,7 +553,9 @@ async function adicionarMensagem(request, env, id) {
     "panel.access"
   );
 
-  if (!acesso.permitido) return acesso.response;
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
 
   const atendimento = await buscarAtendimento(
     id,
@@ -492,11 +570,12 @@ async function adicionarMensagem(request, env, id) {
     }, 404);
   }
 
-  const permissao = permissaoParaCategoria(
-    atendimento.category
-  );
-
-  if (!acesso.usuario.permissoes.includes(permissao)) {
+  if (
+    !podeGerenciarCategoria(
+      acesso.usuario,
+      atendimento.category
+    )
+  ) {
     return resposta({
       sucesso: false,
       erro: "Você não pode responder a este atendimento."
@@ -525,9 +604,12 @@ async function adicionarMensagem(request, env, id) {
     }, 400);
   }
 
-  const visibilidade = dados.visibility || "publica";
+  const visibilidade =
+    dados.visibility || "publica";
 
-  if (!["publica", "interna"].includes(visibilidade)) {
+  if (
+    !["publica", "interna"].includes(visibilidade)
+  ) {
     return resposta({
       sucesso: false,
       erro: "Visibilidade inválida."
@@ -568,7 +650,9 @@ async function adicionarMensagem(request, env, id) {
       `).bind(
         id,
         acesso.usuario.discord_id,
-        JSON.stringify({ visibility: visibilidade })
+        JSON.stringify({
+          visibility: visibilidade
+        })
       )
     ]);
 
@@ -578,7 +662,10 @@ async function adicionarMensagem(request, env, id) {
     }, 201);
 
   } catch (erro) {
-    console.error("Erro ao adicionar mensagem:", erro);
+    console.error(
+      "Erro ao adicionar mensagem:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -587,7 +674,7 @@ async function adicionarMensagem(request, env, id) {
   }
 }
 
-// CONSULTAR MENSAGENS E HISTÓRICO
+// CONSULTAR DETALHES
 
 async function consultarDetalhes(request, env, id) {
   const acesso = await verificarAcesso(
@@ -596,7 +683,9 @@ async function consultarDetalhes(request, env, id) {
     "panel.access"
   );
 
-  if (!acesso.permitido) return acesso.response;
+  if (!acesso.permitido) {
+    return acesso.response;
+  }
 
   const atendimento = await buscarAtendimento(
     id,
@@ -611,16 +700,22 @@ async function consultarDetalhes(request, env, id) {
     }, 404);
   }
 
-  const permissao = permissaoParaCategoria(
-    atendimento.category
-  );
-
-  if (!acesso.usuario.permissoes.includes(permissao)) {
+  if (
+    !podeVisualizarCategoria(
+      acesso.usuario,
+      atendimento.category
+    )
+  ) {
     return resposta({
       sucesso: false,
       erro: "Acesso não autorizado."
     }, 403);
   }
+
+  const podeVerInternas = podeGerenciarCategoria(
+    acesso.usuario,
+    atendimento.category
+  );
 
   try {
     const [mensagens, historico] = await Promise.all([
@@ -634,9 +729,15 @@ async function consultarDetalhes(request, env, id) {
           created_at
         FROM service_ticket_messages
         WHERE ticket_id = ?
-          AND visibility = 'publica'
+          AND (
+            visibility = 'publica'
+            OR ? = 1
+          )
         ORDER BY id ASC
-      `).bind(id).all(),
+      `).bind(
+        id,
+        podeVerInternas ? 1 : 0
+      ).all(),
 
       env.DB.prepare(`
         SELECT
@@ -659,7 +760,10 @@ async function consultarDetalhes(request, env, id) {
     });
 
   } catch (erro) {
-    console.error("Erro ao consultar detalhes:", erro);
+    console.error(
+      "Erro ao consultar detalhes:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -680,44 +784,12 @@ export async function serviceCenterRoute(request, env) {
     }, 503);
   }
 
-  if (url.pathname === "/api/admin/service-center") {
+  if (
+    url.pathname ===
+    "/api/admin/service-center"
+  ) {
     if (request.method === "GET") {
       return listarAtendimentos(request, env);
-    }
-
-    return resposta({
-      sucesso: false,
-      erro: "Método não permitido."
-    }, 405);
-  }
-
-  const detalhes = url.pathname.match(
-    /^\/api\/admin\/service-center\/([1-9]\d*)$/
-  );
-
-  if (detalhes) {
-    const id = Number(detalhes[1]);
-
-    if (!Number.isSafeInteger(id)) {
-      return resposta({
-        sucesso: false,
-        erro: "Identificador inválido."
-      }, 400);
-    }
-
-    if (request.method === "GET") {
-      return consultarDetalhes(request, env, id);
-    }
-
-    if (request.method === "PATCH") {
-      if (!origemPermitida(request)) {
-        return resposta({
-          sucesso: false,
-          erro: "Origem não autorizada."
-        }, 403);
-      }
-
-      return atualizarAtendimento(request, env, id);
     }
 
     return resposta({
@@ -748,7 +820,54 @@ export async function serviceCenterRoute(request, env) {
         }, 403);
       }
 
-      return adicionarMensagem(request, env, id);
+      return adicionarMensagem(
+        request,
+        env,
+        id
+      );
+    }
+
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
+  }
+
+  const detalhes = url.pathname.match(
+    /^\/api\/admin\/service-center\/([1-9]\d*)$/
+  );
+
+  if (detalhes) {
+    const id = Number(detalhes[1]);
+
+    if (!Number.isSafeInteger(id)) {
+      return resposta({
+        sucesso: false,
+        erro: "Identificador inválido."
+      }, 400);
+    }
+
+    if (request.method === "GET") {
+      return consultarDetalhes(
+        request,
+        env,
+        id
+      );
+    }
+
+    if (request.method === "PATCH") {
+      if (!origemPermitida(request)) {
+        return resposta({
+          sucesso: false,
+          erro: "Origem não autorizada."
+        }, 403);
+      }
+
+      return atualizarAtendimento(
+        request,
+        env,
+        id
+      );
     }
 
     return resposta({
