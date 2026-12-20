@@ -7,7 +7,6 @@
   <meta name="theme-color" content="#f8d9e8">
   <meta name="description" content="Central de Atendimento YumiSite.">
   <title>Central de Atendimento — Yumi</title>
-
   <link rel="stylesheet" href="/css/style.css">
 
   <style>
@@ -96,6 +95,58 @@
       cursor: pointer;
     }
 
+    .campo {
+      margin-top: 18px;
+    }
+
+    .campo label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .campo input,
+    .campo select,
+    .campo textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid var(--borda);
+      border-radius: 11px;
+      background: #fff;
+      color: var(--texto);
+      font: inherit;
+      outline: none;
+    }
+
+    .campo input:focus,
+    .campo select:focus,
+    .campo textarea:focus {
+      border-color: var(--rosa-profundo);
+    }
+
+    .campo textarea {
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    .botao-enviar {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--rosa-profundo);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .botao-enviar:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
     .mensagem {
       padding: 13px 15px;
       border-radius: 12px;
@@ -150,8 +201,7 @@
     <section class="atendimento-card">
       <h2>🌸 Bem-vindo à Central da Yumi!</h2>
       <p>
-        Para abrir um atendimento, primeiro precisamos confirmar
-        sua identidade através da sua conta Discord.
+        Entre com sua conta Discord para abrir um atendimento.
       </p>
 
       <div id="carregando">
@@ -160,17 +210,12 @@
 
       <div id="naoAutenticado" hidden>
         <p>
-          Entre com sua conta Discord para continuar.
-          Não solicitaremos sua senha: a autenticação acontece
-          diretamente no Discord.
+          A autenticação acontece diretamente pelo Discord.
+          Não solicitaremos sua senha.
         </p>
 
-        <a
-          class="botao-discord"
-          href="/api/public/auth/discord"
-        >
-          <span>🎮</span>
-          Entrar com Discord
+        <a class="botao-discord" href="/api/public/auth/discord">
+          🎮 Entrar com Discord
         </a>
       </div>
 
@@ -195,23 +240,68 @@
       <div id="mensagemLogin" class="mensagem" hidden></div>
     </section>
 
+    <section class="atendimento-card" id="formularioCard" hidden>
+      <h2>📝 Abrir atendimento</h2>
+      <p>
+        Preencha os campos abaixo. Nossa equipe receberá sua solicitação.
+      </p>
+
+      <form id="formularioAtendimento">
+        <div class="campo">
+          <label for="categoria">Categoria</label>
+          <select id="categoria" required>
+            <option value="">Selecione uma categoria</option>
+            <option value="suporte">Suporte</option>
+            <option value="feedback">Feedback</option>
+            <option value="sugestao">Sugestão</option>
+            <option value="denuncia">Denúncia</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="titulo">Título</label>
+          <input
+            id="titulo"
+            type="text"
+            minlength="5"
+            maxlength="120"
+            placeholder="Resuma sua solicitação"
+            required
+          >
+        </div>
+
+        <div class="campo">
+          <label for="descricao">Descrição</label>
+          <textarea
+            id="descricao"
+            minlength="20"
+            maxlength="5000"
+            placeholder="Explique com detalhes o que aconteceu ou o que você precisa..."
+            required
+          ></textarea>
+        </div>
+
+        <button class="botao-enviar" id="enviarAtendimento" type="submit">
+          Enviar solicitação
+        </button>
+      </form>
+
+      <div id="mensagemEnvio" class="mensagem" hidden></div>
+    </section>
+
     <section class="atendimento-card">
       <h2>📋 Como funciona?</h2>
-
       <p>
         Nossa Central recebe solicitações de suporte, sugestões,
         feedbacks e denúncias.
       </p>
-
       <p>
-        Depois da autenticação, você poderá preencher sua solicitação
-        e acompanhar o andamento do atendimento.
+        Após o envio, sua solicitação será encaminhada para nossa equipe.
       </p>
 
       <div class="mensagem">
         <strong>🔒 Segurança:</strong>
-        o login é realizado pelo Discord e sua sessão é protegida
-        por cookie seguro.
+        o envio exige autenticação pelo Discord.
       </div>
     </section>
 
@@ -224,20 +314,25 @@
     const carregando = document.getElementById("carregando");
     const naoAutenticado = document.getElementById("naoAutenticado");
     const autenticado = document.getElementById("autenticado");
+    const formularioCard = document.getElementById("formularioCard");
     const nomeUsuario = document.getElementById("nomeUsuario");
     const mensagemLogin = document.getElementById("mensagemLogin");
+    const mensagemEnvio = document.getElementById("mensagemEnvio");
     const sairDiscord = document.getElementById("sairDiscord");
+    const formulario = document.getElementById("formularioAtendimento");
+    const enviarAtendimento = document.getElementById("enviarAtendimento");
 
-    function mostrarMensagem(texto, tipo) {
-      mensagemLogin.textContent = texto;
-      mensagemLogin.className = "mensagem " + (tipo || "");
-      mensagemLogin.hidden = false;
+    function mostrarMensagem(elemento, texto, tipo) {
+      elemento.textContent = texto;
+      elemento.className = "mensagem " + (tipo || "");
+      elemento.hidden = false;
     }
 
     async function consultarSessao() {
       carregando.hidden = false;
       naoAutenticado.hidden = true;
       autenticado.hidden = true;
+      formularioCard.hidden = true;
 
       try {
         const resposta = await fetch("/api/public/auth/me", {
@@ -251,11 +346,13 @@
         if (resposta.ok && dados.autenticado && dados.usuario) {
           nomeUsuario.textContent = dados.usuario.nome;
           autenticado.hidden = false;
+          formularioCard.hidden = false;
         } else {
           naoAutenticado.hidden = false;
         }
       } catch {
         mostrarMensagem(
+          mensagemLogin,
           "Não foi possível verificar seu login. Atualize a página.",
           "erro"
         );
@@ -281,6 +378,7 @@
         window.location.reload();
       } catch {
         mostrarMensagem(
+          mensagemLogin,
           "Não foi possível sair. Tente novamente.",
           "erro"
         );
@@ -288,13 +386,72 @@
       }
     });
 
+    formulario.addEventListener("submit", async function(evento) {
+      evento.preventDefault();
+
+      if (!formulario.reportValidity()) return;
+
+      enviarAtendimento.disabled = true;
+      enviarAtendimento.textContent = "Enviando...";
+      mensagemEnvio.hidden = true;
+
+      const dados = {
+        categoria: document.getElementById("categoria").value,
+        titulo: document.getElementById("titulo").value.trim(),
+        descricao: document.getElementById("descricao").value.trim()
+      };
+
+      try {
+        const resposta = await fetch("/api/public/service-center", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(dados)
+        });
+
+        const resultado = await resposta.json();
+
+        if (!resposta.ok || !resultado.sucesso) {
+          throw new Error(
+            resultado.erro || resultado.mensagem ||
+            "Não foi possível enviar sua solicitação."
+          );
+        }
+
+        formulario.reset();
+
+        mostrarMensagem(
+          mensagemEnvio,
+          "Solicitação enviada com sucesso! Protocolo: " +
+            resultado.protocolo,
+          "sucesso"
+        );
+      } catch (erro) {
+        mostrarMensagem(
+          mensagemEnvio,
+          erro.message || "Erro ao enviar. Tente novamente.",
+          "erro"
+        );
+      } finally {
+        enviarAtendimento.disabled = false;
+        enviarAtendimento.textContent = "Enviar solicitação";
+      }
+    });
+
     const parametros = new URLSearchParams(window.location.search);
     const resultadoLogin = parametros.get("login");
 
     if (resultadoLogin === "sucesso") {
-      mostrarMensagem("Login realizado com sucesso!", "sucesso");
+      mostrarMensagem(
+        mensagemLogin,
+        "Login realizado com sucesso!",
+        "sucesso"
+      );
     } else if (resultadoLogin) {
       mostrarMensagem(
+        mensagemLogin,
         "Não foi possível concluir o login. Tente novamente.",
         "erro"
       );
