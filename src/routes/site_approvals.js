@@ -1,10 +1,10 @@
 
-// YUMISITE — APROVAÇÃO DE ALTERAÇÕES DO SITE
+ // YUMISITE — APROVAÇÃO DE ALTERAÇÕES DO SITE
 
 import { verificarSessao } from "../utils/discord_auth.js";
 
 const ROTA = "/api/admin/site-approvals";
-const LIMITE_JSON = 4 * 1024;
+const LIMITE_JSON = 16 * 1024;
 const LIMITE_NOTA = 500;
 
 const CONFIGURACOES_PERMITIDAS = {
@@ -32,41 +32,29 @@ function origemPermitida(request) {
   }
 }
 
-// CONFERE SE O ID ESTÁ NA LISTA EXCLUSIVA DOS FUNDADORES
 function idFundadorPermitido(env, discordId) {
   const valor = env?.YUMI_FOUNDER_IDS;
 
-  if (typeof valor !== "string" || !valor.trim()) {
-    return false;
-  }
+  if (typeof valor !== "string" || !valor.trim()) return false;
 
-  const ids = valor
-    .split(",")
-    .map(id => id.trim())
-    .filter(Boolean);
+  const ids = valor.split(",").map(id => id.trim()).filter(Boolean);
 
   if (
     ids.length !== 2 ||
     new Set(ids).size !== 2 ||
     ids.some(id => !/^\d{17,20}$/.test(id))
-  ) {
-    return false;
-  }
+  ) return false;
 
   return ids.includes(String(discordId || "").trim());
 }
 
-// SOMENTE OS DOIS FUNDADORES AUTORIZADOS
 async function verificarFundador(request, env) {
   const usuario = await verificarSessao(request, env);
 
   if (!usuario) {
     return {
       autorizado: false,
-      response: resposta({
-        sucesso: false,
-        erro: "Autenticação necessária."
-      }, 401)
+      response: resposta({ sucesso: false, erro: "Autenticação necessária." }, 401)
     };
   }
 
@@ -93,10 +81,7 @@ async function verificarFundador(request, env) {
   const fundador = Array.isArray(usuario.cargos) &&
     usuario.cargos.some(cargo => cargo.chave === "fundador");
 
-  const idAutorizado = idFundadorPermitido(
-    env,
-    usuario.discord_id
-  );
+  const idAutorizado = idFundadorPermitido(env, usuario.discord_id);
 
   if (!fundador || !idAutorizado) {
     return {
@@ -108,10 +93,7 @@ async function verificarFundador(request, env) {
     };
   }
 
-  return {
-    autorizado: true,
-    usuario
-  };
+  return { autorizado: true, usuario };
 }
 
 function validarConfiguracoes(configuracoes) {
@@ -119,23 +101,16 @@ function validarConfiguracoes(configuracoes) {
     !configuracoes ||
     typeof configuracoes !== "object" ||
     Array.isArray(configuracoes)
-  ) {
-    return false;
-  }
+  ) return false;
 
   const chaves = Object.keys(configuracoes);
 
   if (
     chaves.length === 0 ||
     chaves.some(chave =>
-      !Object.prototype.hasOwnProperty.call(
-        CONFIGURACOES_PERMITIDAS,
-        chave
-      )
+      !Object.prototype.hasOwnProperty.call(CONFIGURACOES_PERMITIDAS, chave)
     )
-  ) {
-    return false;
-  }
+  ) return false;
 
   return chaves.every(chave =>
     typeof configuracoes[chave] === "string" &&
@@ -144,18 +119,12 @@ function validarConfiguracoes(configuracoes) {
 }
 
 function validarRecursos(recursos) {
-  if (!Array.isArray(recursos) || recursos.length > 30) {
-    return false;
-  }
+  if (!Array.isArray(recursos) || recursos.length > 30) return false;
 
   const ids = new Set();
 
   for (const recurso of recursos) {
-    if (
-      !recurso ||
-      typeof recurso !== "object" ||
-      Array.isArray(recurso)
-    ) {
+    if (!recurso || typeof recurso !== "object" || Array.isArray(recurso)) {
       return false;
     }
 
@@ -163,9 +132,7 @@ function validarRecursos(recursos) {
       typeof recurso.id !== "string" ||
       !/^[a-zA-Z0-9_-]{1,40}$/.test(recurso.id) ||
       ids.has(recurso.id)
-    ) {
-      return false;
-    }
+    ) return false;
 
     ids.add(recurso.id);
 
@@ -173,17 +140,52 @@ function validarRecursos(recursos) {
       typeof recurso.title !== "string" ||
       !recurso.title.trim() ||
       recurso.title.length > 80
-    ) {
-      return false;
-    }
+    ) return false;
 
     if (
       typeof recurso.description !== "string" ||
       !recurso.description.trim() ||
       recurso.description.length > 300
-    ) {
+    ) return false;
+  }
+
+  return true;
+}
+
+function validarImagens(imagens) {
+  if (!Array.isArray(imagens) || imagens.length > 30) return false;
+
+  const ids = new Set();
+
+  for (const imagem of imagens) {
+    if (!imagem || typeof imagem !== "object" || Array.isArray(imagem)) {
       return false;
     }
+
+    if (
+      typeof imagem.id !== "string" ||
+      !/^[a-zA-Z0-9_-]{1,40}$/.test(imagem.id) ||
+      ids.has(imagem.id)
+    ) return false;
+
+    ids.add(imagem.id);
+
+    if (
+      typeof imagem.title !== "string" ||
+      !imagem.title.trim() ||
+      imagem.title.length > 80
+    ) return false;
+
+    if (
+      typeof imagem.description !== "string" ||
+      imagem.description.length > 300
+    ) return false;
+
+    if (
+      typeof imagem.image_url !== "string" ||
+      !/^\/images\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(png|jpe?g|webp|gif)$/i.test(imagem.image_url) ||
+      imagem.image_url.includes("..")
+    ) return false;
   }
 
   return true;
@@ -198,10 +200,15 @@ function validarAlteracao(tipo, dados) {
     return validarRecursos(dados?.recursos);
   }
 
+  if (tipo === "images") {
+    return validarImagens(dados?.imagens);
+  }
+
   return false;
 }
 
 // LISTAR SOLICITAÇÕES PENDENTES
+
 async function listar(env, usuario) {
   try {
     const resultado = await env.DB.prepare(`
@@ -260,7 +267,8 @@ async function listar(env, usuario) {
   }
 }
 
-// REVISAR SOLICITAÇÃO COM PROTEÇÃO ATÔMICA
+// REVISAR SOLICITAÇÃO
+
 async function revisar(request, env, usuario) {
   if (!origemPermitida(request)) {
     return resposta({
@@ -281,10 +289,7 @@ async function revisar(request, env, usuario) {
   try {
     const texto = await request.text();
 
-    if (
-      !texto ||
-      new TextEncoder().encode(texto).length > LIMITE_JSON
-    ) {
+    if (!texto || new TextEncoder().encode(texto).length > LIMITE_JSON) {
       return resposta({
         sucesso: false,
         erro: "Conteúdo vazio ou muito grande."
@@ -296,10 +301,7 @@ async function revisar(request, env, usuario) {
     try {
       corpo = JSON.parse(texto);
     } catch {
-      return resposta({
-        sucesso: false,
-        erro: "JSON inválido."
-      }, 400);
+      return resposta({ sucesso: false, erro: "JSON inválido." }, 400);
     }
 
     const id = Number(corpo?.id);
@@ -314,10 +316,7 @@ async function revisar(request, env, usuario) {
     }
 
     if (!["aprovada", "rejeitada"].includes(decisao)) {
-      return resposta({
-        sucesso: false,
-        erro: "Decisão inválida."
-      }, 400);
+      return resposta({ sucesso: false, erro: "Decisão inválida." }, 400);
     }
 
     if (typeof nota !== "string" || nota.length > LIMITE_NOTA) {
@@ -369,7 +368,8 @@ async function revisar(request, env, usuario) {
     const usuarioId = usuario.discord_id;
     const comandos = [];
 
-    // PRIMEIRO: tentar reservar a revisão.
+    // RESERVAR A REVISÃO
+
     comandos.push(
       env.DB.prepare(`
         UPDATE site_change_requests
@@ -380,72 +380,11 @@ async function revisar(request, env, usuario) {
           reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
         WHERE id = ?
           AND status = 'pendente'
-      `).bind(
-        decisao,
-        usuarioId,
-        nota.trim(),
-        id
-      )
+      `).bind(decisao, usuarioId, nota.trim(), id)
     );
 
-    // PUBLICAR CONFIGURAÇÕES SOMENTE SE A RESERVA FUNCIONOU.
-    if (
-      decisao === "aprovada" &&
-      solicitacao.change_type === "site_settings"
-    ) {
-      for (const [chave, valor] of Object.entries(dados.configuracoes)) {
-        comandos.push(
-          env.DB.prepare(`
-            INSERT INTO site_settings (
-              setting_key,
-              setting_value,
-              updated_by,
-              updated_at
-            )
-            SELECT
-              ?, ?, ?,
-              strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-            WHERE changes() = 1
-            ON CONFLICT(setting_key) DO UPDATE SET
-              setting_value = excluded.setting_value,
-              updated_by = excluded.updated_by,
-              updated_at = excluded.updated_at
-          `).bind(chave, valor, usuarioId)
-        );
-      }
-    }
+    // REGISTRAR AUDITORIA APENAS SE A RESERVA FUNCIONOU
 
-    // PUBLICAR RECURSOS SOMENTE SE A RESERVA FUNCIONOU.
-    if (
-      decisao === "aprovada" &&
-      solicitacao.change_type === "resources"
-    ) {
-      comandos.push(
-        env.DB.prepare(`
-          INSERT INTO site_settings (
-            setting_key,
-            setting_value,
-            updated_by,
-            updated_at
-          )
-          SELECT
-            'resources',
-            ?,
-            ?,
-            strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-          WHERE changes() = 1
-          ON CONFLICT(setting_key) DO UPDATE SET
-            setting_value = excluded.setting_value,
-            updated_by = excluded.updated_by,
-            updated_at = excluded.updated_at
-        `).bind(
-          JSON.stringify(dados.recursos),
-          usuarioId
-        )
-      );
-    }
-
-    // REGISTRAR AUDITORIA SOMENTE SE A RESERVA FUNCIONOU.
     comandos.push(
       env.DB.prepare(`
         INSERT INTO admin_audit_logs (
@@ -469,7 +408,135 @@ async function revisar(request, env, usuario) {
       )
     );
 
-    // O batch é transacional no D1.
+    // PUBLICAR CONFIGURAÇÕES
+
+    if (
+      decisao === "aprovada" &&
+      solicitacao.change_type === "site_settings"
+    ) {
+      for (const [chave, valor] of Object.entries(dados.configuracoes)) {
+        comandos.push(
+          env.DB.prepare(`
+            INSERT INTO site_settings (
+              setting_key,
+              setting_value,
+              updated_by,
+              updated_at
+            )
+            SELECT ?, ?, ?,
+              strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            WHERE EXISTS (
+              SELECT 1
+              FROM site_change_requests
+              WHERE id = ?
+                AND status = 'aprovada'
+                AND reviewed_by = ?
+            )
+            ON CONFLICT(setting_key) DO UPDATE SET
+              setting_value = excluded.setting_value,
+              updated_by = excluded.updated_by,
+              updated_at = excluded.updated_at
+          `).bind(chave, valor, usuarioId, id, usuarioId)
+        );
+      }
+    }
+
+    // PUBLICAR RECURSOS
+
+    if (
+      decisao === "aprovada" &&
+      solicitacao.change_type === "resources"
+    ) {
+      comandos.push(
+        env.DB.prepare(`
+          INSERT INTO site_settings (
+            setting_key,
+            setting_value,
+            updated_by,
+            updated_at
+          )
+          SELECT
+            'resources',
+            ?,
+            ?,
+            strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE EXISTS (
+            SELECT 1
+            FROM site_change_requests
+            WHERE id = ?
+              AND status = 'aprovada'
+              AND reviewed_by = ?
+          )
+          ON CONFLICT(setting_key) DO UPDATE SET
+            setting_value = excluded.setting_value,
+            updated_by = excluded.updated_by,
+            updated_at = excluded.updated_at
+        `).bind(
+          JSON.stringify(dados.recursos),
+          usuarioId,
+          id,
+          usuarioId
+        )
+      );
+    }
+
+    // PUBLICAR IMAGENS
+
+    if (
+      decisao === "aprovada" &&
+      solicitacao.change_type === "images"
+    ) {
+      comandos.push(
+        env.DB.prepare(`
+          DELETE FROM site_images
+          WHERE EXISTS (
+            SELECT 1
+            FROM site_change_requests
+            WHERE id = ?
+              AND status = 'aprovada'
+              AND reviewed_by = ?
+          )
+        `).bind(id, usuarioId)
+      );
+
+      for (let i = 0; i < dados.imagens.length; i++) {
+        const imagem = dados.imagens[i];
+
+        comandos.push(
+          env.DB.prepare(`
+            INSERT INTO site_images (
+              id,
+              title,
+              description,
+              image_url,
+              sort_order,
+              updated_by,
+              updated_at
+            )
+            SELECT
+              ?, ?, ?, ?, ?, ?,
+              strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            WHERE EXISTS (
+              SELECT 1
+              FROM site_change_requests
+              WHERE id = ?
+                AND status = 'aprovada'
+                AND reviewed_by = ?
+            )
+          `).bind(
+            imagem.id,
+            imagem.title.trim(),
+            imagem.description,
+            imagem.image_url,
+            i,
+            usuarioId,
+            id,
+            usuarioId
+          )
+        );
+      }
+    }
+
     const resultados = await env.DB.batch(comandos);
 
     if (resultados[0]?.meta?.changes !== 1) {
@@ -499,6 +566,7 @@ async function revisar(request, env, usuario) {
 }
 
 // ROTA PRINCIPAL
+
 export async function siteApprovalsRoute(request, env) {
   const url = new URL(request.url);
 
