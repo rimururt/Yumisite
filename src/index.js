@@ -11,7 +11,11 @@ import { publicServiceCenterRoute } from "./routes/public_service_center.js";
 import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
-import { siteSettingsRoute } from "./routes/site_settings.js";
+
+import {
+  siteSettingsRoute,
+  publicSiteContentRoute
+} from "./routes/site_settings.js";
 
 import { respostaErro } from "./utils/response.js";
 
@@ -55,6 +59,10 @@ export default {
         return await publicServiceCenterRoute(request, env);
       }
 
+      if (url.pathname === "/api/site-content") {
+        return await publicSiteContentRoute(request, env);
+      }
+
       if (url.pathname === "/api/team") {
         return await teamRoute(request, env);
       }
@@ -71,7 +79,9 @@ export default {
       }
 
       if (!env.ASSETS) {
-        console.error("Serviço de arquivos estáticos não configurado.");
+        console.error(
+          "Serviço de arquivos estáticos não configurado."
+        );
 
         return respostaErro(
           "Serviço do site indisponível.",
@@ -82,7 +92,10 @@ export default {
       return await env.ASSETS.fetch(request);
 
     } catch (erro) {
-      console.error("Erro inesperado no servidor YumiSite:", erro);
+      console.error(
+        "Erro inesperado no servidor YumiSite:",
+        erro
+      );
 
       return respostaErro(
         "Erro interno do servidor.",
