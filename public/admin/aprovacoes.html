@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Aprovação de alterações do YumiSite.">
+
+  <title>Aprovações dos Fundadores | Yumi</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/header.css">
+  <link rel="stylesheet" href="../css/footer.css">
+  <link rel="stylesheet" href="../css/buttons.css">
+  <link rel="stylesheet" href="../css/admin.css">
+
+  <style>
+    .approval-page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 36px 20px 70px;
+    }
+
+    .approval-hero {
+      position: relative;
+      overflow: hidden;
+      padding: 38px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #ffe4ef, #f7d5e8, #eee0fa);
+      margin-bottom: 30px;
+    }
+
+    .approval-hero h1 {
+      margin: 12px 0;
+      color: #713b5a;
+    }
+
+    .approval-hero p {
+      max-width: 650px;
+      color: #76576a;
+      line-height: 1.7;
+    }
+
+    .approval-hero-decoration {
+      position: absolute;
+      right: 35px;
+      top: 20px;
+      font-size: 90px;
+      opacity: .35;
+      pointer-events: none;
+    }
+
+    .approval-access,
+    .approval-content {
+      padding: 26px;
+      border: 1px solid rgba(190, 130, 165, .2);
+      border-radius: 20px;
+      background: var(--card-bg, #fff);
+      margin-bottom: 24px;
+      box-shadow: 0 8px 28px rgba(120, 70, 100, .06);
+    }
+
+    .approval-access h2,
+    .approval-content h2 {
+      margin-top: 0;
+    }
+
+    .approval-status {
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: rgba(220, 170, 200, .13);
+      margin: 16px 0;
+      line-height: 1.5;
+    }
+
+    .approval-status[data-type="error"] {
+      background: #fff0f0;
+      color: #a52d42;
+    }
+
+    .approval-status[data-type="success"] {
+      background: #edf9f0;
+      color: #287343;
+    }
+
+    .approval-list {
+      display: grid;
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .approval-card {
+      padding: 22px;
+      border: 1px solid rgba(190, 130, 165, .25);
+      border-radius: 17px;
+      background: rgba(250, 238, 246, .35);
+    }
+
+    .approval-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+
+    .approval-card h3 {
+      margin: 0;
+      color: #75445f;
+    }
+
+    .approval-type {
+      display: inline-block;
+      padding: 6px 11px;
+      border-radius: 30px;
+      background: #f5dce9;
+      color: #79435f;
+      font-size: .82rem;
+      font-weight: 700;
+    }
+
+    .approval-meta {
+      color: #876f7d;
+      font-size: .9rem;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .approval-data {
+      margin: 16px 0;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.75);
+      overflow-wrap: anywhere;
+    }
+
+    .approval-data h4 {
+      margin: 0 0 12px;
+      color: #75445f;
+    }
+
+    .approval-data p {
+      margin: 8px 0;
+      line-height: 1.6;
+    }
+
+    .approval-resource {
+      padding: 12px;
+      border: 1px solid rgba(190, 130, 165, .18);
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+
+    .approval-note {
+      width: 100%;
+      min-height: 75px;
+      resize: vertical;
+      padding: 12px;
+      border: 1px solid #e3c6d7;
+      border-radius: 10px;
+      background: #fff;
+      color: #493744;
+      font: inherit;
+      box-sizing: border-box;
+    }
+
+    .approval-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .approval-actions button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .approval-empty {
+      padding: 30px 18px;
+      text-align: center;
+      border: 1px dashed #dcb9cd;
+      border-radius: 14px;
+      color: #806a78;
+      line-height: 1.7;
+    }
+
+    .approval-back {
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .approval-page {
+        padding: 22px 14px 50px;
+      }
+
+      .approval-hero {
+        padding: 26px 22px;
+      }
+
+      .approval-hero-decoration {
+        right: 12px;
+        top: 10px;
+        font-size: 55px;
+      }
+
+      .approval-access,
+      .approval-content {
+        padding: 19px;
+      }
+
+      .approval-card {
+        padding: 16px;
+      }
+
+      .approval-actions button {
+        width: 100%;
+      }
+    }
+  </style>
+
+  <script type="module" src="../js/site/admin/approvals.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="../index.html">Início</a>
+      <a href="../admin.html">Painel administrativo</a>
+    </nav>
+  </header>
+
+  <main class="approval-page">
+
+    <a class="botao approval-back" href="../admin.html">
+      ← Voltar ao painel
+    </a>
+
+    <section class="approval-hero">
+      <span class="admin-label">👑 ÁREA EXCLUSIVA DOS FUNDADORES</span>
+
+      <h1>Aprovações do site</h1>
+
+      <p>
+        Analise as alterações enviadas pela equipe antes
+        que sejam publicadas no YumiSite.
+        Somente os fundadores podem aprovar ou rejeitar
+        essas solicitações.
+      </p>
+
+      <div class="approval-hero-decoration" aria-hidden="true">
+        🌸
+      </div>
+    </section>
+
+    <section class="approval-access">
+      <h2>🔐 Acesso dos fundadores</h2>
+
+      <p id="approvalLoginStatus" class="approval-status" aria-live="polite">
+        Verificando sua conta...
+      </p>
+
+      <button
+        class="botao botao-principal"
+        id="approvalLogin"
+        type="button"
+        hidden
+      >
+        Entrar com Discord
+      </button>
+
+      <button
+        class="botao"
+        id="approvalLogout"
+        type="button"
+        hidden
+      >
+        Sair da conta
+      </button>
+
+      <p id="approvalUser" hidden></p>
+    </section>
+
+    <section class="approval-content" id="approvalContent" hidden>
+      <div class="approval-card-header">
+        <div>
+          <h2>Solicitações pendentes</h2>
+          <p>Confira cada alteração antes de tomar uma decisão.</p>
+        </div>
+
+        <button
+          class="botao"
+          id="refreshApprovals"
+          type="button"
+        >
+          ↻ Atualizar
+        </button>
+      </div>
+
+      <p id="approvalStatus" class="approval-status" aria-live="polite">
+        Carregando solicitações...
+      </p>
+
+      <div id="approvalList" class="approval-list"></div>
+    </section>
+
+    <section class="approval-content">
+      <h2>🛡️ Como funciona</h2>
+
+      <p>
+        As alterações enviadas pela equipe ficam aguardando
+        análise. O conteúdo público permanece igual até que
+        um fundador aprove a solicitação.
+      </p>
+
+      <p>
+        Rejeitar uma solicitação impede que aquela alteração
+        seja publicada.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Central de aprovações 🌸
+    </p>
+  </footer>
+</body>
+</html>
