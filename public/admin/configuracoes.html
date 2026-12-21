@@ -38,7 +38,7 @@
       <h1>Configurações</h1>
 
       <p>
-        Gerencie as preferências e configurações
+        Gerencie o conteúdo e as preferências
         gerais do YumiSite.
       </p>
 
@@ -69,22 +69,143 @@
             <strong id="userRole">Carregando...</strong>
           </p>
 
-          <button class="botao" id="discordLogout" type="button">
+          <button
+            class="botao"
+            id="discordLogout"
+            type="button"
+          >
             Sair da conta
           </button>
         </div>
       </div>
     </section>
 
-    <section class="admin-team">
-      <div class="admin-section-heading">
-        <span class="admin-label">⚙️ PREFERÊNCIAS</span>
+    <!-- CONFIGURAÇÕES EDITÁVEIS -->
 
-        <h2>Configurações gerais</h2>
+    <section
+      class="admin-team"
+      id="settingsPanel"
+      hidden
+    >
+      <div class="admin-section-heading">
+        <span class="admin-label">🌸 EDITOR DO SITE</span>
+
+        <h2>Conteúdo da página inicial</h2>
 
         <p>
-          Esta área reunirá as opções administrativas
-          do site em um único lugar.
+          Altere os textos principais do site sem
+          precisar editar arquivos de programação.
+        </p>
+      </div>
+
+      <div class="admin-card">
+
+        <h3>🏠 Seção inicial</h3>
+
+        <div class="admin-form-group">
+          <label for="heroTitle">
+            Título principal
+          </label>
+
+          <input
+            id="heroTitle"
+            type="text"
+            maxlength="120"
+            placeholder="Olá! Eu sou a Yumi 🌸"
+            disabled
+          >
+        </div>
+
+        <div class="admin-form-group">
+          <label for="heroDescription">
+            Descrição principal
+          </label>
+
+          <textarea
+            id="heroDescription"
+            maxlength="500"
+            rows="4"
+            placeholder="Escreva a apresentação da Yumi..."
+            disabled
+          ></textarea>
+        </div>
+
+      </div>
+
+      <div class="admin-card">
+
+        <h3>🌷 Seção sobre</h3>
+
+        <div class="admin-form-group">
+          <label for="aboutTitle">
+            Título da seção
+          </label>
+
+          <input
+            id="aboutTitle"
+            type="text"
+            maxlength="120"
+            placeholder="Conheça a Yumi"
+            disabled
+          >
+        </div>
+
+        <div class="admin-form-group">
+          <label for="aboutDescription">
+            Descrição da seção
+          </label>
+
+          <textarea
+            id="aboutDescription"
+            maxlength="1000"
+            rows="5"
+            placeholder="Escreva sobre a Yumi..."
+            disabled
+          ></textarea>
+        </div>
+
+      </div>
+
+      <div class="admin-card">
+
+        <h3>💾 Salvar alterações</h3>
+
+        <p>
+          As alterações serão armazenadas no banco
+          de dados do YumiSite.
+        </p>
+
+        <p
+          id="settingsStatus"
+          role="status"
+          aria-live="polite"
+        >
+          Aguardando carregamento das configurações.
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="saveSettings"
+          type="button"
+          disabled
+        >
+          Salvar configurações
+        </button>
+
+      </div>
+    </section>
+
+    <!-- OUTRAS CONFIGURAÇÕES -->
+
+    <section class="admin-team">
+      <div class="admin-section-heading">
+        <span class="admin-label">⚙️ OUTRAS ÁREAS</span>
+
+        <h2>Mais configurações</h2>
+
+        <p>
+          Outras ferramentas administrativas
+          serão adicionadas gradualmente.
         </p>
       </div>
 
@@ -92,11 +213,14 @@
 
         <article class="admin-card">
           <span class="admin-icon">🎨</span>
+
           <h3>Aparência do site</h3>
+
           <p>
             Personalização visual, cores e elementos
             da identidade da Yumi.
           </p>
+
           <a class="botao" href="/admin/editor.html">
             Abrir editor do site
           </a>
@@ -104,32 +228,32 @@
 
         <article class="admin-card">
           <span class="admin-icon">🖼️</span>
+
           <h3>Imagens e banners</h3>
+
           <p>
             Gerenciamento de imagens e banners
             utilizados nas páginas.
           </p>
-          <span class="admin-status">Em desenvolvimento</span>
+
+          <span class="admin-status">
+            Em desenvolvimento
+          </span>
         </article>
 
         <article class="admin-card">
           <span class="admin-icon">🔒</span>
+
           <h3>Segurança</h3>
+
           <p>
             Organização das opções de segurança
             e controle de acesso.
           </p>
-          <span class="admin-status">Em desenvolvimento</span>
-        </article>
 
-        <article class="admin-card">
-          <span class="admin-icon">🌐</span>
-          <h3>Informações do site</h3>
-          <p>
-            Configurações gerais e informações
-            públicas do YumiSite.
-          </p>
-          <span class="admin-status">Em desenvolvimento</span>
+          <span class="admin-status">
+            Em desenvolvimento
+          </span>
         </article>
 
       </div>
@@ -139,10 +263,9 @@
       <h2>🌸 Proteção das configurações</h2>
 
       <p>
-        As opções de alteração serão implementadas
-        com validação de permissões no servidor.
-        Nenhuma configuração será modificada
-        apenas pelo navegador.
+        O acesso e as alterações são validados
+        no servidor. Somente contas com a permissão
+        necessária podem modificar estas informações.
       </p>
     </section>
 
