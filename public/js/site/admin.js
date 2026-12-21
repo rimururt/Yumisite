@@ -1,4 +1,3 @@
-
 // YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
 import {
@@ -29,6 +28,10 @@ import {
   inicializarRecursos
 } from "./admin/resources.js";
 
+import {
+  inicializarImagens
+} from "./admin/images.js";
+
 document.addEventListener("DOMContentLoaded", () => {
 
   const botaoLogin = document.getElementById("discordLogin");
@@ -56,7 +59,8 @@ document.addEventListener("DOMContentLoaded", () => {
     logs: document.getElementById("logsShortcutCard"),
     auditoria: document.getElementById("auditShortcutCard"),
     atendimento: document.getElementById("serviceCenterCard"),
-    aprovacoes: document.getElementById("approvalShortcutCard")
+    aprovacoes: document.getElementById("approvalShortcutCard"),
+    imagens: document.getElementById("imagesShortcutCard")
   };
 
   const elementosEquipe = {
@@ -141,6 +145,14 @@ document.addEventListener("DOMContentLoaded", () => {
     saveResources: document.getElementById("saveResources")
   };
 
+  const elementosImagens = {
+    imagesPanel: document.getElementById("imagesPanel"),
+    imagesStatus: document.getElementById("imagesStatus"),
+    imagesList: document.getElementById("imagesList"),
+    addImage: document.getElementById("addImage"),
+    saveImages: document.getElementById("saveImages")
+  };
+
   let usuarioAtual = null;
   let versaoSessao = 0;
 
@@ -150,6 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let atendimento = null;
   let configuracoes = null;
   let recursos = null;
+  let imagens = null;
 
   function possuiPermissao(permissao) {
     return (
@@ -198,9 +211,12 @@ document.addEventListener("DOMContentLoaded", () => {
       atalhos.atendimento.hidden = !podeAtender;
     }
 
-    // Aprovações do site: somente fundadores.
     if (atalhos.aprovacoes) {
       atalhos.aprovacoes.hidden = !possuiCargo("fundador");
+    }
+
+    if (atalhos.imagens) {
+      atalhos.imagens.hidden = !possuiPermissao("site.settings");
     }
   }
 
@@ -222,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
     atendimento?.invalidar();
     configuracoes?.invalidar();
     recursos?.invalidar();
+    imagens?.invalidar();
 
     loginStatus.textContent = mensagem;
 
@@ -288,6 +305,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  if (elementosImagens.imagesPanel) {
+    imagens = inicializarImagens({
+      elementos: elementosImagens,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
+
   function mostrarConectado(usuario) {
     if (!usuario || typeof usuario !== "object") {
       mostrarDesconectado("Dados da conta inválidos.");
@@ -339,6 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
     atendimento.configurar();
     configuracoes?.configurar();
     recursos?.configurar();
+    imagens?.configurar();
   }
 
   configurarAutenticacao({
