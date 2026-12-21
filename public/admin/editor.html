@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8d9e8">
-  <meta name="description" content="Editor administrativo do YumiSite.">
+  <meta name="description" content="Editor de recursos do YumiSite.">
 
   <title>Editor do Site | Yumi</title>
 
@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="../css/footer.css">
   <link rel="stylesheet" href="../css/buttons.css">
   <link rel="stylesheet" href="../css/admin.css">
+
+  <script type="module" src="../js/site/admin.js"></script>
 </head>
 
 <body>
@@ -34,8 +36,8 @@
       <h1>Editor do Site</h1>
 
       <p>
-        Gerencie os textos e conteúdos do YumiSite
-        sem precisar editar arquivos ou programar.
+        Gerencie os recursos exibidos na página inicial
+        sem precisar programar.
       </p>
 
       <a class="botao" href="../admin.html">
@@ -44,104 +46,103 @@
     </section>
 
     <section class="admin-sections">
-      <h2>Conteúdo da página inicial</h2>
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Acesso administrativo</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button class="botao" id="discordLogout" type="button">
+            Sair da conta
+          </button>
+        </div>
+
+        <small>
+          Somente contas com permissão administrativa
+          podem editar os recursos.
+        </small>
+      </div>
+    </section>
+
+    <section
+      class="admin-sections"
+      id="resourcesPanel"
+      hidden
+    >
+      <h2>✨ Recursos da página inicial</h2>
 
       <p>
-        As opções abaixo serão conectadas ao sistema
-        de edição e salvamento.
+        Edite os nomes e descrições, adicione novos recursos,
+        remova os existentes ou altere a ordem de exibição.
       </p>
 
-      <div class="admin-grid">
+      <div class="admin-notice">
+        <p>
+          As alterações somente serão publicadas
+          depois de clicar em salvar.
+        </p>
+      </div>
 
-        <article class="admin-card">
-          <span class="admin-icon">🏠</span>
-          <h3>Apresentação</h3>
+      <div id="resourcesList" class="admin-grid"></div>
 
-          <label for="heroTitle">Título principal</label>
-          <input
-            id="heroTitle"
-            type="text"
-            value="Olá! Eu sou a Yumi 🌸"
+      <div class="admin-card">
+        <h3>Gerenciar recursos</h3>
+
+        <p id="resourcesStatus" aria-live="polite">
+          Aguardando autenticação.
+        </p>
+
+        <div class="resource-actions">
+          <button
+            class="botao"
+            id="addResource"
+            type="button"
             disabled
           >
+            + Adicionar recurso
+          </button>
 
-          <label for="heroDescription">Descrição</label>
-          <textarea
-            id="heroDescription"
-            rows="4"
-            disabled
-          >Sua companheira para deixar seu servidor Discord ainda melhor.</textarea>
-        </article>
-
-        <article class="admin-card">
-          <span class="admin-icon">🌸</span>
-          <h3>Sobre a Yumi</h3>
-
-          <label for="aboutTitle">Título da seção</label>
-          <input
-            id="aboutTitle"
-            type="text"
-            value="Conheça a Yumi"
+          <button
+            class="botao botao-principal"
+            id="saveResources"
+            type="button"
             disabled
           >
-
-          <label for="aboutDescription">Descrição</label>
-          <textarea
-            id="aboutDescription"
-            rows="4"
-            disabled
-          >Uma bot multifuncional criada para tornar sua comunidade mais divertida, organizada e acolhedora.</textarea>
-        </article>
-
-        <article class="admin-card">
-          <span class="admin-icon">✨</span>
-          <h3>Recursos</h3>
-
-          <p>
-            Futuramente será possível editar os nomes,
-            descrições e a ordem dos recursos exibidos
-            na página inicial.
-          </p>
-
-          <span class="admin-status">Em preparação</span>
-        </article>
-
-        <article class="admin-card">
-          <span class="admin-icon">🖼️</span>
-          <h3>Imagens e banners</h3>
-
-          <p>
-            Área planejada para atualizar imagens,
-            banners e elementos visuais do site.
-          </p>
-
-          <span class="admin-status">Em preparação</span>
-        </article>
-
+            Salvar alterações
+          </button>
+        </div>
       </div>
     </section>
 
     <section class="admin-notice">
-      <h2>🔒 Edição protegida</h2>
+      <h2>🔒 Segurança</h2>
 
       <p>
-        As alterações só poderão ser feitas por contas
-        autenticadas e autorizadas. Nenhuma mudança será
-        publicada sem passar pela validação do servidor.
+        O servidor verifica as permissões antes de aceitar
+        qualquer alteração. Apenas usuários autorizados
+        podem salvar mudanças.
       </p>
-
-      <p id="editorStatus" aria-live="polite">
-        O sistema de edição e salvamento ainda está sendo preparado.
-      </p>
-
-      <button
-        class="botao botao-principal"
-        id="saveContent"
-        type="button"
-        disabled
-      >
-        Salvar alterações
-      </button>
     </section>
 
   </main>
