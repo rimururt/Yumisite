@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8d9e8">
-  <meta name="description" content="Editor de recursos do YumiSite.">
+  <meta name="description" content="Editor administrativo do YumiSite.">
 
   <title>Editor do Site | Yumi</title>
 
@@ -28,28 +28,42 @@
     </nav>
   </header>
 
-  <main class="admin-page">
+  <main class="admin-page editor-page">
 
-    <section class="admin-hero">
-      <span class="admin-label">🎨 PERSONALIZAÇÃO</span>
+    <section class="editor-hero">
+      <div class="editor-hero-content">
+        <span class="admin-label">✦ PERSONALIZAÇÃO DO SITE</span>
 
-      <h1>Editor do Site</h1>
+        <h1>Editor do Site</h1>
 
-      <p>
-        Gerencie os recursos exibidos na página inicial
-        sem precisar programar.
-      </p>
+        <p>
+          Gerencie o conteúdo e os recursos do YumiSite
+          em um só lugar, sem precisar programar.
+        </p>
 
-      <a class="botao" href="../admin.html">
-        ← Voltar ao painel
-      </a>
+        <a class="botao" href="../admin.html">
+          ← Voltar ao painel
+        </a>
+      </div>
+
+      <div class="editor-hero-decoration" aria-hidden="true">
+        🌸
+      </div>
     </section>
 
-    <section class="admin-sections">
-      <div class="admin-login">
+    <section class="editor-access-section">
+      <div class="editor-section-heading">
+        <span>01</span>
+        <div>
+          <h2>Acesso administrativo</h2>
+          <p>Entre com sua conta Discord para acessar o editor.</p>
+        </div>
+      </div>
+
+      <div class="admin-login editor-login">
         <div class="login-icon">🔐</div>
 
-        <h2>Acesso administrativo</h2>
+        <h2>Sua conta</h2>
 
         <p id="loginStatus" aria-live="polite">
           Verificando autenticação...
@@ -79,41 +93,61 @@
         </div>
 
         <small>
-          Somente contas com permissão administrativa
-          podem editar os recursos.
+          O acesso às ferramentas depende das permissões
+          atribuídas à sua conta.
         </small>
       </div>
     </section>
 
     <section
-      class="admin-sections"
+      class="editor-resources-section"
       id="resourcesPanel"
       hidden
     >
-      <h2>✨ Recursos da página inicial</h2>
-
-      <p>
-        Edite os nomes e descrições, adicione novos recursos,
-        remova os existentes ou altere a ordem de exibição.
-      </p>
-
-      <div class="admin-notice">
-        <p>
-          As alterações somente serão publicadas
-          depois de clicar em salvar.
-        </p>
+      <div class="editor-section-heading">
+        <span>02</span>
+        <div>
+          <h2>Recursos da página inicial</h2>
+          <p>
+            Organize os recursos que aparecem na página principal.
+          </p>
+        </div>
       </div>
 
-      <div id="resourcesList" class="admin-grid"></div>
+      <div class="editor-info">
+        <span class="editor-info-icon">💡</span>
+        <div>
+          <strong>Área de edição</strong>
+          <p>
+            Você pode adicionar, editar, remover e reorganizar
+            os recursos.
+          </p>
+        </div>
+      </div>
 
-      <div class="admin-card">
-        <h3>Gerenciar recursos</h3>
+      <div class="editor-resources-header">
+        <div>
+          <h3>Seus recursos</h3>
+          <p>Edite os campos diretamente nos cartões.</p>
+        </div>
 
-        <p id="resourcesStatus" aria-live="polite">
-          Aguardando autenticação.
-        </p>
+        <span class="editor-tag">Editor</span>
+      </div>
 
-        <div class="resource-actions">
+      <div id="resourcesList" class="admin-grid editor-resource-grid"></div>
+
+      <div class="editor-save-panel">
+        <div class="editor-save-information">
+          <span class="editor-save-icon">📝</span>
+          <div>
+            <h3>Gerenciar alterações</h3>
+            <p id="resourcesStatus" aria-live="polite">
+              Aguardando autenticação.
+            </p>
+          </div>
+        </div>
+
+        <div class="resource-actions editor-actions">
           <button
             class="botao"
             id="addResource"
@@ -135,14 +169,17 @@
       </div>
     </section>
 
-    <section class="admin-notice">
-      <h2>🔒 Segurança</h2>
+    <section class="editor-security">
+      <div class="editor-security-icon">🛡️</div>
 
-      <p>
-        O servidor verifica as permissões antes de aceitar
-        qualquer alteração. Apenas usuários autorizados
-        podem salvar mudanças.
-      </p>
+      <div>
+        <h2>Segurança e permissões</h2>
+        <p>
+          O servidor verifica as permissões antes de aceitar
+          alterações. As ferramentas disponíveis dependem
+          do cargo de cada integrante.
+        </p>
+      </div>
     </section>
 
   </main>
@@ -150,7 +187,7 @@
   <footer class="site-footer">
     <p>
       © 2026 <strong>Yumi</strong> —
-      Editor administrativo 🌸
+      Administração do site 🌸
     </p>
   </footer>
 </body>
