@@ -1,5 +1,5 @@
 
- // YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
+// YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
 import {
   configurarAutenticacao
@@ -20,6 +20,10 @@ import {
 import {
   inicializarCentralAtendimento
 } from "./admin/service-center.js";
+
+import {
+  inicializarConfiguracoes
+} from "./admin/settings.js";
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -128,6 +132,18 @@ document.addEventListener("DOMContentLoaded", () => {
     sendServiceReply: document.getElementById("sendServiceReply")
   };
 
+  // CONFIGURAÇÕES DO SITE
+
+  const elementosConfiguracoes = {
+    settingsPanel: document.getElementById("settingsPanel"),
+    settingsStatus: document.getElementById("settingsStatus"),
+    heroTitle: document.getElementById("heroTitle"),
+    heroDescription: document.getElementById("heroDescription"),
+    aboutTitle: document.getElementById("aboutTitle"),
+    aboutDescription: document.getElementById("aboutDescription"),
+    saveSettings: document.getElementById("saveSettings")
+  };
+
   // SESSÃO
 
   let usuarioAtual = null;
@@ -137,6 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let logs = null;
   let auditoria = null;
   let atendimento = null;
+  let configuracoes = null;
 
   // PERMISSÕES
 
@@ -221,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
     logs?.invalidar();
     auditoria?.invalidar();
     atendimento?.invalidar();
+    configuracoes?.invalidar();
 
     loginStatus.textContent = mensagem;
 
@@ -270,6 +288,12 @@ document.addEventListener("DOMContentLoaded", () => {
     elementos: elementosAtendimento,
     possuiPermissao,
     obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  configuracoes = inicializarConfiguracoes({
+    elementos: elementosConfiguracoes,
+    possuiPermissao,
     aoExpirarSessao: tratarSessaoExpirada
   });
 
@@ -327,6 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
     logs.configurar();
     auditoria.configurar();
     atendimento.configurar();
+    configuracoes.configurar();
   }
 
   // AUTENTICAÇÃO
