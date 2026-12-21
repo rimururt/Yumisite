@@ -1,108 +1,236 @@
-
 /* ========================================
-   YUMISITE — SEÇÕES SAKURA PREMIUM
+YUMISITE — SEÇÕES SAKURA PREMIUM
 ======================================== */
 
 /* BASE DAS SEÇÕES */
 
 .sobre,
 .recursos {
-  box-sizing: border-box;
-  width: 100%;
-  padding: clamp(65px, 8vw, 100px) 8%;
-  text-align: center;
-  overflow-wrap: anywhere;
+box-sizing: border-box;
+width: 100%;
+padding: clamp(65px, 8vw, 100px) 8%;
+text-align: center;
+overflow-wrap: anywhere;
 }
 
 /* SOBRE */
 
 .sobre {
-  position: relative;
-  background: #ffffff;
+position: relative;
+background: #ffffff;
 }
 
 .sobre h2 {
-  color: var(--rosa-profundo);
-  font-size: clamp(27px, 4vw, 36px);
-  line-height: 1.25;
-  margin: 0 0 20px;
+color: var(--rosa-profundo);
+font-size: clamp(27px, 4vw, 36px);
+line-height: 1.25;
+margin: 0 0 20px;
 }
 
 .sobre p {
-  max-width: 720px;
-  margin: 0 auto;
-  color: var(--texto-suave);
-  font-size: 16px;
-  line-height: 1.9;
+max-width: 720px;
+margin: 0 auto;
+color: var(--texto-suave);
+font-size: 16px;
+line-height: 1.9;
 }
 
 /* RECURSOS */
 
 .recursos {
-  position: relative;
-  background: linear-gradient(
-    180deg,
-    #fff8fb 0%,
-    #fff0f6 100%
-  );
+position: relative;
+background: linear-gradient(
+180deg,
+#fff8fb 0%,
+#fff0f6 100%
+);
 }
 
 .recursos h2 {
-  color: var(--rosa-profundo);
-  font-size: clamp(27px, 4vw, 36px);
-  line-height: 1.25;
-  margin: 0 0 18px;
+color: var(--rosa-profundo);
+font-size: clamp(27px, 4vw, 36px);
+line-height: 1.25;
+margin: 0 0 18px;
 }
 
 .recursos p {
-  max-width: 720px;
-  margin: 0 auto;
-  color: var(--texto-suave);
-  font-size: 16px;
-  line-height: 1.9;
+max-width: 720px;
+margin: 0 auto;
+color: var(--texto-suave);
+font-size: 16px;
+line-height: 1.9;
+}
+
+/* GALERIA YUMI */
+
+.imagens-publicadas {
+box-sizing: border-box;
+width: 100%;
+padding: clamp(65px, 8vw, 95px) 8%;
+background: #ffffff;
+text-align: center;
+overflow-wrap: anywhere;
+}
+
+.imagens-publicadas[hidden] {
+display: none;
+}
+
+.imagens-publicadas-cabecalho {
+max-width: 760px;
+margin: 0 auto 38px;
+}
+
+.imagens-publicadas-cabecalho .admin-label {
+display: inline-block;
+margin-bottom: 13px;
+color: var(--rosa-profundo);
+font-size: 12px;
+font-weight: 800;
+letter-spacing: 1.5px;
+}
+
+.imagens-publicadas-cabecalho h2 {
+margin-bottom: 15px;
+color: var(--rosa-profundo);
+font-size: clamp(27px, 4vw, 36px);
+line-height: 1.25;
+}
+
+.imagens-publicadas-cabecalho p {
+color: var(--texto-suave);
+font-size: 16px;
+line-height: 1.9;
+}
+
+.imagens-lista {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 24px;
+width: 100%;
+max-width: 1100px;
+margin: 0 auto;
+text-align: left;
+}
+
+.imagem-publicada-card {
+min-width: 0;
+overflow: hidden;
+background: #fff9fc;
+border: 1px solid var(--borda);
+border-radius: 20px;
+box-shadow: var(--sombra-card);
+transition:
+transform .25s ease,
+box-shadow .25s ease;
+}
+
+.imagem-publicada-figura {
+display: flex;
+align-items: center;
+justify-content: center;
+width: 100%;
+aspect-ratio: 16 / 10;
+overflow: hidden;
+background: #fff0f6;
+}
+
+.imagem-publicada-figura img {
+display: block;
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+
+.imagem-publicada-card h3 {
+margin: 19px 20px 8px;
+color: var(--rosa-profundo);
+font-size: 18px;
+line-height: 1.4;
+}
+
+.imagem-publicada-card p {
+margin: 0 20px 21px;
+color: var(--texto-suave);
+font-size: 14px;
+line-height: 1.8;
+}
+
+@media (hover: hover) {
+.imagem-publicada-card:hover {
+transform: translateY(-5px);
+box-shadow: 0 15px 35px rgba(150, 75, 110, .13);
+}
 }
 
 /* DESTAQUE DOS TÍTULOS */
 
 .sobre h2,
 .recursos h2 {
-  letter-spacing: -0.6px;
+letter-spacing: -0.6px;
 }
 
 /* RESPONSIVIDADE */
 
-@media (max-width: 760px) {
-  .sobre,
-  .recursos {
-    padding: 65px 6%;
-  }
+@media (max-width: 900px) {
+.imagens-lista {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 18px;
+}
+}
 
-  .sobre p,
-  .recursos p {
-    font-size: 15px;
-    line-height: 1.8;
-  }
+@media (max-width: 760px) {
+.sobre,
+.recursos,
+.imagens-publicadas {
+padding: 65px 6%;
+}
+
+.sobre p,
+.recursos p,
+.imagens-publicadas-cabecalho p {
+font-size: 15px;
+line-height: 1.8;
+}
+}
+
+@media (max-width: 560px) {
+.imagens-lista {
+grid-template-columns: minmax(0, 1fr);
+gap: 18px;
+}
+
+.imagem-publicada-card {
+border-radius: 18px;
+}
+
+.imagem-publicada-figura {
+aspect-ratio: 16 / 10;
+}
 }
 
 @media (max-width: 420px) {
-  .sobre,
-  .recursos {
-    padding: 52px 5%;
-  }
+.sobre,
+.recursos,
+.imagens-publicadas {
+padding: 52px 5%;
+}
 
-  .sobre h2,
-  .recursos h2 {
-    font-size: 25px;
-  }
+.sobre h2,
+.recursos h2,
+.imagens-publicadas-cabecalho h2 {
+font-size: 25px;
+}
 }
 
 /* ACESSIBILIDADE */
 
 @media (prefers-reduced-motion: reduce) {
-  .sobre *,
-  .recursos * {
-    scroll-behavior: auto;
-    animation: none;
-    transition: none;
-  }
+.sobre *,
+.recursos *,
+.imagem-publicada-card {
+scroll-behavior: auto;
+animation: none;
+transition: none;
+}
 }
