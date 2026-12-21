@@ -1,4 +1,5 @@
-// YUMISITE — EDITOR DE RECURSOS DA PÁGINA INICIAL
+
+// YUMISITE — EDITOR DE RECURSOS COM APROVAÇÃO
 
 const ROTA = "/api/admin/site-resources";
 const LIMITE_RECURSOS = 30;
@@ -162,7 +163,7 @@ export function inicializarRecursos({
       remover.addEventListener("click", () => {
         card.remove();
         atualizarNumeracao();
-        informar("Recurso removido. Salve para publicar a alteração.");
+        informar("Recurso removido da edição. Envie para aprovação quando terminar.");
       });
 
       acoes.append(subir, descer, remover);
@@ -200,7 +201,7 @@ export function inicializarRecursos({
       [recursos[destino], recursos[indice]];
 
     renderizar(recursos);
-    informar("Ordem alterada. Salve para publicar.");
+    informar("Ordem alterada. Envie as alterações para aprovação quando terminar.");
   }
 
   function adicionar() {
@@ -222,7 +223,7 @@ export function inicializarRecursos({
     });
 
     renderizar(recursos);
-    informar("Novo recurso adicionado. Edite os campos e salve.");
+    informar("Novo recurso adicionado. Edite os campos antes de enviar para aprovação.");
   }
 
   async function carregar() {
@@ -258,8 +259,8 @@ export function inicializarRecursos({
 
       informar(
         recursos.length
-          ? "Recursos carregados."
-          : "Recursos padrão carregados. Salve para publicá-los no banco."
+          ? "Conteúdo público carregado. Suas próximas alterações precisarão de aprovação."
+          : "Recursos padrão carregados. Envie uma solicitação para que os fundadores avaliem a publicação."
       );
 
     } catch (erro) {
@@ -282,7 +283,16 @@ export function inicializarRecursos({
       return;
     }
 
+    const ids = new Set();
+
     for (const recurso of recursos) {
+      if (!recurso.id || ids.has(recurso.id)) {
+        informar("Existem identificadores inválidos ou repetidos.");
+        return;
+      }
+
+      ids.add(recurso.id);
+
       if (!recurso.title || !recurso.description) {
         informar("Preencha o nome e a descrição de todos os recursos.");
         return;
@@ -299,7 +309,7 @@ export function inicializarRecursos({
 
     salvando = true;
     bloquear(true);
-    informar("Salvando recursos...");
+    informar("Enviando alterações para aprovação dos fundadores...");
 
     try {
       const resposta = await fetch(ROTA, {
@@ -319,15 +329,17 @@ export function inicializarRecursos({
 
       if (!resposta.ok || dados?.sucesso !== true) {
         throw new Error(
-          dados?.erro || "Não foi possível salvar os recursos."
+          dados?.erro || "Não foi possível enviar a solicitação."
         );
       }
 
-      informar("Recursos salvos com sucesso!");
+      informar(
+        "Solicitação enviada com sucesso! Os fundadores precisam aprovar as alterações antes de elas aparecerem no site público."
+      );
 
     } catch (erro) {
-      console.error("Erro ao salvar recursos:", erro);
-      informar(erro.message || "Erro ao salvar os recursos.");
+      console.error("Erro ao enviar solicitação de recursos:", erro);
+      informar(erro.message || "Erro ao enviar a solicitação.");
 
     } finally {
       salvando = false;
