@@ -420,8 +420,7 @@ async function atualizarAtendimento(request, env, id) {
 
   const camposPermitidos = [
     "status",
-    "priority",
-    "assigned_to"
+    "priority"
   ];
 
   if (
@@ -456,31 +455,12 @@ async function atualizarAtendimento(request, env, id) {
     }, 400);
   }
 
-  if (
-    dados.assigned_to !== undefined &&
-    dados.assigned_to !== null &&
-    (
-      typeof dados.assigned_to !== "string" ||
-      !/^\d{17,20}$/.test(dados.assigned_to)
-    )
-  ) {
-    return resposta({
-      sucesso: false,
-      erro: "Responsável inválido."
-    }, 400);
-  }
-
   try {
     const status =
       dados.status ?? atendimento.status;
 
     const prioridade =
       dados.priority ?? atendimento.priority;
-
-    const responsavel =
-      dados.assigned_to !== undefined
-        ? dados.assigned_to
-        : atendimento.assigned_to;
 
     const fechadoEm = [
       "resolvido",
@@ -496,14 +476,12 @@ async function atualizarAtendimento(request, env, id) {
         SET
           status = ?,
           priority = ?,
-          assigned_to = ?,
           updated_at = CURRENT_TIMESTAMP,
           closed_at = ?
         WHERE id = ?
       `).bind(
         status,
         prioridade,
-        responsavel,
         fechadoEm,
         id
       ),
@@ -520,8 +498,7 @@ async function atualizarAtendimento(request, env, id) {
         acesso.usuario.discord_id,
         JSON.stringify({
           status,
-          priority: prioridade,
-          assigned_to: responsavel
+          priority: prioridade
         })
       )
     ]);
@@ -636,9 +613,14 @@ async function adicionarMensagem(request, env, id) {
 
       env.DB.prepare(`
         UPDATE service_tickets
-        SET updated_at = CURRENT_TIMESTAMP
+        SET
+          assigned_to = COALESCE(assigned_to, ?),
+          updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
-      `).bind(id),
+      `).bind(
+        acesso.usuario.discord_id,
+        id
+      ),
 
       env.DB.prepare(`
         INSERT INTO service_ticket_history (
