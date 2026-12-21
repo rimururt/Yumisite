@@ -55,7 +55,8 @@ document.addEventListener("DOMContentLoaded", () => {
     equipe: document.getElementById("teamShortcutCard"),
     logs: document.getElementById("logsShortcutCard"),
     auditoria: document.getElementById("auditShortcutCard"),
-    atendimento: document.getElementById("serviceCenterCard")
+    atendimento: document.getElementById("serviceCenterCard"),
+    aprovacoes: document.getElementById("approvalShortcutCard")
   };
 
   const elementosEquipe = {
@@ -195,6 +196,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (atalhos.atendimento) {
       atalhos.atendimento.hidden = !podeAtender;
+    }
+
+    // Aprovações do site: somente fundadores.
+    if (atalhos.aprovacoes) {
+      atalhos.aprovacoes.hidden = !possuiCargo("fundador");
     }
   }
 
