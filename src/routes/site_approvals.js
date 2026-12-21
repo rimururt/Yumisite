@@ -26,14 +26,13 @@ function resposta(dados, status = 200) {
 
 function origemPermitida(request) {
   try {
-    return request.headers.get("Origin") ===
-      new URL(request.url).origin;
+    return request.headers.get("Origin") === new URL(request.url).origin;
   } catch {
     return false;
   }
 }
 
-// SOMENTE CONTAS COM O CARGO FUNDADOR PODEM APROVAR
+// SOMENTE FUNDADORES
 async function verificarFundador(request, env) {
   const usuario = await verificarSessao(request, env);
 
@@ -153,8 +152,8 @@ function validarAlteracao(tipo, dados) {
   return false;
 }
 
-// LISTAR SOLICITAÇÕES
-async function listar(request, env, usuario) {
+// LISTAR SOLICITAÇÕES PENDENTES
+async function listar(env, usuario) {
   try {
     const resultado = await env.DB.prepare(`
       SELECT
@@ -206,7 +205,7 @@ async function listar(request, env, usuario) {
   }
 }
 
-// APROVAR OU REJEITAR
+// REVISAR SOLICITAÇÃO COM PROTEÇÃO ATÔMICA
 async function revisar(request, env, usuario) {
   if (!origemPermitida(request)) {
     return resposta({
@@ -266,10 +265,7 @@ async function revisar(request, env, usuario) {
       }, 400);
     }
 
-    if (
-      typeof nota !== "string" ||
-      nota.length > LIMITE_NOTA
-    ) {
+    if (typeof nota !== "string" || nota.length > LIMITE_NOTA) {
       return resposta({
         sucesso: false,
         erro: "A observação ultrapassa o limite permitido."
@@ -315,52 +311,11 @@ async function revisar(request, env, usuario) {
       }, 400);
     }
 
+    const usuarioId = usuario.discord_id;
     const comandos = [];
 
-    if (decisao === "aprovada") {
-      if (solicitacao.change_type === "site_settings") {
-        for (const [chave, valor] of Object.entries(dados.configuracoes)) {
-          comandos.push(
-            env.DB.prepare(`
-              INSERT INTO site_settings (
-                setting_key,
-                setting_value,
-                updated_by,
-                updated_at
-              )
-              VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-              ON CONFLICT(setting_key) DO UPDATE SET
-                setting_value = excluded.setting_value,
-                updated_by = excluded.updated_by,
-                updated_at = excluded.updated_at
-            `).bind(chave, valor, usuario.discord_id)
-          );
-        }
-      }
-
-      if (solicitacao.change_type === "resources") {
-        comandos.push(
-          env.DB.prepare(`
-            INSERT INTO site_settings (
-              setting_key,
-              setting_value,
-              updated_by,
-              updated_at
-            )
-            VALUES ('resources', ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-            ON CONFLICT(setting_key) DO UPDATE SET
-              setting_value = excluded.setting_value,
-              updated_by = excluded.updated_by,
-              updated_at = excluded.updated_at
-          `).bind(
-            JSON.stringify(dados.recursos),
-            usuario.discord_id
-          )
-        );
-      }
-    }
-
-    // A atualização condicional impede duas revisões da mesma solicitação.
+    // PRIMEIRO: tentar reservar a revisão.
+    // Todas as operações seguintes dependem de changes() = 1.
     comandos.push(
       env.DB.prepare(`
         UPDATE site_change_requests
@@ -373,12 +328,70 @@ async function revisar(request, env, usuario) {
           AND status = 'pendente'
       `).bind(
         decisao,
-        usuario.discord_id,
+        usuarioId,
         nota.trim(),
         id
       )
     );
 
+    // PUBLICAR CONFIGURAÇÕES SOMENTE SE A RESERVA FUNCIONOU.
+    if (
+      decisao === "aprovada" &&
+      solicitacao.change_type === "site_settings"
+    ) {
+      for (const [chave, valor] of Object.entries(dados.configuracoes)) {
+        comandos.push(
+          env.DB.prepare(`
+            INSERT INTO site_settings (
+              setting_key,
+              setting_value,
+              updated_by,
+              updated_at
+            )
+            SELECT
+              ?, ?, ?,
+              strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            WHERE changes() = 1
+            ON CONFLICT(setting_key) DO UPDATE SET
+              setting_value = excluded.setting_value,
+              updated_by = excluded.updated_by,
+              updated_at = excluded.updated_at
+          `).bind(chave, valor, usuarioId)
+        );
+      }
+    }
+
+    // PUBLICAR RECURSOS SOMENTE SE A RESERVA FUNCIONOU.
+    if (
+      decisao === "aprovada" &&
+      solicitacao.change_type === "resources"
+    ) {
+      comandos.push(
+        env.DB.prepare(`
+          INSERT INTO site_settings (
+            setting_key,
+            setting_value,
+            updated_by,
+            updated_at
+          )
+          SELECT
+            'resources',
+            ?,
+            ?,
+            strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE changes() = 1
+          ON CONFLICT(setting_key) DO UPDATE SET
+            setting_value = excluded.setting_value,
+            updated_by = excluded.updated_by,
+            updated_at = excluded.updated_at
+        `).bind(
+          JSON.stringify(dados.recursos),
+          usuarioId
+        )
+      );
+    }
+
+    // REGISTRAR AUDITORIA SOMENTE SE A RESERVA FUNCIONOU.
     comandos.push(
       env.DB.prepare(`
         INSERT INTO admin_audit_logs (
@@ -387,9 +400,10 @@ async function revisar(request, env, usuario) {
           target_id,
           details
         )
-        VALUES (?, ?, ?, ?)
+        SELECT ?, ?, ?, ?
+        WHERE changes() = 1
       `).bind(
-        usuario.discord_id,
+        usuarioId,
         decisao === "aprovada"
           ? "site.change.approve"
           : "site.change.reject",
@@ -401,10 +415,10 @@ async function revisar(request, env, usuario) {
       )
     );
 
+    // O batch é transacional no D1.
     const resultados = await env.DB.batch(comandos);
-    const resultadoRevisao = resultados[resultados.length - 2];
 
-    if (resultadoRevisao?.meta?.changes !== 1) {
+    if (resultados[0]?.meta?.changes !== 1) {
       return resposta({
         sucesso: false,
         erro: "A solicitação já foi analisada por outra pessoa."
@@ -455,7 +469,7 @@ export async function siteApprovalsRoute(request, env) {
   }
 
   if (request.method === "GET") {
-    return listar(request, env, acesso.usuario);
+    return listar(env, acesso.usuario);
   }
 
   if (request.method === "POST") {
