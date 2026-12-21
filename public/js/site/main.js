@@ -1,17 +1,17 @@
 
-// YUMISITE — INICIALIZAÇÃO, CONTEÚDO E ESTATÍSTICAS
+// YUMISITE — INICIALIZAÇÃO, CONTEÚDO, RECURSOS E ESTATÍSTICAS
 
 document.addEventListener("DOMContentLoaded", () => {
   console.log("YumiSite carregado com sucesso! 🌸");
 
   carregarConteudo();
+  carregarRecursos();
   carregarEstatisticas();
 
-  // Atualiza os números a cada 60 segundos.
   setInterval(carregarEstatisticas, 60000);
 });
 
-// CARREGAR CONTEÚDO EDITÁVEL
+// CONTEÚDO EDITÁVEL
 
 let carregandoConteudo = false;
 
@@ -29,9 +29,6 @@ async function carregarConteudo() {
     !tituloSobre ||
     !descricaoSobre
   ) {
-    console.error(
-      "YumiSite: elementos do conteúdo principal não encontrados."
-    );
     return;
   }
 
@@ -39,6 +36,71 @@ async function carregarConteudo() {
 
   try {
     const resposta = await fetch("/api/site-content", {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json"
+      }
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok || dados?.sucesso !== true) {
+      throw new Error(dados?.erro || `Erro HTTP ${resposta.status}`);
+    }
+
+    const configuracoes = dados.configuracoes;
+
+    if (
+      !configuracoes ||
+      typeof configuracoes !== "object" ||
+      Array.isArray(configuracoes)
+    ) {
+      throw new Error("Configurações recebidas são inválidas.");
+    }
+
+    const campos = [
+      { elemento: tituloPrincipal, valor: configuracoes.hero_title, limite: 120 },
+      { elemento: descricaoPrincipal, valor: configuracoes.hero_description, limite: 500 },
+      { elemento: tituloSobre, valor: configuracoes.about_title, limite: 120 },
+      { elemento: descricaoSobre, valor: configuracoes.about_description, limite: 1000 }
+    ];
+
+    for (const campo of campos) {
+      if (
+        typeof campo.valor === "string" &&
+        campo.valor.length <= campo.limite &&
+        campo.valor.trim()
+      ) {
+        campo.elemento.textContent = campo.valor;
+      }
+    }
+
+    console.log("🌸 Conteúdo atualizado.");
+
+  } catch (erro) {
+    console.error("Erro ao carregar conteúdo:", erro.message);
+
+  } finally {
+    carregandoConteudo = false;
+  }
+}
+
+// RECURSOS EDITÁVEIS
+
+let carregandoRecursos = false;
+
+async function carregarRecursos() {
+  if (carregandoRecursos) return;
+
+  const lista = document.querySelector(".recursos-lista");
+
+  if (!lista) return;
+
+  carregandoRecursos = true;
+
+  try {
+    const resposta = await fetch("/api/site-resources", {
       method: "GET",
       cache: "no-store",
       headers: {
@@ -60,61 +122,59 @@ async function carregarConteudo() {
       );
     }
 
-    const configuracoes = dados.configuracoes;
-
     if (
-      !configuracoes ||
-      typeof configuracoes !== "object" ||
-      Array.isArray(configuracoes)
+      !Array.isArray(dados.recursos) ||
+      dados.recursos.length === 0
     ) {
-      throw new Error("Configurações recebidas são inválidas.");
+      console.log("YumiSite: mantendo recursos padrão.");
+      return;
     }
 
-    const campos = [
-      {
-        elemento: tituloPrincipal,
-        valor: configuracoes.hero_title,
-        limite: 120
-      },
-      {
-        elemento: descricaoPrincipal,
-        valor: configuracoes.hero_description,
-        limite: 500
-      },
-      {
-        elemento: tituloSobre,
-        valor: configuracoes.about_title,
-        limite: 120
-      },
-      {
-        elemento: descricaoSobre,
-        valor: configuracoes.about_description,
-        limite: 1000
-      }
-    ];
+    if (dados.recursos.length > 30) {
+      throw new Error("Quantidade de recursos inválida.");
+    }
 
-    for (const campo of campos) {
+    const fragmento = document.createDocumentFragment();
+
+    for (const recurso of dados.recursos) {
       if (
-        typeof campo.valor === "string" &&
-        campo.valor.length <= campo.limite &&
-        campo.valor.trim()
+        !recurso ||
+        typeof recurso !== "object" ||
+        typeof recurso.title !== "string" ||
+        typeof recurso.description !== "string" ||
+        recurso.title.length > 80 ||
+        recurso.description.length > 300 ||
+        !recurso.title.trim() ||
+        !recurso.description.trim()
       ) {
-        campo.elemento.textContent = campo.valor;
+        throw new Error("Um recurso recebido é inválido.");
       }
+
+      const cartao = document.createElement("article");
+      cartao.className = "recurso-card";
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = recurso.title;
+
+      const descricao = document.createElement("p");
+      descricao.textContent = recurso.description;
+
+      cartao.append(titulo, descricao);
+      fragmento.appendChild(cartao);
     }
 
-    console.log(
-      "🌸 Conteúdo da página inicial atualizado."
-    );
+    lista.replaceChildren(fragmento);
+
+    console.log("🌸 Recursos atualizados com sucesso!");
 
   } catch (erro) {
     console.error(
-      "YumiSite: não foi possível carregar o conteúdo:",
+      "YumiSite: não foi possível carregar os recursos:",
       erro.message
     );
 
   } finally {
-    carregandoConteudo = false;
+    carregandoRecursos = false;
   }
 }
 
@@ -130,9 +190,7 @@ async function carregarEstatisticas() {
   );
 
   if (cartoes.length !== 3) {
-    console.error(
-      "YumiSite: cartões de estatísticas não encontrados."
-    );
+    console.error("Cartões de estatísticas não encontrados.");
     return;
   }
 
@@ -155,7 +213,6 @@ async function carregarEstatisticas() {
       throw new Error("A API retornou uma resposta inválida.");
     }
 
-    // Aguardar as primeiras estatísticas.
     if (
       resposta.status === 503 &&
       dados?.mensagem?.includes("Aguardando")
@@ -163,10 +220,6 @@ async function carregarEstatisticas() {
       cartoes.forEach(cartao => {
         cartao.textContent = "—";
       });
-
-      console.info(
-        "YumiSite: aguardando as primeiras estatísticas."
-      );
 
       return;
     }
@@ -205,13 +258,11 @@ async function carregarEstatisticas() {
         valores[indice].toLocaleString("pt-BR");
     });
 
-    console.log(
-      "🌸 Estatísticas atualizadas com sucesso!"
-    );
+    console.log("🌸 Estatísticas atualizadas!");
 
   } catch (erro) {
     console.error(
-      "YumiSite: não foi possível atualizar as estatísticas:",
+      "Erro ao atualizar estatísticas:",
       erro.message
     );
 
