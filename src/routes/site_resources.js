@@ -1,5 +1,5 @@
 
-// YUMISITE — GERENCIAMENTO DOS RECURSOS
+ // YUMISITE — GERENCIAMENTO DOS RECURSOS
 
 import { exigirPermissao } from "../utils/permissions.js";
 
@@ -36,10 +36,7 @@ async function verificarPermissao(request, env) {
 }
 
 function validarRecursos(recursos) {
-  if (
-    !Array.isArray(recursos) ||
-    recursos.length > LIMITE_RECURSOS
-  ) {
+  if (!Array.isArray(recursos) || recursos.length > LIMITE_RECURSOS) {
     return {
       valido: false,
       erro: `Envie uma lista com até ${LIMITE_RECURSOS} recursos.`
@@ -49,11 +46,7 @@ function validarRecursos(recursos) {
   const ids = new Set();
 
   for (const recurso of recursos) {
-    if (
-      !recurso ||
-      typeof recurso !== "object" ||
-      Array.isArray(recurso)
-    ) {
+    if (!recurso || typeof recurso !== "object" || Array.isArray(recurso)) {
       return {
         valido: false,
         erro: "Um dos recursos possui formato inválido."
@@ -104,12 +97,10 @@ function validarRecursos(recursos) {
     }
   }
 
-  return {
-    valido: true
-  };
+  return { valido: true };
 }
 
-// CONSULTAR RECURSOS
+// CONSULTAR RECURSOS PÚBLICOS APROVADOS
 
 async function consultar(request, env) {
   if (!env?.DB) {
@@ -156,7 +147,7 @@ async function consultar(request, env) {
   }
 }
 
-// SALVAR RECURSOS
+// ENVIAR RECURSOS PARA APROVAÇÃO
 
 async function salvar(request, env) {
   if (!origemPermitida(request)) {
@@ -179,8 +170,7 @@ async function salvar(request, env) {
     }, 503);
   }
 
-  const tipoConteudo =
-    request.headers.get("Content-Type") || "";
+  const tipoConteudo = request.headers.get("Content-Type") || "";
 
   if (!tipoConteudo.toLowerCase().includes("application/json")) {
     return resposta({
@@ -228,7 +218,6 @@ async function salvar(request, env) {
     }
 
     const recursos = corpo?.recursos;
-
     const validacao = validarRecursos(recursos);
 
     if (!validacao.valido) {
@@ -240,24 +229,18 @@ async function salvar(request, env) {
 
     const usuarioId = acesso.usuario.discord_id;
 
-    const valor = JSON.stringify(recursos);
-
     await env.DB.batch([
       env.DB.prepare(`
-        INSERT INTO site_settings (
-          setting_key,
-          setting_value,
-          updated_by,
-          updated_at
+        INSERT INTO site_change_requests (
+          change_type,
+          change_data,
+          status,
+          submitted_by
         )
-        VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-        ON CONFLICT(setting_key) DO UPDATE SET
-          setting_value = excluded.setting_value,
-          updated_by = excluded.updated_by,
-          updated_at = excluded.updated_at
+        VALUES (?, ?, 'pendente', ?)
       `).bind(
-        CHAVE,
-        valor,
+        "resources",
+        JSON.stringify({ recursos }),
         usuarioId
       ),
 
@@ -271,7 +254,7 @@ async function salvar(request, env) {
         VALUES (?, ?, ?, ?)
       `).bind(
         usuarioId,
-        "site.resources.update",
+        "site.resources.submit",
         "site",
         JSON.stringify({
           quantidade: recursos.length
@@ -281,21 +264,22 @@ async function salvar(request, env) {
 
     return resposta({
       sucesso: true,
-      mensagem: "Recursos salvos com sucesso.",
+      pendente: true,
+      mensagem: "Recursos enviados para aprovação dos fundadores.",
       quantidade: recursos.length
     });
 
   } catch (erro) {
-    console.error("Erro ao salvar recursos:", erro);
+    console.error("Erro ao enviar recursos para aprovação:", erro);
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível salvar os recursos."
+      erro: "Não foi possível enviar os recursos para aprovação."
     }, 500);
   }
 }
 
-// ROTAS PÚBLICA E ADMINISTRATIVA
+// ROTA PÚBLICA
 
 export async function publicSiteResourcesRoute(request, env) {
   if (request.method !== "GET") {
@@ -307,6 +291,8 @@ export async function publicSiteResourcesRoute(request, env) {
 
   return consultar(request, env);
 }
+
+// ROTA ADMINISTRATIVA
 
 export async function siteResourcesRoute(request, env) {
   const url = new URL(request.url);
