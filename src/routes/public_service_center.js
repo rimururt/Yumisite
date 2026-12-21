@@ -341,6 +341,7 @@ async function listarMeusAtendimentos(request, env) {
     for (const atendimento of resultado.results || []) {
       const consultaMensagens = await env.DB.prepare(`
         SELECT
+          author_discord_id,
           author_name,
           message,
           created_at
@@ -350,9 +351,19 @@ async function listarMeusAtendimentos(request, env) {
         ORDER BY id ASC
       `).bind(atendimento.id).all();
 
+      const mensagens = (consultaMensagens.results || []).map(
+        mensagem => ({
+          author_name: mensagem.author_name,
+          message: mensagem.message,
+          created_at: mensagem.created_at,
+          is_staff:
+            mensagem.author_discord_id !== usuario.discord_id
+        })
+      );
+
       atendimentos.push({
         ...atendimento,
-        mensagens: consultaMensagens.results || []
+        mensagens
       });
     }
 
@@ -451,7 +462,7 @@ async function responderAtendimento(request, env, id) {
       }, 409);
     }
 
-    // VERIFICAR SE A ÚLTIMA MENSAGEM FOI DA EQUIPE
+    // A ÚLTIMA MENSAGEM PÚBLICA PRECISA SER DA EQUIPE
 
     const ultimaMensagem = await env.DB.prepare(`
       SELECT author_discord_id
