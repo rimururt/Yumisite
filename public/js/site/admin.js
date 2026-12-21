@@ -291,11 +291,15 @@ document.addEventListener("DOMContentLoaded", () => {
     aoExpirarSessao: tratarSessaoExpirada
   });
 
-  configuracoes = inicializarConfiguracoes({
-    elementos: elementosConfiguracoes,
-    possuiPermissao,
-    aoExpirarSessao: tratarSessaoExpirada
-  });
+  // INICIALIZAR CONFIGURAÇÕES SOMENTE NA PÁGINA CORRETA
+
+  if (elementosConfiguracoes.settingsPanel) {
+    configuracoes = inicializarConfiguracoes({
+      elementos: elementosConfiguracoes,
+      possuiPermissao,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
 
   // USUÁRIO AUTENTICADO
 
@@ -351,7 +355,7 @@ document.addEventListener("DOMContentLoaded", () => {
     logs.configurar();
     auditoria.configurar();
     atendimento.configurar();
-    configuracoes.configurar();
+    configuracoes?.configurar();
   }
 
   // AUTENTICAÇÃO
