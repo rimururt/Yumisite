@@ -1,917 +1,286 @@
 
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8d9e8">
-  <meta name="description" content="Central de Atendimento YumiSite.">
-  <title>Central de Atendimento — Yumi</title>
+  <meta name="description" content="Central de Atendimento administrativa da Yumi.">
+
+  <title>Central de Atendimento | Yumi</title>
+
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <link rel="stylesheet" href="/css/admin.css">
 
-  <style>
-    .atendimento {
-      width: min(760px, calc(100% - 32px));
-      margin: 55px auto;
-    }
-
-    .atendimento-topo {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-
-    .atendimento-topo .icone {
-      font-size: 48px;
-      margin-bottom: 12px;
-    }
-
-    .atendimento-topo h1 {
-      font-size: clamp(27px, 5vw, 38px);
-      margin-bottom: 10px;
-    }
-
-    .atendimento-card {
-      background: #fff;
-      border: 1px solid var(--borda);
-      border-radius: 22px;
-      padding: 28px;
-      box-shadow: var(--sombra-card);
-      margin-bottom: 20px;
-    }
-
-    .atendimento-card h2 {
-      font-size: 21px;
-      margin-bottom: 12px;
-    }
-
-    .atendimento-card p {
-      margin-bottom: 15px;
-    }
-
-    .usuario {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 15px;
-      background: var(--rosa-claro);
-      border: 1px solid var(--borda);
-      border-radius: 14px;
-      padding: 16px;
-      margin-top: 18px;
-    }
-
-    .usuario strong {
-      color: var(--rosa-profundo);
-    }
-
-    .botao-discord {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      padding: 13px 20px;
-      border: 0;
-      border-radius: 12px;
-      background: #5865f2;
-      color: #fff;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-      transition: .2s;
-    }
-
-    .botao-discord:hover {
-      background: #4752c4;
-      transform: translateY(-2px);
-    }
-
-    .botao-sair {
-      border: 1px solid var(--borda);
-      border-radius: 10px;
-      background: #fff;
-      color: var(--texto);
-      padding: 9px 14px;
-      cursor: pointer;
-    }
-
-    .campo {
-      margin-top: 18px;
-    }
-
-    .campo label {
-      display: block;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .campo input,
-    .campo select,
-    .campo textarea {
-      width: 100%;
-      padding: 13px 14px;
-      border: 1px solid var(--borda);
-      border-radius: 11px;
-      background: #fff;
-      color: var(--texto);
-      font: inherit;
-      outline: none;
-    }
-
-    .campo input:focus,
-    .campo select:focus,
-    .campo textarea:focus {
-      border-color: var(--rosa-profundo);
-    }
-
-    .campo textarea {
-      min-height: 150px;
-      resize: vertical;
-    }
-
-    .contador {
-      display: block;
-      text-align: right;
-      font-size: 12px;
-      opacity: .7;
-      margin-top: 5px;
-    }
-
-    .botao-enviar {
-      width: 100%;
-      margin-top: 20px;
-      padding: 14px;
-      border: 0;
-      border-radius: 12px;
-      background: var(--rosa-profundo);
-      color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      cursor: pointer;
-    }
-
-    .botao-enviar:disabled,
-    .botao-responder:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-    }
-
-    .mensagem {
-      padding: 13px 15px;
-      border-radius: 12px;
-      background: var(--rosa-claro);
-      color: var(--texto);
-      margin-top: 16px;
-      font-size: 14px;
-    }
-
-    .mensagem.erro {
-      background: #fff0f0;
-      color: #a33b3b;
-    }
-
-    .mensagem.sucesso {
-      background: #effaf1;
-      color: #286b39;
-    }
-
-    .atendimento-voltar {
-      display: block;
-      text-align: center;
-      margin-top: 25px;
-      color: var(--rosa-profundo);
-      font-weight: 600;
-    }
-
-    .chamado-card {
-      border: 1px solid var(--borda);
-      border-radius: 14px;
-      padding: 17px;
-      margin-top: 14px;
-      background: #fffafd;
-    }
-
-    .chamado-card h3 {
-      font-size: 16px;
-      margin-bottom: 10px;
-      overflow-wrap: anywhere;
-    }
-
-    .chamado-card p {
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-      margin-bottom: 9px;
-    }
-
-    .chamado-meta {
-      font-size: 13px;
-      opacity: .8;
-    }
-
-    .chamado-mensagem {
-      border-left: 3px solid var(--rosa-profundo);
-      padding: 10px 12px;
-      margin-top: 12px;
-      background: #fff;
-      border-radius: 7px;
-    }
-
-    .chamado-mensagem strong {
-      display: block;
-      margin-bottom: 5px;
-    }
-
-    .botao-atualizar {
-      border: 1px solid var(--borda);
-      border-radius: 10px;
-      padding: 10px 15px;
-      background: var(--rosa-claro);
-      color: var(--texto);
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    .resposta-formulario {
-      border-top: 1px solid var(--borda);
-      margin-top: 18px;
-      padding-top: 15px;
-    }
-
-    .resposta-formulario label {
-      display: block;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .resposta-formulario textarea {
-      display: block;
-      width: 100%;
-      min-height: 95px;
-      resize: vertical;
-      padding: 12px;
-      border: 1px solid var(--borda);
-      border-radius: 10px;
-      font: inherit;
-      color: var(--texto);
-      background: #fff;
-    }
-
-    .botao-responder {
-      margin-top: 10px;
-      padding: 11px 16px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--rosa-profundo);
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .resposta-status {
-      margin-top: 9px;
-      font-size: 13px;
-    }
-
-    [hidden] {
-      display: none !important;
-    }
-
-    @media (max-width: 600px) {
-      .atendimento {
-        margin: 30px auto;
-      }
-
-      .atendimento-card {
-        padding: 21px;
-      }
-    }
-  </style>
+  <script type="module" src="/js/site/admin.js"></script>
 </head>
 
 <body>
-  <main class="atendimento">
-    <header class="atendimento-topo">
-      <div class="icone">🎫</div>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#sobre">Sobre</a>
+      <a href="/comandos.html">Comandos</a>
+      <a href="/admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">💌 ADMINISTRAÇÃO YUMI</span>
+
       <h1>Central de Atendimento</h1>
-      <p>Estamos aqui para ouvir você e ajudar no que for necessário.</p>
-    </header>
 
-    <section class="atendimento-card">
-      <h2>🌸 Bem-vindo à Central da Yumi!</h2>
-      <p>Entre com sua conta Discord para abrir e acompanhar seus atendimentos.</p>
+      <p>
+        Gerencie solicitações, acompanhe atendimentos
+        e organize o contato com a comunidade.
+      </p>
 
-      <div id="carregando">
-        <p>Verificando sua sessão...</p>
-      </div>
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
 
-      <div id="naoAutenticado" hidden>
-        <p>
-          A autenticação acontece diretamente pelo Discord.
-          Não solicitaremos sua senha.
+        <h2>Acesso administrativo</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
         </p>
 
-        <a class="botao-discord" href="/api/public/auth/discord">
-          🎮 Entrar com Discord
-        </a>
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button
+            class="botao"
+            id="discordLogout"
+            type="button"
+          >
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-team" id="servicePanel" hidden>
+
+      <div class="admin-section-heading">
+        <span class="admin-label">🌸 ATENDIMENTO YUMI</span>
+
+        <h2>Solicitações recebidas</h2>
+
+        <p>
+          Consulte os chamados disponíveis para os
+          cargos autorizados da equipe.
+        </p>
       </div>
 
-      <div id="autenticado" hidden>
-        <div class="usuario">
-          <div>
-            <small>Conectado como</small>
-            <br>
-            <strong id="nomeUsuario">Usuário Discord</strong>
-          </div>
+      <p
+        id="serviceStatus"
+        class="admin-team-status"
+        aria-live="polite"
+      >
+        Aguardando autorização...
+      </p>
 
-          <button class="botao-sair" id="sairDiscord" type="button">
-            Sair
+      <div id="serviceContent" hidden>
+
+        <div class="admin-subheading">
+          <h3>Lista de atendimentos</h3>
+
+          <button
+            class="botao"
+            id="refreshService"
+            type="button"
+          >
+            Atualizar lista
           </button>
         </div>
 
-        <div class="mensagem sucesso">
-          Sua conta Discord foi autenticada com sucesso!
-        </div>
-      </div>
+        <div class="admin-team-form">
+          <label for="serviceCategory">Categoria</label>
 
-      <div id="mensagemLogin" class="mensagem" hidden></div>
-    </section>
-
-    <section class="atendimento-card" id="formularioCard" hidden>
-      <h2>📝 Abrir atendimento</h2>
-      <p>
-        Preencha os campos abaixo. Nossa equipe receberá sua solicitação.
-      </p>
-
-      <form id="formularioAtendimento">
-        <div class="campo">
-          <label for="categoria">Categoria</label>
-          <select id="categoria" required>
-            <option value="">Selecione uma categoria</option>
-            <option value="suporte">Suporte</option>
+          <select id="serviceCategory">
+            <option value="">Todas as categorias</option>
             <option value="feedback">Feedback</option>
-            <option value="sugestao">Sugestão</option>
-            <option value="denuncia">Denúncia</option>
+            <option value="denuncia">Denúncias</option>
+            <option value="suporte">Suporte</option>
+            <option value="sugestao">Sugestões</option>
           </select>
-        </div>
 
-        <div class="campo">
-          <label for="titulo">Título (10 a 80 caracteres)</label>
-          <input
-            id="titulo"
-            type="text"
-            minlength="10"
-            maxlength="80"
-            placeholder="Resuma sua solicitação"
-            required
+          <label for="serviceStatusFilter">Situação</label>
+
+          <select id="serviceStatusFilter">
+            <option value="">Todas as situações</option>
+            <option value="aberto">Aberto</option>
+            <option value="em_analise">Em análise</option>
+            <option value="aguardando_usuario">Aguardando usuário</option>
+            <option value="resolvido">Resolvido</option>
+            <option value="arquivado">Arquivado</option>
+          </select>
+
+          <button
+            class="botao botao-principal"
+            id="applyServiceFilters"
+            type="button"
           >
-          <small class="contador" id="contadorTitulo">0/80</small>
+            Aplicar filtros
+          </button>
         </div>
 
-        <div class="campo">
-          <label for="descricao">Descrição (20 a 1.000 caracteres)</label>
-          <textarea
-            id="descricao"
-            minlength="20"
-            maxlength="1000"
-            placeholder="Explique o que aconteceu ou o que você precisa..."
-            required
-          ></textarea>
-          <small class="contador" id="contadorDescricao">0/1000</small>
+        <div
+          class="admin-team-members"
+          id="serviceTickets"
+          aria-live="polite"
+        >
+          <p>Carregando atendimentos...</p>
         </div>
 
-        <button class="botao-enviar" id="enviarAtendimento" type="submit">
-          Enviar solicitação
-        </button>
-      </form>
+        <div class="admin-logs-pagination">
+          <button
+            class="botao"
+            id="previousService"
+            type="button"
+            disabled
+          >
+            Anterior
+          </button>
 
-      <div id="mensagemEnvio" class="mensagem" hidden></div>
-    </section>
+          <span id="servicePageInfo">Página 1</span>
 
-    <section class="atendimento-card" id="meusAtendimentosCard" hidden>
-      <h2>📋 Meus atendimentos</h2>
-      <p>
-        Consulte o andamento das suas solicitações e as respostas públicas
-        da equipe.
-      </p>
+          <button
+            class="botao"
+            id="nextService"
+            type="button"
+            disabled
+          >
+            Próxima
+          </button>
+        </div>
 
-      <button
-        class="botao-atualizar"
-        id="atualizarMeusAtendimentos"
-        type="button"
-      >
-        Atualizar atendimentos
-      </button>
-
-      <div id="statusMeusAtendimentos" class="mensagem" hidden></div>
-      <div id="listaMeusAtendimentos"></div>
-    </section>
-
-    <section class="atendimento-card">
-      <h2>📌 Como funciona?</h2>
-      <p>
-        Nossa Central recebe solicitações de suporte, sugestões,
-        feedbacks e denúncias.
-      </p>
-      <p>
-        Após o envio, você poderá acompanhar o andamento nesta mesma página.
-      </p>
-
-      <div class="mensagem">
-        <strong>🔒 Segurança:</strong>
-        o envio e a consulta exigem autenticação pelo Discord.
       </div>
+
+      <section
+        id="serviceDetail"
+        class="admin-team-form"
+        hidden
+      >
+        <div class="admin-subheading">
+          <h3>Detalhes do atendimento</h3>
+
+          <button
+            class="botao"
+            id="backToServiceList"
+            type="button"
+          >
+            Voltar à lista
+          </button>
+        </div>
+
+        <div id="serviceDetailContent"></div>
+
+        <div id="serviceActions" hidden>
+          <h3>Gerenciar atendimento</h3>
+
+          <label for="serviceNewStatus">Situação</label>
+
+          <select id="serviceNewStatus">
+            <option value="aberto">Aberto</option>
+            <option value="em_analise">Em análise</option>
+            <option value="aguardando_usuario">Aguardando usuário</option>
+            <option value="resolvido">Resolvido</option>
+            <option value="arquivado">Arquivado</option>
+          </select>
+
+          <label for="servicePriority">Prioridade</label>
+
+          <select id="servicePriority">
+            <option value="baixa">Baixa</option>
+            <option value="normal">Normal</option>
+            <option value="alta">Alta</option>
+            <option value="urgente">Urgente</option>
+          </select>
+
+          <button
+            class="botao botao-principal"
+            id="saveServiceChanges"
+            type="button"
+          >
+            Salvar alterações
+          </button>
+        </div>
+
+        <div id="serviceMessages" hidden>
+          <h3>Mensagens do atendimento</h3>
+
+          <div id="serviceMessageList"></div>
+
+          <label for="serviceReply">Nova mensagem</label>
+
+          <textarea
+            id="serviceReply"
+            rows="4"
+            maxlength="5000"
+            placeholder="Escreva uma resposta..."
+          ></textarea>
+
+          <label for="serviceMessageVisibility">
+            Visibilidade
+          </label>
+
+          <select id="serviceMessageVisibility">
+            <option value="publica">Pública</option>
+            <option value="interna">Interna — equipe</option>
+          </select>
+
+          <button
+            class="botao botao-principal"
+            id="sendServiceReply"
+            type="button"
+          >
+            Enviar mensagem
+          </button>
+        </div>
+      </section>
+
     </section>
 
-    <a class="atendimento-voltar" href="/">
-      ← Voltar para o YumiSite
-    </a>
+    <section class="admin-notice">
+      <h2>🌸 Proteção dos atendimentos</h2>
+
+      <p>
+        Cada categoria possui permissões próprias.
+        Denúncias e mensagens internas são protegidas
+        conforme as autorizações administrativas.
+      </p>
+    </section>
+
   </main>
 
-  <script>
-    const carregando = document.getElementById("carregando");
-    const naoAutenticado = document.getElementById("naoAutenticado");
-    const autenticado = document.getElementById("autenticado");
-    const nomeUsuario = document.getElementById("nomeUsuario");
-    const formularioCard = document.getElementById("formularioCard");
-    const meusAtendimentosCard = document.getElementById("meusAtendimentosCard");
-    const formulario = document.getElementById("formularioAtendimento");
-    const mensagemLogin = document.getElementById("mensagemLogin");
-    const mensagemEnvio = document.getElementById("mensagemEnvio");
-    const listaMeusAtendimentos = document.getElementById("listaMeusAtendimentos");
-    const statusMeusAtendimentos = document.getElementById("statusMeusAtendimentos");
-
-    const STATUS = {
-      aberto: "Aberto",
-      em_analise: "Em análise",
-      aguardando_usuario: "Aguardando sua resposta",
-      resolvido: "Resolvido",
-      arquivado: "Arquivado"
-    };
-
-    const CATEGORIAS = {
-      suporte: "Suporte",
-      feedback: "Feedback",
-      denuncia: "Denúncia",
-      sugestao: "Sugestão"
-    };
-
-    function mostrarMensagem(elemento, texto, tipo = "") {
-      elemento.textContent = texto;
-      elemento.className = "mensagem";
-      if (tipo) elemento.classList.add(tipo);
-      elemento.hidden = false;
-    }
-
-    function atualizarContadores() {
-      const titulo = document.getElementById("titulo");
-      const descricao = document.getElementById("descricao");
-
-      document.getElementById("contadorTitulo").textContent =
-        `${titulo.value.length}/80`;
-
-      document.getElementById("contadorDescricao").textContent =
-        `${descricao.value.length}/1000`;
-    }
-
-    function formatarData(data) {
-      if (!data) return "Data não disponível";
-
-      const valor = String(data).replace(" ", "T");
-      const dataConvertida = new Date(valor);
-
-      if (Number.isNaN(dataConvertida.getTime())) {
-        return String(data);
-      }
-
-      return dataConvertida.toLocaleString("pt-BR");
-    }
-
-    function criarElemento(tag, texto, classe) {
-      const elemento = document.createElement(tag);
-
-      if (texto !== undefined && texto !== null) {
-        elemento.textContent = texto;
-      }
-
-      if (classe) elemento.className = classe;
-
-      return elemento;
-    }
-
-    async function enviarRespostaAtendimento(id, mensagem, botao, status) {
-      const texto = mensagem.trim();
-
-      if (texto.length < 1 || texto.length > 3000) {
-        status.textContent = "A resposta deve ter entre 1 e 3.000 caracteres.";
-        return;
-      }
-
-      botao.disabled = true;
-      status.textContent = "Enviando resposta...";
-
-      try {
-        const resposta = await fetch(
-          `/api/public/service-center/${id}/messages`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: texto })
-          }
-        );
-
-        const dados = await resposta.json();
-
-        if (!resposta.ok || dados.sucesso === false) {
-          throw new Error(
-            dados.erro || dados.mensagem || "Não foi possível enviar a resposta."
-          );
-        }
-
-        status.textContent = "Resposta enviada com sucesso!";
-        await consultarMeusAtendimentos();
-
-      } catch (erro) {
-        status.textContent = erro.message || "Erro ao enviar resposta.";
-        botao.disabled = false;
-      }
-    }
-
-    async function consultarMeusAtendimentos() {
-      listaMeusAtendimentos.replaceChildren();
-
-      mostrarMensagem(
-        statusMeusAtendimentos,
-        "Carregando seus atendimentos..."
-      );
-
-      try {
-        const resposta = await fetch("/api/public/service-center", {
-          method: "GET",
-          credentials: "same-origin",
-          cache: "no-store"
-        });
-
-        const dados = await resposta.json();
-
-        if (!resposta.ok) {
-          throw new Error(
-            dados.erro || "Não foi possível consultar seus atendimentos."
-          );
-        }
-
-        const atendimentos = Array.isArray(dados)
-          ? dados
-          : dados.atendimentos || dados.tickets || [];
-
-        statusMeusAtendimentos.hidden = true;
-
-        if (!atendimentos.length) {
-          mostrarMensagem(
-            statusMeusAtendimentos,
-            "Você ainda não possui atendimentos."
-          );
-          return;
-        }
-
-        for (const atendimento of atendimentos) {
-          const card = criarElemento("article", null, "chamado-card");
-
-          const titulo = criarElemento(
-            "h3",
-            atendimento.title || atendimento.titulo || "Atendimento"
-          );
-
-          const protocolo = criarElemento(
-            "p",
-            `Protocolo: ${atendimento.protocol || "Não informado"}`,
-            "chamado-meta"
-          );
-
-          const categoria = criarElemento(
-            "p",
-            `Categoria: ${CATEGORIAS[atendimento.category] || atendimento.category || "Não informada"}`,
-            "chamado-meta"
-          );
-
-          const estado = atendimento.status || "aberto";
-
-          const situacao = criarElemento(
-            "p",
-            `Status: ${STATUS[estado] || estado}`,
-            "chamado-meta"
-          );
-
-          const data = criarElemento(
-            "p",
-            `Criado em: ${formatarData(atendimento.created_at || atendimento.criado_em)}`,
-            "chamado-meta"
-          );
-
-          const descricao = criarElemento(
-            "p",
-            atendimento.description || atendimento.descricao || ""
-          );
-
-          card.append(
-            titulo,
-            protocolo,
-            categoria,
-            situacao,
-            data,
-            descricao
-          );
-
-          const mensagens = Array.isArray(atendimento.mensagens)
-            ? atendimento.mensagens
-            : [];
-
-          for (const mensagem of mensagens) {
-            const bloco = criarElemento(
-              "div",
-              null,
-              "chamado-mensagem"
-            );
-
-            const autor = criarElemento(
-              "strong",
-              mensagem.author_name || mensagem.autor_nome || "Mensagem"
-            );
-
-            const conteudo = criarElemento(
-              "p",
-              mensagem.message || mensagem.mensagem || ""
-            );
-
-            const horario = criarElemento(
-              "small",
-              formatarData(mensagem.created_at || mensagem.criado_em)
-            );
-
-            bloco.append(autor, conteudo, horario);
-            card.append(bloco);
-          }
-
-          // ATENDIMENTO ENCERRADO
-          if (estado === "resolvido" || estado === "arquivado") {
-            card.append(
-              criarElemento(
-                "p",
-                "Este atendimento está encerrado.",
-                "resposta-status"
-              )
-            );
-
-          } else {
-            // SÓ PERMITE RESPONDER SE A ÚLTIMA MENSAGEM FOR DA EQUIPE
-            const ultimaMensagem = mensagens.length
-              ? mensagens[mensagens.length - 1]
-              : null;
-
-            const podeResponder = ultimaMensagem?.is_staff === true;
-
-            if (!podeResponder) {
-              card.append(
-                criarElemento(
-                  "p",
-                  "Aguarde a equipe responder. Você poderá enviar uma nova mensagem depois.",
-                  "resposta-status"
-                )
-              );
-
-            } else {
-              const formularioResposta = criarElemento(
-                "form",
-                null,
-                "resposta-formulario"
-              );
-
-              const rotulo = criarElemento(
-                "label",
-                "Enviar uma resposta"
-              );
-
-              const campo = document.createElement("textarea");
-              campo.maxLength = 3000;
-              campo.placeholder = "Escreva sua mensagem para a equipe...";
-              campo.required = true;
-
-              const botao = criarElemento(
-                "button",
-                "Enviar resposta",
-                "botao-responder"
-              );
-
-              botao.type = "submit";
-
-              const statusResposta = criarElemento(
-                "p",
-                "",
-                "resposta-status"
-              );
-
-              formularioResposta.append(
-                rotulo,
-                campo,
-                botao,
-                statusResposta
-              );
-
-              formularioResposta.addEventListener(
-                "submit",
-                async (evento) => {
-                  evento.preventDefault();
-
-                  await enviarRespostaAtendimento(
-                    atendimento.id,
-                    campo.value,
-                    botao,
-                    statusResposta
-                  );
-                }
-              );
-
-              card.append(formularioResposta);
-            }
-          }
-
-          listaMeusAtendimentos.append(card);
-        }
-
-      } catch (erro) {
-        mostrarMensagem(
-          statusMeusAtendimentos,
-          erro.message || "Erro ao carregar atendimentos.",
-          "erro"
-        );
-      }
-    }
-
-    async function consultarSessao() {
-      try {
-        const resposta = await fetch("/api/public/auth/me", {
-          credentials: "same-origin",
-          cache: "no-store"
-        });
-
-        const dados = await resposta.json();
-
-        carregando.hidden = true;
-
-        if (!resposta.ok || !dados.autenticado) {
-          naoAutenticado.hidden = false;
-          return;
-        }
-
-        const usuario = dados.usuario || dados.user || {};
-
-        nomeUsuario.textContent =
-          usuario.global_name ||
-          usuario.username ||
-          usuario.nome ||
-          "Usuário Discord";
-
-        autenticado.hidden = false;
-        formularioCard.hidden = false;
-        meusAtendimentosCard.hidden = false;
-
-        await consultarMeusAtendimentos();
-
-      } catch {
-        carregando.hidden = true;
-        naoAutenticado.hidden = false;
-
-        mostrarMensagem(
-          mensagemLogin,
-          "Não foi possível verificar sua sessão. Atualize a página.",
-          "erro"
-        );
-      }
-    }
-
-    document.getElementById("sairDiscord").addEventListener(
-      "click",
-      async () => {
-        const botao = document.getElementById("sairDiscord");
-        botao.disabled = true;
-
-        try {
-          await fetch("/api/public/auth/logout", {
-            method: "POST",
-            credentials: "same-origin"
-          });
-
-          window.location.reload();
-
-        } catch {
-          botao.disabled = false;
-
-          mostrarMensagem(
-            mensagemLogin,
-            "Não foi possível encerrar a sessão.",
-            "erro"
-          );
-        }
-      }
-    );
-
-    document.getElementById("atualizarMeusAtendimentos")
-      .addEventListener("click", consultarMeusAtendimentos);
-
-    document.getElementById("titulo")
-      .addEventListener("input", atualizarContadores);
-
-    document.getElementById("descricao")
-      .addEventListener("input", atualizarContadores);
-
-    formulario.addEventListener("submit", async (evento) => {
-      evento.preventDefault();
-
-      const botao = document.getElementById("enviarAtendimento");
-      const categoria = document.getElementById("categoria").value;
-      const titulo = document.getElementById("titulo").value.trim();
-      const descricao = document.getElementById("descricao").value.trim();
-
-      if (titulo.length < 10 || titulo.length > 80) {
-        mostrarMensagem(
-          mensagemEnvio,
-          "O título deve ter entre 10 e 80 caracteres.",
-          "erro"
-        );
-        return;
-      }
-
-      if (descricao.length < 20 || descricao.length > 1000) {
-        mostrarMensagem(
-          mensagemEnvio,
-          "A descrição deve ter entre 20 e 1.000 caracteres.",
-          "erro"
-        );
-        return;
-      }
-
-      botao.disabled = true;
-      botao.textContent = "Enviando...";
-
-      try {
-        const resposta = await fetch("/api/public/service-center", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            categoria,
-            titulo,
-            descricao
-          })
-        });
-
-        const dados = await resposta.json();
-
-        if (!resposta.ok || dados.sucesso === false) {
-          throw new Error(
-            dados.erro || dados.mensagem || "Não foi possível enviar a solicitação."
-          );
-        }
-
-        const protocolo = dados.protocol || dados.protocolo;
-
-        mostrarMensagem(
-          mensagemEnvio,
-          protocolo
-            ? `Solicitação enviada com sucesso! Protocolo: ${protocolo}`
-            : "Solicitação enviada com sucesso!",
-          "sucesso"
-        );
-
-        formulario.reset();
-        atualizarContadores();
-
-        await consultarMeusAtendimentos();
-
-      } catch (erro) {
-        mostrarMensagem(
-          mensagemEnvio,
-          erro.message || "Erro ao enviar solicitação.",
-          "erro"
-        );
-
-      } finally {
-        botao.disabled = false;
-        botao.textContent = "Enviar solicitação";
-      }
-    });
-
-    const parametros = new URLSearchParams(window.location.search);
-
-    if (parametros.get("erro")) {
-      mostrarMensagem(
-        mensagemLogin,
-        "Não foi possível concluir o login pelo Discord. Tente novamente.",
-        "erro"
-      );
-    }
-
-    consultarSessao();
-  </script>
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Central administrativa oficial 🌸
+    </p>
+  </footer>
 </body>
 </html>
