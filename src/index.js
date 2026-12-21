@@ -17,6 +17,11 @@ import {
   publicSiteContentRoute
 } from "./routes/site_settings.js";
 
+import {
+  siteResourcesRoute,
+  publicSiteResourcesRoute
+} from "./routes/site_resources.js";
+
 import { respostaErro } from "./utils/response.js";
 
 export default {
@@ -59,13 +64,23 @@ export default {
         return await publicServiceCenterRoute(request, env);
       }
 
+      // CONTEÚDO PÚBLICO
+
       if (url.pathname === "/api/site-content") {
         return await publicSiteContentRoute(request, env);
       }
 
+      if (url.pathname === "/api/site-resources") {
+        return await publicSiteResourcesRoute(request, env);
+      }
+
+      // EQUIPE
+
       if (url.pathname === "/api/team") {
         return await teamRoute(request, env);
       }
+
+      // CENTRAL DE ATENDIMENTO
 
       if (
         url.pathname === "/api/admin/service-center" ||
@@ -74,9 +89,19 @@ export default {
         return await serviceCenterRoute(request, env);
       }
 
+      // CONFIGURAÇÕES DO SITE
+
       if (url.pathname === "/api/admin/site-settings") {
         return await siteSettingsRoute(request, env);
       }
+
+      // GERENCIAMENTO DOS RECURSOS
+
+      if (url.pathname === "/api/admin/site-resources") {
+        return await siteResourcesRoute(request, env);
+      }
+
+      // ARQUIVOS DO SITE
 
       if (!env.ASSETS) {
         console.error(
