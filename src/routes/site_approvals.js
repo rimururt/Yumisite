@@ -32,7 +32,32 @@ function origemPermitida(request) {
   }
 }
 
-// SOMENTE FUNDADORES
+// CONFERE SE O ID ESTÁ NA LISTA EXCLUSIVA DOS FUNDADORES
+function idFundadorPermitido(env, discordId) {
+  const valor = env?.YUMI_FOUNDER_IDS;
+
+  if (typeof valor !== "string" || !valor.trim()) {
+    return false;
+  }
+
+  const ids = valor
+    .split(",")
+    .map(id => id.trim())
+    .filter(Boolean);
+
+  // Exige exatamente dois IDs diferentes e válidos.
+  if (
+    ids.length !== 2 ||
+    new Set(ids).size !== 2 ||
+    ids.some(id => !/^\d{17,20}$/.test(id))
+  ) {
+    return false;
+  }
+
+  return ids.includes(String(discordId || "").trim());
+}
+
+// SOMENTE OS DOIS FUNDADORES AUTORIZADOS
 async function verificarFundador(request, env) {
   const usuario = await verificarSessao(request, env);
 
@@ -46,15 +71,40 @@ async function verificarFundador(request, env) {
     };
   }
 
-  const fundador = Array.isArray(usuario.cargos) &&
-    usuario.cargos.some(cargo => cargo.chave === "fundador");
+  const idsConfigurados = typeof env?.YUMI_FOUNDER_IDS === "string"
+    ? env.YUMI_FOUNDER_IDS.split(",").map(id => id.trim()).filter(Boolean)
+    : [];
 
-  if (!fundador) {
+  if (
+    idsConfigurados.length !== 2 ||
+    new Set(idsConfigurados).size !== 2 ||
+    idsConfigurados.some(id => !/^\d{17,20}$/.test(id))
+  ) {
+    console.error("YUMI_FOUNDER_IDS ausente ou configurada incorretamente.");
+
     return {
       autorizado: false,
       response: resposta({
         sucesso: false,
-        erro: "Somente os fundadores podem acessar as aprovações."
+        erro: "A proteção dos fundadores não está configurada corretamente."
+      }, 503)
+    };
+  }
+
+  const fundador = Array.isArray(usuario.cargos) &&
+    usuario.cargos.some(cargo => cargo.chave === "fundador");
+
+  const idAutorizado = idFundadorPermitido(
+    env,
+    usuario.discord_id
+  );
+
+  if (!fundador || !idAutorizado) {
+    return {
+      autorizado: false,
+      response: resposta({
+        sucesso: false,
+        erro: "Sua conta não está autorizada a revisar alterações do site."
       }, 403)
     };
   }
@@ -315,7 +365,6 @@ async function revisar(request, env, usuario) {
     const comandos = [];
 
     // PRIMEIRO: tentar reservar a revisão.
-    // Todas as operações seguintes dependem de changes() = 1.
     comandos.push(
       env.DB.prepare(`
         UPDATE site_change_requests
