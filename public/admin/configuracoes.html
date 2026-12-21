@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Configurações administrativas do YumiSite.">
+
+  <title>Configurações | Yumi</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <script type="module" src="/js/site/admin.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#sobre">Sobre</a>
+      <a href="/comandos.html">Comandos</a>
+      <a href="/admin.html">Painel</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">⚙️ ADMINISTRAÇÃO YUMI</span>
+
+      <h1>Configurações</h1>
+
+      <p>
+        Gerencie as preferências e configurações
+        gerais do YumiSite.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Acesso administrativo</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button class="botao" id="discordLogout" type="button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-team">
+      <div class="admin-section-heading">
+        <span class="admin-label">⚙️ PREFERÊNCIAS</span>
+
+        <h2>Configurações gerais</h2>
+
+        <p>
+          Esta área reunirá as opções administrativas
+          do site em um único lugar.
+        </p>
+      </div>
+
+      <div class="admin-grid">
+
+        <article class="admin-card">
+          <span class="admin-icon">🎨</span>
+          <h3>Aparência do site</h3>
+          <p>
+            Personalização visual, cores e elementos
+            da identidade da Yumi.
+          </p>
+          <a class="botao" href="/admin/editor.html">
+            Abrir editor do site
+          </a>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🖼️</span>
+          <h3>Imagens e banners</h3>
+          <p>
+            Gerenciamento de imagens e banners
+            utilizados nas páginas.
+          </p>
+          <span class="admin-status">Em desenvolvimento</span>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🔒</span>
+          <h3>Segurança</h3>
+          <p>
+            Organização das opções de segurança
+            e controle de acesso.
+          </p>
+          <span class="admin-status">Em desenvolvimento</span>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🌐</span>
+          <h3>Informações do site</h3>
+          <p>
+            Configurações gerais e informações
+            públicas do YumiSite.
+          </p>
+          <span class="admin-status">Em desenvolvimento</span>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="admin-notice">
+      <h2>🌸 Proteção das configurações</h2>
+
+      <p>
+        As opções de alteração serão implementadas
+        com validação de permissões no servidor.
+        Nenhuma configuração será modificada
+        apenas pelo navegador.
+      </p>
+    </section>
+
+    <div class="admin-subheading">
+      <a class="botao" href="/admin.html">
+        ← Voltar ao painel
+      </a>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração oficial 🌸
+    </p>
+  </footer>
+</body>
+</html>
