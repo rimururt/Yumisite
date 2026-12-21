@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Gerenciamento de imagens e banners do YumiSite.">
+
+  <title>Imagens e banners | Yumi</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <script type="module" src="/js/site/admin.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="/index.html">Início</a>
+      <a href="/admin.html">Painel administrativo</a>
+    </nav>
+  </header>
+
+  <main class="admin-page editor-page">
+
+    <section class="editor-hero">
+      <div class="editor-hero-content">
+        <span class="admin-label">✦ PERSONALIZAÇÃO VISUAL</span>
+
+        <h1>Imagens e banners</h1>
+
+        <p>
+          Organize as imagens utilizadas no YumiSite,
+          visualize prévias e envie alterações para aprovação.
+        </p>
+
+        <a class="botao" href="/admin.html">
+          ← Voltar ao painel
+        </a>
+      </div>
+
+      <div class="editor-hero-decoration" aria-hidden="true">
+        🖼️
+      </div>
+    </section>
+
+    <section class="editor-access-section">
+      <div class="editor-section-heading">
+        <span>01</span>
+        <div>
+          <h2>Acesso administrativo</h2>
+          <p>Entre com sua conta Discord para acessar o editor.</p>
+        </div>
+      </div>
+
+      <div class="admin-login editor-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Sua conta</h2>
+
+        <p id="loginStatus" aria-live="polite">
+          Verificando autenticação...
+        </p>
+
+        <button
+          class="botao botao-principal"
+          id="discordLogin"
+          type="button"
+        >
+          Entrar com Discord
+        </button>
+
+        <div id="userPanel" hidden>
+          <p>Conta autenticada:</p>
+
+          <h3 id="userName">Carregando...</h3>
+
+          <p>
+            Cargos:
+            <strong id="userRole">Carregando...</strong>
+          </p>
+
+          <button class="botao" id="discordLogout" type="button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="editor-resources-section"
+      id="imagesPanel"
+      hidden
+    >
+      <div class="editor-section-heading">
+        <span>02</span>
+        <div>
+          <h2>Biblioteca de imagens</h2>
+          <p>
+            Cadastre, organize e visualize as imagens do site.
+          </p>
+        </div>
+      </div>
+
+      <div class="editor-info">
+        <span class="editor-info-icon">💡</span>
+        <div>
+          <strong>Como adicionar imagens?</strong>
+          <p>
+            Primeiro coloque o arquivo na pasta
+            <strong>public/images/</strong> pelo GitHub.
+            Depois informe o caminho da imagem aqui.
+            Exemplo: <strong>/images/banner.png</strong>.
+          </p>
+          <p>
+            O editor cadastra os caminhos e gerencia a publicação;
+            o envio do arquivo é feito pelo GitHub.
+          </p>
+        </div>
+      </div>
+
+      <div class="editor-resources-header">
+        <div>
+          <h3>Imagens cadastradas</h3>
+          <p>Você pode alterar os dados e a ordem dos itens.</p>
+        </div>
+
+        <span class="editor-tag">Editor</span>
+      </div>
+
+      <div
+        id="imagesList"
+        class="admin-grid editor-resource-grid"
+      ></div>
+
+      <div class="editor-save-panel">
+        <div class="editor-save-information">
+          <span class="editor-save-icon">📝</span>
+          <div>
+            <h3>Gerenciar alterações</h3>
+            <p id="imagesStatus" role="status" aria-live="polite">
+              Aguardando autenticação.
+            </p>
+          </div>
+        </div>
+
+        <div class="resource-actions editor-actions">
+          <button
+            class="botao"
+            id="addImage"
+            type="button"
+            disabled
+          >
+            + Adicionar imagem
+          </button>
+
+          <button
+            class="botao botao-principal"
+            id="saveImages"
+            type="button"
+            disabled
+          >
+            Enviar para aprovação
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="editor-security">
+      <div class="editor-security-icon">🛡️</div>
+
+      <div>
+        <h2>Publicação protegida</h2>
+        <p>
+          As alterações enviadas ficam pendentes.
+          Somente os fundadores podem aprová-las
+          antes de aparecerem no site público.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração do site 🌸
+    </p>
+  </footer>
+</body>
+</html>
