@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <title>Solicitar atendimento | Yumi</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/header.css">
+  <link rel="stylesheet" href="/css/footer.css">
+  <link rel="stylesheet" href="/css/buttons.css">
+  <style>
+    .public-service {width:min(920px,calc(100% - 32px));margin:56px auto}
+    .service-intro,.service-card {background:#fff;border:1px solid var(--borda);border-radius:22px;padding:clamp(22px,4vw,38px);box-shadow:var(--sombra-card)}
+    .service-intro{text-align:center;margin-bottom:24px}
+    .service-intro h1{margin:10px 0}
+    .service-card{margin-top:20px}
+    .service-form{display:grid;gap:14px;margin-top:18px}
+    .service-form label{display:grid;gap:6px;color:var(--texto);font-weight:650}
+    .service-form input,.service-form select,.service-form textarea{width:100%;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:#fffafd;color:var(--texto)}
+    .service-form textarea{min-height:130px;resize:vertical}
+    .service-status{min-height:24px;margin:12px 0}
+    .ticket{padding:16px;margin-top:12px;border:1px solid var(--borda);border-radius:14px;background:#fffafd}
+    .ticket h3{margin-bottom:5px}
+    .ticket small{color:var(--texto-suave)}
+    .ticket p{margin-top:8px;overflow-wrap:anywhere}
+    .service-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="logo">🌸 Yumi</div>
+  <nav class="site-nav">
+    <a href="/index.html#inicio">Início</a>
+    <a href="/index.html#sobre">Sobre</a>
+    <a href="/comandos.html">Comandos</a>
+    <a href="/atendimento.html">Área da equipe</a>
+  </nav>
+</header>
+
+<main class="public-service">
+  <section class="service-intro">
+    <span class="admin-label">💌 CENTRAL DE ATENDIMENTO</span>
+    <h1>Como podemos ajudar?</h1>
+    <p>Entre com sua conta Discord para enviar uma solicitação e acompanhar suas respostas.</p>
+  </section>
+
+  <section class="service-card" id="loginPanel">
+    <h2>🔐 Entrar com Discord</h2>
+    <p id="authStatus" class="service-status" aria-live="polite">Verificando sua sessão...</p>
+    <button class="botao botao-principal" id="loginButton" type="button">Entrar com Discord</button>
+  </section>
+
+  <section id="accountPanel" hidden>
+    <section class="service-card">
+      <h2>Olá, <span id="accountName">visitante</span> 🌸</h2>
+      <p>Escolha a categoria e descreva como a equipe pode ajudar.</p>
+      <form class="service-form" id="ticketForm">
+        <label for="ticketCategory">Categoria
+          <select id="ticketCategory" required>
+            <option value="">Selecione uma categoria</option>
+            <option value="feedback">Feedback</option>
+            <option value="denuncia">Denúncia</option>
+            <option value="suporte">Suporte</option>
+            <option value="sugestao">Sugestão</option>
+          </select>
+        </label>
+        <label for="ticketTitle">Título
+          <input id="ticketTitle" minlength="10" maxlength="80" required placeholder="Resuma sua solicitação (10 a 80 caracteres)">
+        </label>
+        <label for="ticketDescription">Descrição
+          <textarea id="ticketDescription" minlength="20" maxlength="1000" required placeholder="Explique como podemos ajudar (20 a 1000 caracteres)"></textarea>
+        </label>
+        <button class="botao botao-principal" id="submitTicket" type="submit">Enviar solicitação</button>
+      </form>
+      <p id="formStatus" class="service-status" aria-live="polite"></p>
+    </section>
+
+    <section class="service-card">
+      <h2>📨 Meus atendimentos</h2>
+      <p id="ticketsStatus" class="service-status" aria-live="polite">Carregando...</p>
+      <div id="ticketsList"></div>
+      <div class="service-actions">
+        <button class="botao botao-secundario" id="refreshTickets" type="button">Atualizar</button>
+        <button class="botao botao-secundario" id="logoutButton" type="button">Sair da conta</button>
+      </div>
+    </section>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>© 2026 <strong>Yumi</strong> — Atendimento oficial 🌸</p>
+</footer>
+
+<script type="module">
+const el = id => document.getElementById(id);
+const loginPanel = el("loginPanel");
+const accountPanel = el("accountPanel");
+
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      ...(options.body ? {"Content-Type":"application/json"} : {}),
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.erro || "Não foi possível concluir a operação.");
+  return data;
+}
+
+async function carregarAtendimentos() {
+  el("ticketsStatus").textContent = "Carregando seus atendimentos...";
+  el("ticketsList").replaceChildren();
+  try {
+    const data = await api("/api/public/service-center");
+    const items = data.atendimentos || [];
+    el("ticketsStatus").textContent = items.length ? items.length + " atendimento(s) encontrado(s)." : "Você ainda não possui atendimentos.";
+    for (const ticket of items) {
+      const article = document.createElement("article");
+      article.className = "ticket";
+      const heading = document.createElement("h3");
+      heading.textContent = ticket.title;
+      const meta = document.createElement("small");
+      meta.textContent = ticket.protocol + " • " + ticket.category + " • " + ticket.status.replaceAll("_"," ");
+      const description = document.createElement("p");
+      description.textContent = ticket.description;
+      article.append(heading,meta,description);
+      for (const message of ticket.mensagens || []) {
+        const reply = document.createElement("p");
+        reply.textContent = (message.is_staff ? "Equipe: " : "Você: ") + message.message;
+        article.append(reply);
+      }
+      el("ticketsList").append(article);
+    }
+  } catch (error) {
+    el("ticketsStatus").textContent = error.message;
+  }
+}
+
+async function verificarSessao() {
+  try {
+    const data = await api("/api/public/auth/me");
+    if (!data.autenticado) throw new Error("Faça login com Discord para continuar.");
+    el("accountName").textContent = data.usuario?.nome || "Usuário Discord";
+    loginPanel.hidden = true;
+    accountPanel.hidden = false;
+    await carregarAtendimentos();
+  } catch {
+    loginPanel.hidden = false;
+    accountPanel.hidden = true;
+    el("authStatus").textContent = "Entre com sua conta Discord para acessar a central.";
+  }
+  const login = new URLSearchParams(location.search).get("login");
+  if (login && login !== "sucesso") {
+    el("authStatus").textContent = "Não foi possível concluir o login (" + login.replaceAll("_"," ") + "). Tente novamente.";
+  }
+}
+
+el("loginButton").addEventListener("click", () => location.href="/api/public/auth/discord");
+
+el("ticketForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = el("submitTicket");
+  button.disabled = true;
+  el("formStatus").textContent = "Enviando solicitação...";
+  try {
+    const data = await api("/api/public/service-center", {
+      method:"POST",
+      body:JSON.stringify({
+        categoria:el("ticketCategory").value,
+        titulo:el("ticketTitle").value,
+        descricao:el("ticketDescription").value
+      })
+    });
+    el("formStatus").textContent = "Solicitação criada! Protocolo: " + data.protocolo;
+    el("ticketForm").reset();
+    await carregarAtendimentos();
+  } catch(error) {
+    el("formStatus").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+el("refreshTickets").addEventListener("click",carregarAtendimentos);
+el("logoutButton").addEventListener("click",async () => {
+  try {
+    await api("/api/public/auth/logout",{method:"POST"});
+    location.reload();
+  } catch(error) {
+    el("ticketsStatus").textContent = error.message;
+  }
+});
+
+verificarSessao();
+</script>
+</body>
+</html>
