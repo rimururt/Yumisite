@@ -45,7 +45,6 @@ function idFundadorPermitido(env, discordId) {
     .map(id => id.trim())
     .filter(Boolean);
 
-  // Exige exatamente dois IDs diferentes e válidos.
   if (
     ids.length !== 2 ||
     new Set(ids).size !== 2 ||
@@ -207,15 +206,21 @@ async function listar(env, usuario) {
   try {
     const resultado = await env.DB.prepare(`
       SELECT
-        id,
-        change_type,
-        change_data,
-        status,
-        submitted_by,
-        created_at
-      FROM site_change_requests
-      WHERE status = 'pendente'
-      ORDER BY created_at ASC
+        scr.id,
+        scr.change_type,
+        scr.change_data,
+        scr.status,
+        scr.submitted_by,
+        COALESCE(
+          NULLIF(au.username, ''),
+          'Usuário não identificado'
+        ) AS submitter_name,
+        scr.created_at
+      FROM site_change_requests scr
+      LEFT JOIN admin_users au
+        ON au.discord_id = scr.submitted_by
+      WHERE scr.status = 'pendente'
+      ORDER BY scr.created_at ASC
       LIMIT 100
     `).all();
 
@@ -233,7 +238,7 @@ async function listar(env, usuario) {
         tipo: item.change_type,
         dados,
         status: item.status,
-        enviado_por: item.submitted_by,
+        enviado_por: item.submitter_name,
         criado_em: item.created_at
       };
     });
