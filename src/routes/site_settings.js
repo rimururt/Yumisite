@@ -38,28 +38,18 @@ function origemPermitida(request) {
 }
 
 async function verificarAcesso(request, env) {
-  return exigirPermissao(
-    request,
-    env,
-    "site.settings"
-  );
+  return exigirPermissao(request, env, "site.settings");
 }
 
-// CONTEÚDO PÚBLICO DA PÁGINA INICIAL
+// CONTEÚDO PÚBLICO APROVADO
 
 export async function publicSiteContentRoute(request, env) {
   if (request.method !== "GET") {
-    return resposta({
-      sucesso: false,
-      erro: "Método não permitido."
-    }, 405);
+    return resposta({ sucesso: false, erro: "Método não permitido." }, 405);
   }
 
   if (!env?.DB) {
-    return resposta({
-      sucesso: false,
-      erro: "Banco de dados indisponível."
-    }, 503);
+    return resposta({ sucesso: false, erro: "Banco de dados indisponível." }, 503);
   }
 
   try {
@@ -75,27 +65,18 @@ export async function publicSiteContentRoute(request, env) {
     }
 
     for (const item of resultado.results || []) {
-      if (
-        Object.prototype.hasOwnProperty.call(
-          CONFIGURACOES_PERMITIDAS,
-          item.setting_key
-        )
-      ) {
-        configuracoes[item.setting_key] =
-          item.setting_value;
+      if (Object.prototype.hasOwnProperty.call(
+        CONFIGURACOES_PERMITIDAS,
+        item.setting_key
+      )) {
+        configuracoes[item.setting_key] = item.setting_value;
       }
     }
 
-    return resposta({
-      sucesso: true,
-      configuracoes
-    });
+    return resposta({ sucesso: true, configuracoes });
 
   } catch (erro) {
-    console.error(
-      "Erro ao consultar conteúdo público:",
-      erro
-    );
+    console.error("Erro ao consultar conteúdo público:", erro);
 
     return resposta({
       sucesso: false,
@@ -104,7 +85,7 @@ export async function publicSiteContentRoute(request, env) {
   }
 }
 
-// CONSULTAR CONFIGURAÇÕES ADMINISTRATIVAS
+// CONSULTAR CONFIGURAÇÕES ATUAIS
 
 async function consultarConfiguracoes(request, env) {
   const acesso = await verificarAcesso(request, env);
@@ -114,10 +95,7 @@ async function consultarConfiguracoes(request, env) {
   }
 
   if (!env?.DB) {
-    return resposta({
-      sucesso: false,
-      erro: "Banco de dados indisponível."
-    }, 503);
+    return resposta({ sucesso: false, erro: "Banco de dados indisponível." }, 503);
   }
 
   try {
@@ -130,26 +108,18 @@ async function consultarConfiguracoes(request, env) {
     const configuracoes = {};
 
     for (const item of resultado.results || []) {
-      if (
-        Object.prototype.hasOwnProperty.call(
-          CONFIGURACOES_PERMITIDAS,
-          item.setting_key
-        )
-      ) {
+      if (Object.prototype.hasOwnProperty.call(
+        CONFIGURACOES_PERMITIDAS,
+        item.setting_key
+      )) {
         configuracoes[item.setting_key] = item.setting_value;
       }
     }
 
-    return resposta({
-      sucesso: true,
-      configuracoes
-    });
+    return resposta({ sucesso: true, configuracoes });
 
   } catch (erro) {
-    console.error(
-      "Erro ao consultar configurações do site:",
-      erro
-    );
+    console.error("Erro ao consultar configurações do site:", erro);
 
     return resposta({
       sucesso: false,
@@ -158,7 +128,7 @@ async function consultarConfiguracoes(request, env) {
   }
 }
 
-// SALVAR CONFIGURAÇÕES
+// ENVIAR ALTERAÇÕES PARA APROVAÇÃO
 
 async function salvarConfiguracoes(request, env) {
   if (!origemPermitida(request)) {
@@ -175,14 +145,10 @@ async function salvarConfiguracoes(request, env) {
   }
 
   if (!env?.DB) {
-    return resposta({
-      sucesso: false,
-      erro: "Banco de dados indisponível."
-    }, 503);
+    return resposta({ sucesso: false, erro: "Banco de dados indisponível." }, 503);
   }
 
-  const tipoConteudo =
-    request.headers.get("Content-Type") || "";
+  const tipoConteudo = request.headers.get("Content-Type") || "";
 
   if (!tipoConteudo.toLowerCase().includes("application/json")) {
     return resposta({
@@ -195,10 +161,7 @@ async function salvarConfiguracoes(request, env) {
     request.headers.get("Content-Length") || 0
   );
 
-  if (
-    Number.isFinite(tamanhoDeclarado) &&
-    tamanhoDeclarado > LIMITE_JSON
-  ) {
+  if (Number.isFinite(tamanhoDeclarado) && tamanhoDeclarado > LIMITE_JSON) {
     return resposta({
       sucesso: false,
       erro: "O conteúdo enviado é muito grande."
@@ -223,10 +186,7 @@ async function salvarConfiguracoes(request, env) {
     try {
       corpo = JSON.parse(texto);
     } catch {
-      return resposta({
-        sucesso: false,
-        erro: "JSON inválido."
-      }, 400);
+      return resposta({ sucesso: false, erro: "JSON inválido." }, 400);
     }
 
     const configuracoes = corpo?.configuracoes;
@@ -259,51 +219,35 @@ async function salvarConfiguracoes(request, env) {
       }, 400);
     }
 
-    const valores = [];
-
     for (const chave of chaves) {
       const valor = configuracoes[chave];
       const limite = CONFIGURACOES_PERMITIDAS[chave];
 
-      if (
-        typeof valor !== "string" ||
-        valor.length > limite
-      ) {
+      if (typeof valor !== "string" || valor.length > limite) {
         return resposta({
           sucesso: false,
           erro: `O valor de ${chave} é inválido ou ultrapassa o limite permitido.`
         }, 400);
       }
-
-      valores.push({
-        chave,
-        valor
-      });
     }
 
     const usuarioId = acesso.usuario.discord_id;
 
-    const comandos = valores.map(item =>
+    const comandos = [
       env.DB.prepare(`
-        INSERT INTO site_settings (
-          setting_key,
-          setting_value,
-          updated_by,
-          updated_at
+        INSERT INTO site_change_requests (
+          change_type,
+          change_data,
+          status,
+          submitted_by
         )
-        VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-        ON CONFLICT(setting_key) DO UPDATE SET
-          setting_value = excluded.setting_value,
-          updated_by = excluded.updated_by,
-          updated_at = excluded.updated_at
+        VALUES (?, ?, 'pendente', ?)
       `).bind(
-        item.chave,
-        item.valor,
+        "site_settings",
+        JSON.stringify({ configuracoes }),
         usuarioId
-      )
-    );
+      ),
 
-    comandos.push(
       env.DB.prepare(`
         INSERT INTO admin_audit_logs (
           actor_id,
@@ -314,30 +258,26 @@ async function salvarConfiguracoes(request, env) {
         VALUES (?, ?, ?, ?)
       `).bind(
         usuarioId,
-        "site.settings.update",
+        "site.settings.submit",
         "site",
-        JSON.stringify({
-          configuracoes: chaves
-        })
+        JSON.stringify({ configuracoes: chaves })
       )
-    );
+    ];
 
     await env.DB.batch(comandos);
 
     return resposta({
       sucesso: true,
-      mensagem: "Configurações salvas com sucesso."
+      pendente: true,
+      mensagem: "Alterações enviadas para aprovação dos fundadores."
     });
 
   } catch (erro) {
-    console.error(
-      "Erro ao salvar configurações do site:",
-      erro
-    );
+    console.error("Erro ao enviar configurações para aprovação:", erro);
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível salvar as configurações."
+      erro: "Não foi possível enviar as alterações para aprovação."
     }, 500);
   }
 }
@@ -348,10 +288,7 @@ export async function siteSettingsRoute(request, env) {
   const url = new URL(request.url);
 
   if (url.pathname !== ROTA_ADMIN) {
-    return resposta({
-      sucesso: false,
-      erro: "Rota não encontrada."
-    }, 404);
+    return resposta({ sucesso: false, erro: "Rota não encontrada." }, 404);
   }
 
   if (request.method === "GET") {
@@ -362,8 +299,5 @@ export async function siteSettingsRoute(request, env) {
     return salvarConfiguracoes(request, env);
   }
 
-  return resposta({
-    sucesso: false,
-    erro: "Método não permitido."
-  }, 405);
+  return resposta({ sucesso: false, erro: "Método não permitido." }, 405);
 }
