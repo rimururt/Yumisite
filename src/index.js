@@ -22,6 +22,10 @@ import {
   publicSiteResourcesRoute
 } from "./routes/site_resources.js";
 
+import {
+  siteApprovalsRoute
+} from "./routes/site_approvals.js";
+
 import { respostaErro } from "./utils/response.js";
 
 export default {
@@ -87,6 +91,12 @@ export default {
         url.pathname.startsWith("/api/admin/service-center/")
       ) {
         return await serviceCenterRoute(request, env);
+      }
+
+      // APROVAÇÕES DAS ALTERAÇÕES DO SITE
+
+      if (url.pathname === "/api/admin/site-approvals") {
+        return await siteApprovalsRoute(request, env);
       }
 
       // CONFIGURAÇÕES DO SITE
