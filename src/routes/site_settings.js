@@ -1,9 +1,11 @@
 
-// YUMISITE — CONFIGURAÇÕES ADMINISTRATIVAS DO SITE
+// YUMISITE — CONFIGURAÇÕES DO SITE
 
 import { exigirPermissao } from "../utils/permissions.js";
 
-const ROTA = "/api/admin/site-settings";
+const ROTA_ADMIN = "/api/admin/site-settings";
+const ROTA_PUBLICA = "/api/site-content";
+
 const LIMITE_JSON = 8 * 1024;
 
 const CONFIGURACOES_PERMITIDAS = {
@@ -43,7 +45,66 @@ async function verificarAcesso(request, env) {
   );
 }
 
-// CONSULTAR CONFIGURAÇÕES
+// CONTEÚDO PÚBLICO DA PÁGINA INICIAL
+
+export async function publicSiteContentRoute(request, env) {
+  if (request.method !== "GET") {
+    return resposta({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
+  }
+
+  if (!env?.DB) {
+    return resposta({
+      sucesso: false,
+      erro: "Banco de dados indisponível."
+    }, 503);
+  }
+
+  try {
+    const resultado = await env.DB.prepare(`
+      SELECT setting_key, setting_value
+      FROM site_settings
+    `).all();
+
+    const configuracoes = {};
+
+    for (const chave of Object.keys(CONFIGURACOES_PERMITIDAS)) {
+      configuracoes[chave] = "";
+    }
+
+    for (const item of resultado.results || []) {
+      if (
+        Object.prototype.hasOwnProperty.call(
+          CONFIGURACOES_PERMITIDAS,
+          item.setting_key
+        )
+      ) {
+        configuracoes[item.setting_key] =
+          item.setting_value;
+      }
+    }
+
+    return resposta({
+      sucesso: true,
+      configuracoes
+    });
+
+  } catch (erro) {
+    console.error(
+      "Erro ao consultar conteúdo público:",
+      erro
+    );
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível carregar o conteúdo."
+    }, 500);
+  }
+}
+
+// CONSULTAR CONFIGURAÇÕES ADMINISTRATIVAS
 
 async function consultarConfiguracoes(request, env) {
   const acesso = await verificarAcesso(request, env);
@@ -120,7 +181,8 @@ async function salvarConfiguracoes(request, env) {
     }, 503);
   }
 
-  const tipoConteudo = request.headers.get("Content-Type") || "";
+  const tipoConteudo =
+    request.headers.get("Content-Type") || "";
 
   if (!tipoConteudo.toLowerCase().includes("application/json")) {
     return resposta({
@@ -280,12 +342,12 @@ async function salvarConfiguracoes(request, env) {
   }
 }
 
-// ROTEADOR
+// ROTEADOR ADMINISTRATIVO
 
 export async function siteSettingsRoute(request, env) {
   const url = new URL(request.url);
 
-  if (url.pathname !== ROTA) {
+  if (url.pathname !== ROTA_ADMIN) {
     return resposta({
       sucesso: false,
       erro: "Rota não encontrada."
