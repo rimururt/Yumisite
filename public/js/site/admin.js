@@ -25,9 +25,11 @@ import {
   inicializarConfiguracoes
 } from "./admin/settings.js";
 
-document.addEventListener("DOMContentLoaded", () => {
+import {
+  inicializarRecursos
+} from "./admin/resources.js";
 
-  // AUTENTICAÇÃO
+document.addEventListener("DOMContentLoaded", () => {
 
   const botaoLogin = document.getElementById("discordLogin");
   const botaoLogout = document.getElementById("discordLogout");
@@ -45,13 +47,9 @@ document.addEventListener("DOMContentLoaded", () => {
     !userName ||
     !userRole
   ) {
-    console.error(
-      "Elementos essenciais do painel administrativo não encontrados."
-    );
+    console.error("Elementos essenciais do painel administrativo não encontrados.");
     return;
   }
-
-  // ATALHOS
 
   const atalhos = {
     equipe: document.getElementById("teamShortcutCard"),
@@ -59,8 +57,6 @@ document.addEventListener("DOMContentLoaded", () => {
     auditoria: document.getElementById("auditShortcutCard"),
     atendimento: document.getElementById("serviceCenterCard")
   };
-
-  // EQUIPE
 
   const elementosEquipe = {
     teamPanel: document.getElementById("teamPanel"),
@@ -77,8 +73,6 @@ document.addEventListener("DOMContentLoaded", () => {
     addTeamMember: document.getElementById("addTeamMember")
   };
 
-  // LOGS
-
   const elementosLogs = {
     logsPanel: document.getElementById("logsPanel"),
     logsStatus: document.getElementById("logsStatus"),
@@ -90,8 +84,6 @@ document.addEventListener("DOMContentLoaded", () => {
     logsPageInfo: document.getElementById("logsPageInfo")
   };
 
-  // AUDITORIA
-
   const elementosAuditoria = {
     auditPanel: document.getElementById("auditPanel"),
     auditStatus: document.getElementById("auditStatus"),
@@ -102,8 +94,6 @@ document.addEventListener("DOMContentLoaded", () => {
     nextAudit: document.getElementById("nextAudit"),
     auditPageInfo: document.getElementById("auditPageInfo")
   };
-
-  // CENTRAL DE ATENDIMENTO
 
   const elementosAtendimento = {
     servicePanel: document.getElementById("servicePanel"),
@@ -132,8 +122,6 @@ document.addEventListener("DOMContentLoaded", () => {
     sendServiceReply: document.getElementById("sendServiceReply")
   };
 
-  // CONFIGURAÇÕES DO SITE
-
   const elementosConfiguracoes = {
     settingsPanel: document.getElementById("settingsPanel"),
     settingsStatus: document.getElementById("settingsStatus"),
@@ -144,7 +132,13 @@ document.addEventListener("DOMContentLoaded", () => {
     saveSettings: document.getElementById("saveSettings")
   };
 
-  // SESSÃO
+  const elementosRecursos = {
+    resourcesPanel: document.getElementById("resourcesPanel"),
+    resourcesStatus: document.getElementById("resourcesStatus"),
+    resourcesList: document.getElementById("resourcesList"),
+    addResource: document.getElementById("addResource"),
+    saveResources: document.getElementById("saveResources")
+  };
 
   let usuarioAtual = null;
   let versaoSessao = 0;
@@ -154,8 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let auditoria = null;
   let atendimento = null;
   let configuracoes = null;
-
-  // PERMISSÕES
+  let recursos = null;
 
   function possuiPermissao(permissao) {
     return (
@@ -165,45 +158,30 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function possuiCargo(chave) {
-    if (!Array.isArray(usuarioAtual?.cargos)) {
-      return false;
-    }
+    if (!Array.isArray(usuarioAtual?.cargos)) return false;
 
     return usuarioAtual.cargos.some(cargo => {
-      if (typeof cargo === "string") {
-        return cargo === chave;
-      }
+      if (typeof cargo === "string") return cargo === chave;
 
-      return (
-        cargo.role_key === chave ||
-        cargo.chave === chave
-      );
+      return cargo.role_key === chave || cargo.chave === chave;
     });
   }
 
   function podeGerenciarCargos() {
-    return (
-      possuiPermissao("roles.assign") &&
-      possuiCargo("fundador")
-    );
+    return possuiPermissao("roles.assign") && possuiCargo("fundador");
   }
-
-  // ATALHOS AUTORIZADOS
 
   function atualizarAtalhos() {
     if (atalhos.equipe) {
-      atalhos.equipe.hidden =
-        !possuiPermissao("team.manage");
+      atalhos.equipe.hidden = !possuiPermissao("team.manage");
     }
 
     if (atalhos.logs) {
-      atalhos.logs.hidden =
-        !possuiPermissao("logs.view");
+      atalhos.logs.hidden = !possuiPermissao("logs.view");
     }
 
     if (atalhos.auditoria) {
-      atalhos.auditoria.hidden =
-        !possuiPermissao("audit.view");
+      atalhos.auditoria.hidden = !possuiPermissao("audit.view");
     }
 
     const podeAtender =
@@ -226,8 +204,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // DESCONECTAR
-
   function mostrarDesconectado(mensagem) {
     usuarioAtual = null;
     versaoSessao++;
@@ -239,6 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
     auditoria?.invalidar();
     atendimento?.invalidar();
     configuracoes?.invalidar();
+    recursos?.invalidar();
 
     loginStatus.textContent = mensagem;
 
@@ -259,8 +236,6 @@ document.addEventListener("DOMContentLoaded", () => {
       "Sua sessão expirou ou não está mais autorizada. Entre novamente."
     );
   }
-
-  // INICIALIZAR MÓDULOS
 
   equipe = inicializarEquipe({
     elementos: elementosEquipe,
@@ -291,8 +266,6 @@ document.addEventListener("DOMContentLoaded", () => {
     aoExpirarSessao: tratarSessaoExpirada
   });
 
-  // INICIALIZAR CONFIGURAÇÕES SOMENTE NA PÁGINA CORRETA
-
   if (elementosConfiguracoes.settingsPanel) {
     configuracoes = inicializarConfiguracoes({
       elementos: elementosConfiguracoes,
@@ -301,7 +274,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // USUÁRIO AUTENTICADO
+  if (elementosRecursos.resourcesPanel) {
+    recursos = inicializarRecursos({
+      elementos: elementosRecursos,
+      possuiPermissao,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
 
   function mostrarConectado(usuario) {
     if (!usuario || typeof usuario !== "object") {
@@ -319,9 +298,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const cargos = Array.isArray(usuario.cargos)
       ? usuario.cargos.map(cargo => {
-          if (typeof cargo === "string") {
-            return cargo;
-          }
+          if (typeof cargo === "string") return cargo;
 
           return (
             cargo.nome ||
@@ -337,8 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ? cargos.join(", ")
       : usuario.cargo || usuario.role || "Sem cargo informado";
 
-    loginStatus.textContent =
-      "Autenticação realizada com sucesso!";
+    loginStatus.textContent = "Autenticação realizada com sucesso!";
 
     userName.textContent = nome;
     userRole.textContent = cargoExibido;
@@ -356,9 +332,8 @@ document.addEventListener("DOMContentLoaded", () => {
     auditoria.configurar();
     atendimento.configurar();
     configuracoes?.configurar();
+    recursos?.configurar();
   }
-
-  // AUTENTICAÇÃO
 
   configurarAutenticacao({
     botaoLogin,
