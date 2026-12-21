@@ -1,5 +1,5 @@
 
-// YUMISITE — GERENCIAMENTO DAS CONFIGURAÇÕES DO SITE
+// YUMISITE — CONFIGURAÇÕES DO SITE COM APROVAÇÃO
 
 const ROTA = "/api/admin/site-settings";
 
@@ -52,10 +52,21 @@ export function inicializarConfiguracoes({
   }
 
   function preencherCampos(configuracoes) {
-    heroTitle.value = configuracoes.hero_title || "";
-    heroDescription.value = configuracoes.hero_description || "";
-    aboutTitle.value = configuracoes.about_title || "";
-    aboutDescription.value = configuracoes.about_description || "";
+    if (heroTitle) {
+      heroTitle.value = configuracoes.hero_title || "";
+    }
+
+    if (heroDescription) {
+      heroDescription.value = configuracoes.hero_description || "";
+    }
+
+    if (aboutTitle) {
+      aboutTitle.value = configuracoes.about_title || "";
+    }
+
+    if (aboutDescription) {
+      aboutDescription.value = configuracoes.about_description || "";
+    }
   }
 
   async function lerResposta(resposta) {
@@ -130,7 +141,10 @@ export function inicializarConfiguracoes({
       }
 
       preencherCampos(dados.configuracoes || {});
-      informar("Configurações carregadas.");
+
+      informar(
+        "Configurações públicas carregadas. Suas próximas alterações precisarão de aprovação dos fundadores."
+      );
 
     } catch (erro) {
       console.error("Erro ao carregar configurações:", erro);
@@ -157,15 +171,29 @@ export function inicializarConfiguracoes({
   async function salvar() {
     if (
       salvando ||
+      carregando ||
       !autorizado ||
       !possuiPermissao("site.settings")
     ) {
       return;
     }
 
+    const configuracoes = obterCampos();
+
+    if (
+      configuracoes.hero_title.length > 120 ||
+      configuracoes.hero_description.length > 500 ||
+      configuracoes.about_title.length > 120 ||
+      configuracoes.about_description.length > 1000
+    ) {
+      informar("Um dos campos ultrapassou o limite permitido.");
+      return;
+    }
+
     salvando = true;
     bloquearFormulario(true);
-    informar("Salvando configurações...");
+
+    informar("Enviando alterações para aprovação dos fundadores...");
 
     try {
       const resposta = await fetch(ROTA, {
@@ -175,9 +203,7 @@ export function inicializarConfiguracoes({
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          configuracoes: obterCampos()
-        }),
+        body: JSON.stringify({ configuracoes }),
         signal: AbortSignal.timeout(10000)
       });
 
@@ -189,20 +215,22 @@ export function inicializarConfiguracoes({
 
       if (!resposta.ok || dados?.sucesso !== true) {
         throw new Error(
-          dados?.erro || "Não foi possível salvar as configurações."
+          dados?.erro || "Não foi possível enviar a solicitação."
         );
       }
 
-      informar("Configurações salvas com sucesso.");
+      informar(
+        "Solicitação enviada com sucesso! Os fundadores precisam aprovar as alterações antes de elas aparecerem no site público."
+      );
 
     } catch (erro) {
-      console.error("Erro ao salvar configurações:", erro);
+      console.error("Erro ao enviar configurações:", erro);
 
       informar(
         erro?.name === "TimeoutError" ||
         erro?.name === "AbortError"
-          ? "A solicitação demorou demais. Verifique se as alterações foram salvas."
-          : erro.message || "Erro ao salvar as configurações."
+          ? "A solicitação demorou demais. Verifique a área de aprovações antes de tentar novamente."
+          : erro.message || "Erro ao enviar a solicitação."
       );
 
     } finally {
