@@ -11,6 +11,7 @@ import { publicServiceCenterRoute } from "./routes/public_service_center.js";
 import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
+import { siteSettingsRoute } from "./routes/site_settings.js";
 
 import { respostaErro } from "./utils/response.js";
 
@@ -47,7 +48,6 @@ export default {
         return await publicAuthRoute(request, env);
       }
 
-      // CENTRAL PÚBLICA — INCLUI RESPOSTAS
       if (
         url.pathname === "/api/public/service-center" ||
         url.pathname.startsWith("/api/public/service-center/")
@@ -64,6 +64,10 @@ export default {
         url.pathname.startsWith("/api/admin/service-center/")
       ) {
         return await serviceCenterRoute(request, env);
+      }
+
+      if (url.pathname === "/api/admin/site-settings") {
+        return await siteSettingsRoute(request, env);
       }
 
       if (!env.ASSETS) {
