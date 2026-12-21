@@ -21,7 +21,6 @@
 <body>
   <header class="site-header">
     <div class="logo">🌸 Yumi</div>
-
     <nav class="site-nav">
       <a href="index.html#inicio">Início</a>
       <a href="index.html#sobre">Sobre</a>
@@ -31,12 +30,9 @@
   </header>
 
   <main class="admin-page">
-
     <section class="admin-hero">
       <span class="admin-label">🌸 CENTRAL DE CONTROLE</span>
-
       <h1>Painel administrativo</h1>
-
       <p>
         Gerencie os recursos da Yumi, acompanhe atividades
         e organize a administração em um só lugar.
@@ -44,31 +40,23 @@
 
       <div class="admin-login">
         <div class="login-icon">🔐</div>
-
         <h2>Acesso administrativo</h2>
 
         <p id="loginStatus" aria-live="polite">
           Verificando autenticação...
         </p>
 
-        <button
-          class="botao botao-principal"
-          id="discordLogin"
-          type="button"
-        >
+        <button class="botao botao-principal" id="discordLogin" type="button">
           Entrar com Discord
         </button>
 
         <div id="userPanel" hidden>
           <p>Conta autenticada:</p>
-
           <h3 id="userName">Carregando...</h3>
-
           <p>
             Cargos:
             <strong id="userRole">Carregando...</strong>
           </p>
-
           <button class="botao" id="discordLogout" type="button">
             Sair da conta
           </button>
@@ -83,7 +71,6 @@
 
     <section class="admin-sections">
       <h2>Central de gerenciamento</h2>
-
       <p>Selecione uma área para acessar suas ferramentas.</p>
 
       <div class="admin-grid">
@@ -109,6 +96,18 @@
           </p>
           <a class="botao botao-principal" href="admin/editor.html">
             Acessar editor do site
+          </a>
+        </article>
+
+        <article class="admin-card" id="imagesShortcutCard" hidden>
+          <span class="admin-icon">🖼️</span>
+          <h3>Imagens e banners</h3>
+          <p>
+            Gerencie as imagens e os banners utilizados
+            no site e envie alterações para aprovação.
+          </p>
+          <a class="botao botao-principal" href="admin/imagens.html">
+            Gerenciar imagens
           </a>
         </article>
 
@@ -195,7 +194,6 @@
         serão exclusivos das contas autorizadas.
       </p>
     </section>
-
   </main>
 
   <footer class="site-footer">
