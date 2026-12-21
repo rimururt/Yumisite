@@ -1,11 +1,12 @@
 
-// YUMISITE — INICIALIZAÇÃO, CONTEÚDO, RECURSOS E ESTATÍSTICAS
+// YUMISITE — INICIALIZAÇÃO, CONTEÚDO, RECURSOS, IMAGENS E ESTATÍSTICAS
 
 document.addEventListener("DOMContentLoaded", () => {
   console.log("YumiSite carregado com sucesso! 🌸");
 
   carregarConteudo();
   carregarRecursos();
+  carregarImagens();
   carregarEstatisticas();
 
   setInterval(carregarEstatisticas, 60000);
@@ -175,6 +176,127 @@ async function carregarRecursos() {
 
   } finally {
     carregandoRecursos = false;
+  }
+}
+
+// IMAGENS E BANNERS APROVADOS
+
+let carregandoImagens = false;
+
+async function carregarImagens() {
+  if (carregandoImagens) return;
+
+  const secao = document.getElementById("imagens-publicadas");
+  const lista = document.getElementById("imagensLista");
+
+  if (!secao || !lista) return;
+
+  carregandoImagens = true;
+
+  try {
+    const resposta = await fetch("/api/site-images", {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json"
+      }
+    });
+
+    let dados;
+
+    try {
+      dados = await resposta.json();
+    } catch {
+      throw new Error("A API de imagens retornou uma resposta inválida.");
+    }
+
+    if (!resposta.ok || dados?.sucesso !== true) {
+      throw new Error(
+        dados?.erro || `Erro HTTP ${resposta.status}`
+      );
+    }
+
+    if (!Array.isArray(dados.imagens)) {
+      throw new Error("A lista de imagens recebida é inválida.");
+    }
+
+    if (dados.imagens.length > 30) {
+      throw new Error("Quantidade de imagens inválida.");
+    }
+
+    const fragmento = document.createDocumentFragment();
+
+    for (const imagem of dados.imagens) {
+      if (
+        !imagem ||
+        typeof imagem !== "object" ||
+        typeof imagem.title !== "string" ||
+        typeof imagem.description !== "string" ||
+        typeof imagem.image_url !== "string" ||
+        imagem.title.length > 80 ||
+        imagem.description.length > 300 ||
+        !imagem.title.trim() ||
+        !/^\/images\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(png|jpe?g|webp|gif)$/i.test(imagem.image_url) ||
+        imagem.image_url.includes("..")
+      ) {
+        console.warn("Uma imagem inválida foi ignorada.");
+        continue;
+      }
+
+      const cartao = document.createElement("article");
+      cartao.className = "imagem-publicada-card";
+
+      const figura = document.createElement("figure");
+      figura.className = "imagem-publicada-figura";
+
+      const elementoImagem = document.createElement("img");
+
+      elementoImagem.src = imagem.image_url;
+      elementoImagem.alt = imagem.title;
+      elementoImagem.loading = "lazy";
+      elementoImagem.decoding = "async";
+
+      elementoImagem.addEventListener("error", () => {
+        cartao.remove();
+
+        if (!lista.querySelector(".imagem-publicada-card")) {
+          secao.hidden = true;
+        }
+      }, { once: true });
+
+      figura.appendChild(elementoImagem);
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = imagem.title;
+
+      const descricao = document.createElement("p");
+      descricao.textContent = imagem.description;
+
+      cartao.append(figura, titulo, descricao);
+      fragmento.appendChild(cartao);
+    }
+
+    if (fragmento.childElementCount === 0) {
+      lista.replaceChildren();
+      secao.hidden = true;
+      return;
+    }
+
+    lista.replaceChildren(fragmento);
+    secao.hidden = false;
+
+    console.log("🌸 Imagens aprovadas carregadas!");
+
+  } catch (erro) {
+    console.error(
+      "Erro ao carregar imagens aprovadas:",
+      erro.message
+    );
+
+    secao.hidden = true;
+
+  } finally {
+    carregandoImagens = false;
   }
 }
 
