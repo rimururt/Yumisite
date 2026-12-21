@@ -1,4 +1,6 @@
 
+// YUMISITE — SISTEMA DE APROVAÇÕES
+
 const API_AUTH = "/api/auth/me";
 const API_LOGIN = "/api/auth/discord";
 const API_LOGOUT = "/api/auth/logout";
@@ -55,9 +57,17 @@ async function requisicao(url, opcoes = {}) {
   return dados;
 }
 
+// CORREÇÃO: RECONHECE role_key E chave
 function ehFundador(usuario) {
   return Array.isArray(usuario?.cargos) &&
-    usuario.cargos.some(cargo => cargo?.chave === "fundador");
+    usuario.cargos.some(cargo => {
+      if (typeof cargo === "string") {
+        return cargo === "fundador";
+      }
+
+      return cargo?.chave === "fundador" ||
+        cargo?.role_key === "fundador";
+    });
 }
 
 function formatarData(data) {
@@ -109,7 +119,7 @@ function mostrarErroAPI(erro) {
   if (erro.status === 403) {
     mostrarMensagem(
       elements.status,
-      "Acesso negado. Somente fundadores podem revisar solicitações.",
+      "Acesso negado. Somente fundadores autorizados podem revisar solicitações.",
       "error"
     );
     return;
@@ -167,6 +177,7 @@ async function verificarConta() {
     elements.content.hidden = false;
 
     await carregarSolicitacoes();
+
   } catch (erro) {
     mostrarMensagem(
       elements.loginStatus,
@@ -181,6 +192,7 @@ async function verificarConta() {
 function criarCampoAlteracao(rotulo, valor) {
   const paragrafo = criarElemento("p");
   const titulo = criarElemento("strong", "", `${rotulo}: `);
+
   const conteudo = document.createTextNode(
     valor === null || valor === undefined || valor === ""
       ? "Vazio"
@@ -194,6 +206,7 @@ function criarCampoAlteracao(rotulo, valor) {
 
 function montarConfiguracoes(dados) {
   const container = criarElemento("div", "approval-data");
+
   container.appendChild(
     criarElemento("h4", "", "Alterações nas configurações do site")
   );
@@ -239,14 +252,18 @@ function montarRecursos(dados) {
     const item = criarElemento("div", "approval-resource");
 
     item.appendChild(
-      criarElemento("strong", "", recurso.titulo || `Recurso ${indice + 1}`)
+      criarElemento(
+        "strong",
+        "",
+        recurso.title || `Recurso ${indice + 1}`
+      )
     );
 
     item.appendChild(
       criarElemento(
         "p",
         "",
-        recurso.descricao || "Sem descrição."
+        recurso.description || "Sem descrição."
       )
     );
 
@@ -294,7 +311,12 @@ function criarSolicitacao(solicitacao) {
   const card = criarElemento("article", "approval-card");
 
   const cabecalho = criarElemento("div", "approval-card-header");
-  const titulo = criarElemento("h3", "", `Solicitação #${solicitacao.id}`);
+
+  const titulo = criarElemento(
+    "h3",
+    "",
+    `Solicitação #${solicitacao.id}`
+  );
 
   const tipoTexto = solicitacao.tipo === "site_settings"
     ? "Configurações do site"
@@ -329,27 +351,52 @@ function criarSolicitacao(solicitacao) {
   card.appendChild(montarDados(solicitacao));
 
   const nota = document.createElement("textarea");
+
   nota.className = "approval-note";
   nota.maxLength = 500;
   nota.placeholder = "Observação da decisão (opcional)...";
-  nota.setAttribute("aria-label", `Observação da solicitação ${solicitacao.id}`);
+
+  nota.setAttribute(
+    "aria-label",
+    `Observação da solicitação ${solicitacao.id}`
+  );
 
   card.appendChild(nota);
 
   const acoes = criarElemento("div", "approval-actions");
 
-  const aprovar = criarElemento("button", "botao botao-principal", "✓ Aprovar");
+  const aprovar = criarElemento(
+    "button",
+    "botao botao-principal",
+    "✓ Aprovar"
+  );
+
   aprovar.type = "button";
 
-  const rejeitar = criarElemento("button", "botao", "✕ Rejeitar");
+  const rejeitar = criarElemento(
+    "button",
+    "botao",
+    "✕ Rejeitar"
+  );
+
   rejeitar.type = "button";
 
   aprovar.addEventListener("click", () => {
-    decidirSolicitacao(solicitacao.id, "aprovada", nota, acoes);
+    decidirSolicitacao(
+      solicitacao.id,
+      "aprovada",
+      nota,
+      acoes
+    );
   });
 
   rejeitar.addEventListener("click", () => {
-    decidirSolicitacao(solicitacao.id, "rejeitada", nota, acoes);
+    decidirSolicitacao(
+      solicitacao.id,
+      "rejeitada",
+      nota,
+      acoes
+    );
   });
 
   acoes.append(aprovar, rejeitar);
@@ -359,7 +406,11 @@ function criarSolicitacao(solicitacao) {
 }
 
 async function carregarSolicitacoes() {
-  if (carregando || !usuarioAtual || !ehFundador(usuarioAtual)) {
+  if (
+    carregando ||
+    !usuarioAtual ||
+    !ehFundador(usuarioAtual)
+  ) {
     return;
   }
 
@@ -367,7 +418,10 @@ async function carregarSolicitacoes() {
   elements.refresh.disabled = true;
   elements.list.replaceChildren();
 
-  mostrarMensagem(elements.status, "Carregando solicitações...");
+  mostrarMensagem(
+    elements.status,
+    "Carregando solicitações..."
+  );
 
   try {
     const dados = await requisicao(API_APPROVALS);
@@ -400,23 +454,33 @@ async function carregarSolicitacoes() {
     );
 
     solicitacoes.forEach(solicitacao => {
-      elements.list.appendChild(criarSolicitacao(solicitacao));
+      elements.list.appendChild(
+        criarSolicitacao(solicitacao)
+      );
     });
+
   } catch (erro) {
     mostrarErroAPI(erro);
+
   } finally {
     carregando = false;
     elements.refresh.disabled = false;
   }
 }
 
-async function decidirSolicitacao(id, decisao, campoNota, container) {
+async function decidirSolicitacao(
+  id,
+  decisao,
+  campoNota,
+  container
+) {
   if (!usuarioAtual || !ehFundador(usuarioAtual)) {
     mostrarMensagem(
       elements.status,
       "Apenas fundadores podem realizar esta ação.",
       "error"
     );
+
     return;
   }
 
@@ -436,9 +500,11 @@ async function decidirSolicitacao(id, decisao, campoNota, container) {
   try {
     const dados = await requisicao(API_APPROVALS, {
       method: "POST",
+
       headers: {
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({
         id,
         decisao,
@@ -449,13 +515,16 @@ async function decidirSolicitacao(id, decisao, campoNota, container) {
     mostrarMensagem(
       elements.status,
       dados.mensagem ||
-        (decisao === "aprovada"
-          ? "Solicitação aprovada."
-          : "Solicitação rejeitada."),
+        (
+          decisao === "aprovada"
+            ? "Solicitação aprovada."
+            : "Solicitação rejeitada."
+        ),
       "success"
     );
 
     await carregarSolicitacoes();
+
   } catch (erro) {
     mostrarErroAPI(erro);
 
@@ -475,13 +544,16 @@ elements.logout.addEventListener("click", async () => {
   try {
     await requisicao(API_LOGOUT, {
       method: "POST",
+
       headers: {
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({})
     });
 
     window.location.reload();
+
   } catch (erro) {
     mostrarMensagem(
       elements.loginStatus,
@@ -493,6 +565,9 @@ elements.logout.addEventListener("click", async () => {
   }
 });
 
-elements.refresh.addEventListener("click", carregarSolicitacoes);
+elements.refresh.addEventListener(
+  "click",
+  carregarSolicitacoes
+);
 
 verificarConta();
