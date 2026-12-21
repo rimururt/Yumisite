@@ -57,7 +57,8 @@ async function requisicao(url, opcoes = {}) {
   return dados;
 }
 
-// CORREÇÃO: RECONHECE role_key E chave
+// VERIFICAÇÃO DO CARGO DE FUNDADOR
+
 function ehFundador(usuario) {
   return Array.isArray(usuario?.cargos) &&
     usuario.cargos.some(cargo => {
@@ -132,62 +133,7 @@ function mostrarErroAPI(erro) {
   );
 }
 
-async function verificarConta() {
-  elements.content.hidden = true;
-  elements.login.hidden = true;
-  elements.logout.hidden = true;
-  elements.user.hidden = true;
-
-  mostrarMensagem(elements.loginStatus, "Verificando sua conta...");
-
-  try {
-    const dados = await requisicao(API_AUTH);
-
-    if (!dados.autenticado || !dados.usuario) {
-      usuarioAtual = null;
-
-      mostrarMensagem(
-        elements.loginStatus,
-        "Entre com sua conta Discord para continuar."
-      );
-
-      elements.login.hidden = false;
-      return;
-    }
-
-    usuarioAtual = dados.usuario;
-
-    elements.user.textContent =
-      `Conectado como ${usuarioAtual.nome || usuarioAtual.username || "usuário"}`;
-
-    elements.user.hidden = false;
-    elements.logout.hidden = false;
-
-    if (!ehFundador(usuarioAtual)) {
-      mostrarAcessoNegado();
-      return;
-    }
-
-    mostrarMensagem(
-      elements.loginStatus,
-      "Acesso de fundador confirmado.",
-      "success"
-    );
-
-    elements.content.hidden = false;
-
-    await carregarSolicitacoes();
-
-  } catch (erro) {
-    mostrarMensagem(
-      elements.loginStatus,
-      erro.message || "Não foi possível verificar sua conta.",
-      "error"
-    );
-
-    elements.login.hidden = true;
-  }
-}
+// CONFIGURAÇÕES
 
 function criarCampoAlteracao(rotulo, valor) {
   const paragrafo = criarElemento("p");
@@ -228,6 +174,8 @@ function montarConfiguracoes(dados) {
 
   return container;
 }
+
+// RECURSOS
 
 function montarRecursos(dados) {
   const container = criarElemento("div", "approval-data");
@@ -281,6 +229,105 @@ function montarRecursos(dados) {
   return container;
 }
 
+// IMAGENS E BANNERS
+
+function montarImagens(dados) {
+  const container = criarElemento("div", "approval-data");
+
+  container.appendChild(
+    criarElemento("h4", "", "Imagens e banners propostos")
+  );
+
+  const imagens = Array.isArray(dados.imagens)
+    ? dados.imagens
+    : [];
+
+  if (imagens.length === 0) {
+    container.appendChild(
+      criarElemento("p", "", "A lista de imagens está vazia.")
+    );
+
+    return container;
+  }
+
+  imagens.forEach((imagem, indice) => {
+    const item = criarElemento("div", "approval-resource");
+
+    const titulo = criarElemento(
+      "strong",
+      "",
+      imagem.title || `Imagem ${indice + 1}`
+    );
+
+    item.appendChild(titulo);
+
+    item.appendChild(
+      criarElemento(
+        "p",
+        "",
+        imagem.description || "Sem descrição."
+      )
+    );
+
+    const caminhoValido =
+      typeof imagem.image_url === "string" &&
+      /^\/images\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(png|jpe?g|webp|gif)$/i.test(imagem.image_url) &&
+      !imagem.image_url.includes("..");
+
+    if (caminhoValido) {
+      const imagemPreview = document.createElement("img");
+
+      imagemPreview.src = imagem.image_url;
+      imagemPreview.alt = imagem.title || "Imagem enviada para aprovação";
+      imagemPreview.loading = "lazy";
+      imagemPreview.decoding = "async";
+
+      imagemPreview.style.display = "block";
+      imagemPreview.style.width = "100%";
+      imagemPreview.style.maxWidth = "520px";
+      imagemPreview.style.maxHeight = "280px";
+      imagemPreview.style.objectFit = "contain";
+      imagemPreview.style.margin = "12px 0";
+      imagemPreview.style.borderRadius = "12px";
+      imagemPreview.style.background = "#fff";
+
+      imagemPreview.addEventListener("error", () => {
+        imagemPreview.replaceWith(
+          criarElemento(
+            "p",
+            "",
+            "Não foi possível carregar esta imagem. Verifique se o arquivo existe no site."
+          )
+        );
+      }, { once: true });
+
+      item.appendChild(imagemPreview);
+
+      item.appendChild(
+        criarElemento(
+          "small",
+          "",
+          `Arquivo: ${imagem.image_url}`
+        )
+      );
+    } else {
+      item.appendChild(
+        criarElemento(
+          "p",
+          "",
+          "Caminho da imagem inválido. Não aprove esta solicitação."
+        )
+      );
+    }
+
+    container.appendChild(item);
+  });
+
+  return container;
+}
+
+// IDENTIFICAR O TIPO DA SOLICITAÇÃO
+
 function montarDados(solicitacao) {
   if (solicitacao.tipo === "site_settings") {
     return montarConfiguracoes(solicitacao.dados || {});
@@ -288,6 +335,10 @@ function montarDados(solicitacao) {
 
   if (solicitacao.tipo === "resources") {
     return montarRecursos(solicitacao.dados || {});
+  }
+
+  if (solicitacao.tipo === "images") {
+    return montarImagens(solicitacao.dados || {});
   }
 
   const container = criarElemento("div", "approval-data");
@@ -307,6 +358,18 @@ function montarDados(solicitacao) {
   return container;
 }
 
+function nomeTipo(tipo) {
+  const nomes = {
+    site_settings: "Configurações do site",
+    resources: "Recursos",
+    images: "Imagens e banners"
+  };
+
+  return nomes[tipo] || "Tipo desconhecido";
+}
+
+// CARTÃO DA SOLICITAÇÃO
+
 function criarSolicitacao(solicitacao) {
   const card = criarElemento("article", "approval-card");
 
@@ -318,13 +381,11 @@ function criarSolicitacao(solicitacao) {
     `Solicitação #${solicitacao.id}`
   );
 
-  const tipoTexto = solicitacao.tipo === "site_settings"
-    ? "Configurações do site"
-    : solicitacao.tipo === "resources"
-      ? "Recursos"
-      : "Tipo desconhecido";
-
-  const tipo = criarElemento("span", "approval-type", tipoTexto);
+  const tipo = criarElemento(
+    "span",
+    "approval-type",
+    nomeTipo(solicitacao.tipo)
+  );
 
   cabecalho.append(titulo, tipo);
   card.appendChild(cabecalho);
@@ -405,6 +466,8 @@ function criarSolicitacao(solicitacao) {
   return card;
 }
 
+// CARREGAR SOLICITAÇÕES
+
 async function carregarSolicitacoes() {
   if (
     carregando ||
@@ -467,6 +530,8 @@ async function carregarSolicitacoes() {
     elements.refresh.disabled = false;
   }
 }
+
+// APROVAR OU REJEITAR
 
 async function decidirSolicitacao(
   id,
@@ -531,6 +596,65 @@ async function decidirSolicitacao(
     botoes.forEach(botao => {
       botao.disabled = false;
     });
+  }
+}
+
+// AUTENTICAÇÃO
+
+async function verificarConta() {
+  elements.content.hidden = true;
+  elements.login.hidden = true;
+  elements.logout.hidden = true;
+  elements.user.hidden = true;
+
+  mostrarMensagem(elements.loginStatus, "Verificando sua conta...");
+
+  try {
+    const dados = await requisicao(API_AUTH);
+
+    if (!dados.autenticado || !dados.usuario) {
+      usuarioAtual = null;
+
+      mostrarMensagem(
+        elements.loginStatus,
+        "Entre com sua conta Discord para continuar."
+      );
+
+      elements.login.hidden = false;
+      return;
+    }
+
+    usuarioAtual = dados.usuario;
+
+    elements.user.textContent =
+      `Conectado como ${usuarioAtual.nome || usuarioAtual.username || "usuário"}`;
+
+    elements.user.hidden = false;
+    elements.logout.hidden = false;
+
+    if (!ehFundador(usuarioAtual)) {
+      mostrarAcessoNegado();
+      return;
+    }
+
+    mostrarMensagem(
+      elements.loginStatus,
+      "Acesso de fundador confirmado.",
+      "success"
+    );
+
+    elements.content.hidden = false;
+
+    await carregarSolicitacoes();
+
+  } catch (erro) {
+    mostrarMensagem(
+      elements.loginStatus,
+      erro.message || "Não foi possível verificar sua conta.",
+      "error"
+    );
+
+    elements.login.hidden = true;
   }
 }
 
