@@ -1,5 +1,5 @@
 
- // YUMISITE — CENTRAL DE ATENDIMENTO
+// YUMISITE — CENTRAL DE ATENDIMENTO
 
 import {
   criarElemento,
@@ -67,7 +67,6 @@ export function inicializarCentralAtendimento({
     serviceActions,
     serviceNewStatus,
     servicePriority,
-    serviceAssignedTo,
     saveServiceChanges,
     serviceMessages,
     serviceMessageList,
@@ -474,7 +473,6 @@ export function inicializarCentralAtendimento({
     if (autorizado) {
       serviceNewStatus.value = item.status;
       servicePriority.value = item.priority;
-      serviceAssignedTo.value = item.assigned_to || "";
       serviceMessageVisibility.value = "publica";
       serviceReply.value = "";
     }
@@ -534,20 +532,9 @@ export function inicializarCentralAtendimento({
       return;
     }
 
-    const responsavel = serviceAssignedTo.value.trim();
-
-    if (responsavel && !/^\d{17,20}$/.test(responsavel)) {
-      atualizarStatus(
-        serviceStatus,
-        "O ID Discord do responsável é inválido."
-      );
-      return;
-    }
-
     const dados = {
       status: serviceNewStatus.value,
-      priority: servicePriority.value,
-      assigned_to: responsavel || null
+      priority: servicePriority.value
     };
 
     enviando = true;
