@@ -23,6 +23,11 @@ import {
 } from "./routes/site_resources.js";
 
 import {
+  siteImagesRoute,
+  publicSiteImagesRoute
+} from "./routes/site_images.js";
+
+import {
   siteApprovalsRoute
 } from "./routes/site_approvals.js";
 
@@ -78,6 +83,10 @@ export default {
         return await publicSiteResourcesRoute(request, env);
       }
 
+      if (url.pathname === "/api/site-images") {
+        return await publicSiteImagesRoute(request, env);
+      }
+
       // EQUIPE
 
       if (url.pathname === "/api/team") {
@@ -109,6 +118,12 @@ export default {
 
       if (url.pathname === "/api/admin/site-resources") {
         return await siteResourcesRoute(request, env);
+      }
+
+      // GERENCIAMENTO DAS IMAGENS
+
+      if (url.pathname === "/api/admin/site-images") {
+        return await siteImagesRoute(request, env);
       }
 
       // ARQUIVOS DO SITE
