@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Controle administrativo do bot Yumi.">
+
+  <title>Controle da Yumi | Painel ADM</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/header.css">
+  <link rel="stylesheet" href="../css/footer.css">
+  <link rel="stylesheet" href="../css/buttons.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="../index.html">Início</a>
+      <a href="../comandos.html">Comandos</a>
+      <a href="../admin.html">Painel ADM</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+
+    <section class="admin-hero">
+      <span class="admin-label">🤖 SISTEMA YUMI</span>
+
+      <h1>Controle do bot</h1>
+
+      <p>
+        Acompanhe o funcionamento da Yumi e gerencie
+        suas operações pelo painel administrativo.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Área restrita</h2>
+
+        <p>
+          Os controles desta página serão exclusivos
+          das contas autorizadas.
+        </p>
+
+        <p id="botAccessStatus" aria-live="polite">
+          A integração administrativa está em preparação.
+        </p>
+      </div>
+    </section>
+
+    <section class="admin-sections">
+      <h2>Estado do bot</h2>
+
+      <div class="admin-grid">
+
+        <article class="admin-card">
+          <span class="admin-icon">📡</span>
+
+          <h3>Status</h3>
+
+          <p id="botStatus">
+            Aguardando integração com o servidor.
+          </p>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🌐</span>
+
+          <h3>Servidores</h3>
+
+          <p id="botGuilds">
+            Não disponível
+          </p>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">👥</span>
+
+          <h3>Membros</h3>
+
+          <p id="botMembers">
+            Não disponível
+          </p>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">⚡</span>
+
+          <h3>Comandos executados</h3>
+
+          <p id="botCommands">
+            Não disponível
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="admin-sections">
+      <h2>Controles de funcionamento</h2>
+
+      <p>
+        Estas operações serão liberadas depois da
+        integração segura com a hospedagem do bot.
+      </p>
+
+      <div class="admin-grid">
+
+        <article class="admin-card">
+          <span class="admin-icon">🟢</span>
+
+          <h3>Ligar Yumi</h3>
+
+          <p>
+            Iniciar o funcionamento do bot.
+          </p>
+
+          <button
+            class="botao botao-principal"
+            type="button"
+            disabled
+          >
+            Ligar bot
+          </button>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🔴</span>
+
+          <h3>Desligar Yumi</h3>
+
+          <p>
+            Encerrar o funcionamento do bot.
+          </p>
+
+          <button
+            class="botao"
+            type="button"
+            disabled
+          >
+            Desligar bot
+          </button>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🔄</span>
+
+          <h3>Reiniciar Yumi</h3>
+
+          <p>
+            Reiniciar o processo do bot.
+          </p>
+
+          <button
+            class="botao"
+            type="button"
+            disabled
+          >
+            Reiniciar bot
+          </button>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="admin-notice">
+      <h2>🔒 Segurança</h2>
+
+      <p>
+        Somente você e Ana poderão executar operações
+        de ligar, desligar ou reiniciar a Yumi.
+        A autorização será validada pelo servidor,
+        não apenas pela interface.
+      </p>
+    </section>
+
+    <div class="admin-subheading">
+      <a class="botao botao-principal" href="../admin.html">
+        Voltar ao painel ADM
+      </a>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração oficial 🌸
+    </p>
+  </footer>
+</body>
+</html>
