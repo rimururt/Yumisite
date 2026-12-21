@@ -451,6 +451,27 @@ async function responderAtendimento(request, env, id) {
       }, 409);
     }
 
+    // VERIFICAR SE A ÚLTIMA MENSAGEM FOI DA EQUIPE
+
+    const ultimaMensagem = await env.DB.prepare(`
+      SELECT author_discord_id
+      FROM service_ticket_messages
+      WHERE ticket_id = ?
+        AND visibility = 'publica'
+      ORDER BY id DESC
+      LIMIT 1
+    `).bind(id).first();
+
+    if (
+      !ultimaMensagem ||
+      ultimaMensagem.author_discord_id === usuario.discord_id
+    ) {
+      return resposta({
+        sucesso: false,
+        erro: "Aguarde a equipe responder antes de enviar outra mensagem."
+      }, 409);
+    }
+
     await env.DB.batch([
       env.DB.prepare(`
         INSERT INTO service_ticket_messages (
