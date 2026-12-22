@@ -76,7 +76,10 @@ export default {
 
       // MANUTENÇÃO DO SITE
 
-      if (url.pathname === "/api/admin/maintenance") {
+      if (
+        url.pathname === "/api/admin/maintenance" ||
+        url.pathname === "/api/maintenance-status"
+      ) {
         return await maintenanceRoute(request, env);
       }
 
