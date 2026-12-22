@@ -63,7 +63,6 @@
         <article class="admin-card">
           <span class="admin-icon">📡</span>
           <h3>Status</h3>
-
           <p id="botStatus" aria-live="polite">
             Consultando hospedagem...
           </p>
@@ -103,7 +102,6 @@
         <article class="admin-card">
           <span class="admin-icon">🟢</span>
           <h3>Ligar Yumi</h3>
-
           <p>Iniciar o funcionamento do bot.</p>
 
           <button
@@ -119,7 +117,6 @@
         <article class="admin-card">
           <span class="admin-icon">🔴</span>
           <h3>Desligar Yumi</h3>
-
           <p>Encerrar o funcionamento do bot.</p>
 
           <button
@@ -135,7 +132,6 @@
         <article class="admin-card">
           <span class="admin-icon">🔄</span>
           <h3>Reiniciar Yumi</h3>
-
           <p>Reiniciar o processo do bot.</p>
 
           <button
@@ -151,13 +147,41 @@
       </div>
     </section>
 
+    <section class="admin-sections">
+      <h2>📋 Histórico de ações</h2>
+
+      <p>
+        Acompanhe quem ligou, desligou ou reiniciou
+        a Yumi e quando cada operação aconteceu.
+      </p>
+
+      <div class="admin-card">
+        <p id="botHistoryStatus" aria-live="polite">
+          Carregando histórico...
+        </p>
+
+        <div id="botHistory" aria-live="polite">
+          <p>Nenhuma ação carregada.</p>
+        </div>
+
+        <button
+          id="botHistoryRefresh"
+          class="botao"
+          type="button"
+        >
+          Atualizar histórico
+        </button>
+      </div>
+    </section>
+
     <section class="admin-notice">
       <h2>🔒 Segurança</h2>
 
       <p>
         Somente os dois fundadores autorizados poderão
         executar operações de ligar, desligar ou reiniciar
-        a Yumi. A autorização é validada pelo servidor.
+        a Yumi e consultar o histórico. A autorização
+        é validada pelo servidor.
       </p>
     </section>
 
