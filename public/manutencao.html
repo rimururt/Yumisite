@@ -74,20 +74,28 @@
     .team-access {
       display: inline-block;
       margin-top: 28px;
-      padding: 14px 25px;
+      padding: 15px 26px;
+      border: none;
       border-radius: 12px;
       background: #c85b91;
       color: white;
       font-size: 15px;
       font-weight: bold;
-      text-decoration: none;
-      transition: background 0.2s, transform 0.2s;
       cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      position: relative;
+      z-index: 10;
     }
 
     .team-access:hover {
       background: #ad477b;
       transform: translateY(-2px);
+    }
+
+    .team-access:active {
+      transform: scale(0.97);
     }
 
     .team-description {
@@ -105,6 +113,7 @@
 </head>
 
 <body>
+
   <main class="maintenance-card">
 
     <div class="icon">🌸</div>
@@ -124,12 +133,13 @@
       Voltaremos em breve!
     </div>
 
-    <a
+    <button
+      type="button"
       class="team-access"
-      href="https://yumisite.rimururt-cvo.workers.dev/admin.html"
+      onclick="window.location.href='https://yumisite.rimururt-cvo.workers.dev/admin.html'"
     >
       🔐 Acesso da equipe
-    </a>
+    </button>
 
     <p class="team-description">
       Área exclusiva para integrantes autorizados.
