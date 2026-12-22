@@ -200,7 +200,7 @@ async function callbackLogin(request, env) {
       state.length > 256
     ) {
       return redirecionar(
-        "/atendimento.html?login=estado_invalido",
+        "/solicitar-atendimento.html?login=estado_invalido",
         cookies
       );
     }
@@ -219,7 +219,7 @@ async function callbackLogin(request, env) {
       consumo.meta.changes !== 1
     ) {
       return redirecionar(
-        "/atendimento.html?login=expirado",
+        "/solicitar-atendimento.html?login=expirado",
         cookies
       );
     }
@@ -230,7 +230,7 @@ async function callbackLogin(request, env) {
       code.length > 2048
     ) {
       return redirecionar(
-        "/atendimento.html?login=cancelado",
+        "/solicitar-atendimento.html?login=cancelado",
         cookies
       );
     }
@@ -312,7 +312,7 @@ async function callbackLogin(request, env) {
     );
 
     return redirecionar(
-      "/atendimento.html?login=sucesso",
+      "/solicitar-atendimento.html?login=sucesso",
       cookies
     );
 
@@ -323,7 +323,7 @@ async function callbackLogin(request, env) {
     );
 
     return redirecionar(
-      "/atendimento.html?login=erro",
+      "/solicitar-atendimento.html?login=erro",
       cookies
     );
   }
