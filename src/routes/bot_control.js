@@ -4,7 +4,7 @@ import { verificarSessao } from "../utils/discord_auth.js";
 
 const ROTA = "/api/admin/bot-control";
 const MCP_URL = "https://api.fadehost.com/mcp";
-const VERSAO_MCP = "2025-03-26";
+const VERSAO_MCP = "2025-11-25";
 
 function resposta(dados, status = 200) {
   return new Response(JSON.stringify(dados), {
