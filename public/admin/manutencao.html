@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8d9e8">
+  <meta name="description" content="Gerenciamento do modo de manutenção do YumiSite.">
+
+  <title>Manutenção | Painel ADM Yumi</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/header.css">
+  <link rel="stylesheet" href="../css/footer.css">
+  <link rel="stylesheet" href="../css/buttons.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="logo">🌸 Yumi</div>
+
+    <nav class="site-nav">
+      <a href="../index.html">Início</a>
+      <a href="../comandos.html">Comandos</a>
+      <a href="../admin.html">Painel ADM</a>
+    </nav>
+  </header>
+
+  <main class="admin-page">
+    <section class="admin-hero">
+      <span class="admin-label">🛠️ CONTROLE DO SITE</span>
+
+      <h1>Modo de manutenção</h1>
+
+      <p>
+        Controle a disponibilidade pública do YumiSite
+        durante atualizações e manutenções.
+      </p>
+
+      <div class="admin-login">
+        <div class="login-icon">🔐</div>
+
+        <h2>Estado da manutenção</h2>
+
+        <p id="maintenanceAccess" aria-live="polite">
+          Verificando autorização...
+        </p>
+
+        <h3 id="maintenanceStatus" aria-live="polite">
+          Consultando estado...
+        </h3>
+
+        <p id="maintenanceUpdated">
+          Última atualização: não disponível.
+        </p>
+      </div>
+    </section>
+
+    <section class="admin-sections">
+      <h2>Controles</h2>
+
+      <div class="admin-grid">
+        <article class="admin-card">
+          <span class="admin-icon">🔴</span>
+          <h3>Ativar manutenção</h3>
+
+          <p>
+            Exibe o aviso de manutenção para visitantes
+            que não fazem parte da equipe autorizada.
+          </p>
+
+          <button
+            id="maintenanceEnable"
+            class="botao botao-principal"
+            type="button"
+            disabled
+          >
+            Ativar manutenção
+          </button>
+        </article>
+
+        <article class="admin-card">
+          <span class="admin-icon">🟢</span>
+          <h3>Desativar manutenção</h3>
+
+          <p>
+            Libera novamente o acesso público normal
+            ao site.
+          </p>
+
+          <button
+            id="maintenanceDisable"
+            class="botao"
+            type="button"
+            disabled
+          >
+            Desativar manutenção
+          </button>
+        </article>
+      </div>
+
+      <div class="admin-card">
+        <h3>Informações</h3>
+
+        <p>
+          A equipe com os cargos Administrador do Site,
+          Desenvolvedor, Fundador, Moderador e Suporte
+          continuará tendo acesso ao site durante a manutenção.
+        </p>
+
+        <p>
+          Somente Administrador do Site, Desenvolvedor
+          e Fundador poderão alterar o estado da manutenção.
+        </p>
+
+        <p id="maintenanceMessage" aria-live="polite">
+          Aguardando informações do servidor...
+        </p>
+
+        <button
+          id="maintenanceRefresh"
+          class="botao"
+          type="button"
+        >
+          Atualizar estado
+        </button>
+      </div>
+    </section>
+
+    <section class="admin-notice">
+      <h2>🔒 Segurança</h2>
+
+      <p>
+        As permissões são verificadas pelo servidor.
+        Não é possível ativar ou desativar a manutenção
+        apenas alterando os elementos desta página.
+      </p>
+    </section>
+
+    <div class="admin-subheading">
+      <a class="botao botao-principal" href="../admin.html">
+        Voltar ao painel ADM
+      </a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      © 2026 <strong>Yumi</strong> —
+      Administração oficial 🌸
+    </p>
+  </footer>
+
+  <script type="module" src="../js/site/admin/maintenance.js"></script>
+</body>
+</html>
