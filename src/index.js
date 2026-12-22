@@ -14,6 +14,9 @@ import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
 import { maintenanceRoute } from "./routes/maintenance.js";
 
+import { verificarSessao } from "./utils/discord_auth.js";
+import { respostaErro } from "./utils/response.js";
+
 import {
   siteSettingsRoute,
   publicSiteContentRoute
@@ -33,7 +36,118 @@ import {
   siteApprovalsRoute
 } from "./routes/site_approvals.js";
 
-import { respostaErro } from "./utils/response.js";
+const CARGOS_COM_ACESSO = new Set([
+  "admin_site",
+  "desenvolvedor",
+  "fundador",
+  "moderador",
+  "suporte"
+]);
+
+function possuiAcesso(usuario) {
+  return Array.isArray(usuario?.cargos) &&
+    usuario.cargos.some(cargo =>
+      CARGOS_COM_ACESSO.has(cargo.chave)
+    );
+}
+
+function respostaManutencaoAPI() {
+  return new Response(JSON.stringify({
+    sucesso: false,
+    manutencao: true,
+    erro: "O site está temporariamente em manutenção."
+  }), {
+    status: 503,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+async function verificarManutencao(request, env) {
+  try {
+    const configuracao = await env.DB.prepare(`
+      SELECT enabled
+      FROM site_maintenance
+      WHERE id = 1
+      LIMIT 1
+    `).first();
+
+    if (!configuracao || configuracao.enabled !== 1) {
+      return {
+        bloqueado: false
+      };
+    }
+
+    let usuario = null;
+
+    try {
+      usuario = await verificarSessao(request, env);
+    } catch (erro) {
+      console.error(
+        "Erro ao verificar sessão durante manutenção:",
+        erro
+      );
+    }
+
+    if (possuiAcesso(usuario)) {
+      return {
+        bloqueado: false
+      };
+    }
+
+    return {
+      bloqueado: true
+    };
+
+  } catch (erro) {
+    console.error(
+      "Erro ao verificar modo de manutenção:",
+      erro
+    );
+
+    // Se não for possível consultar o banco,
+    // o acesso público fica bloqueado por segurança.
+    return {
+      bloqueado: true
+    };
+  }
+}
+
+async function bloquearDuranteManutencao(request, env) {
+  const url = new URL(request.url);
+
+  if (url.pathname.startsWith("/api/")) {
+    return respostaManutencaoAPI();
+  }
+
+  if (!env.ASSETS) {
+    return respostaErro(
+      "O site está temporariamente em manutenção.",
+      503
+    );
+  }
+
+  const pagina = new URL(
+    "/manutencao.html",
+    url.origin
+  );
+
+  const resposta = await env.ASSETS.fetch(
+    new Request(pagina, {
+      method: request.method === "HEAD" ? "HEAD" : "GET"
+    })
+  );
+
+  return new Response(resposta.body, {
+    status: 503,
+    headers: {
+      ...Object.fromEntries(resposta.headers),
+      "Cache-Control": "no-store"
+    }
+  });
+}
 
 export default {
   async fetch(request, env) {
@@ -47,6 +161,57 @@ export default {
       if (url.pathname === "/api/stats") {
         return await statsRoute(env);
       }
+
+      // AUTENTICAÇÃO
+
+      if (url.pathname.startsWith("/api/auth/")) {
+        return await authRoute(request, env);
+      }
+
+      if (url.pathname.startsWith("/api/public/auth/")) {
+        return await publicAuthRoute(request, env);
+      }
+
+      // ROTAS NECESSÁRIAS PARA A MANUTENÇÃO
+
+      if (
+        url.pathname === "/api/admin/maintenance" ||
+        url.pathname === "/api/maintenance-status"
+      ) {
+        return await maintenanceRoute(request, env);
+      }
+
+      // VERIFICAÇÃO DO MODO DE MANUTENÇÃO
+
+      const estadoManutencao = await verificarManutencao(
+        request,
+        env
+      );
+
+      if (estadoManutencao.bloqueado) {
+        const caminhoPermitido =
+          url.pathname === "/admin.html" ||
+          url.pathname === "/manutencao.html" ||
+          url.pathname.startsWith("/admin/");
+
+        const arquivoEstatico =
+          /\.[a-zA-Z0-9]+$/.test(url.pathname);
+
+        if (
+          url.pathname.startsWith("/api/") ||
+          (
+            !caminhoPermitido &&
+            !arquivoEstatico
+          )
+        ) {
+          return await bloquearDuranteManutencao(
+            request,
+            env
+          );
+        }
+      }
+
+      // ESTATÍSTICAS E CONTROLE DO BOT
 
       if (url.pathname === "/api/bot/stats") {
         return await botRoute(request, env);
@@ -62,25 +227,6 @@ export default {
 
       if (url.pathname === "/api/admin/audit") {
         return await auditRoute(request, env);
-      }
-
-      // AUTENTICAÇÃO
-
-      if (url.pathname.startsWith("/api/auth/")) {
-        return await authRoute(request, env);
-      }
-
-      if (url.pathname.startsWith("/api/public/auth/")) {
-        return await publicAuthRoute(request, env);
-      }
-
-      // MANUTENÇÃO DO SITE
-
-      if (
-        url.pathname === "/api/admin/maintenance" ||
-        url.pathname === "/api/maintenance-status"
-      ) {
-        return await maintenanceRoute(request, env);
       }
 
       // CENTRAL PÚBLICA DE ATENDIMENTO
