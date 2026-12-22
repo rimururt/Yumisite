@@ -1,3 +1,4 @@
+
 // YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
 import {
@@ -60,7 +61,8 @@ document.addEventListener("DOMContentLoaded", () => {
     auditoria: document.getElementById("auditShortcutCard"),
     atendimento: document.getElementById("serviceCenterCard"),
     aprovacoes: document.getElementById("approvalShortcutCard"),
-    imagens: document.getElementById("imagesShortcutCard")
+    imagens: document.getElementById("imagesShortcutCard"),
+    manutencao: document.getElementById("maintenanceShortcutCard")
   };
 
   const elementosEquipe = {
@@ -217,6 +219,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (atalhos.imagens) {
       atalhos.imagens.hidden = !possuiPermissao("site.settings");
+    }
+
+    const cargosAutorizadosManutencao = [
+      "admin_site",
+      "desenvolvedor",
+      "fundador",
+      "moderador",
+      "suporte"
+    ];
+
+    if (atalhos.manutencao) {
+      atalhos.manutencao.hidden =
+        !cargosAutorizadosManutencao.some(cargo =>
+          possuiCargo(cargo)
+        );
     }
   }
 
