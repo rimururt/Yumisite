@@ -8,7 +8,10 @@ const elementos = {
   status: document.getElementById("botStatus"),
   ligar: document.getElementById("botStart"),
   desligar: document.getElementById("botStop"),
-  reiniciar: document.getElementById("botRestart")
+  reiniciar: document.getElementById("botRestart"),
+  historico: document.getElementById("botHistory"),
+  historicoStatus: document.getElementById("botHistoryStatus"),
+  historicoAtualizar: document.getElementById("botHistoryRefresh")
 };
 
 let operacaoEmAndamento = false;
@@ -58,6 +61,106 @@ function mostrarStatus(status) {
   );
 
   atualizarBotoes(status);
+}
+
+async function consultarHistorico() {
+  if (!elementos.historico) return;
+
+  atualizarMensagem(
+    elementos.historicoStatus,
+    "Carregando histórico..."
+  );
+
+  try {
+    const resposta = await fetch(`${API}?historico=1`, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok || !dados.sucesso) {
+      throw new Error(dados.erro || "Falha ao consultar histórico.");
+    }
+
+    elementos.historico.replaceChildren();
+
+    const registros = dados.historico || [];
+
+    if (registros.length === 0) {
+      atualizarMensagem(
+        elementos.historicoStatus,
+        "Nenhuma ação registrada até o momento."
+      );
+      return;
+    }
+
+    registros.forEach(registro => {
+      const card = document.createElement("article");
+      card.className = "admin-card";
+
+      const titulo = document.createElement("h3");
+
+      const nomesAcoes = {
+        start: "🟢 Bot ligado",
+        stop: "🔴 Bot desligado",
+        restart: "🔄 Bot reiniciado"
+      };
+
+      titulo.textContent =
+        nomesAcoes[registro.action] || "Ação desconhecida";
+
+      const usuario = document.createElement("p");
+      usuario.textContent =
+        `Responsável: ${registro.actor_username} (${registro.actor_id})`;
+
+      const resultado = document.createElement("p");
+      resultado.textContent =
+        registro.status === "success"
+          ? "Resultado: Concluído"
+          : "Resultado: Erro";
+
+      const detalhes = document.createElement("p");
+      detalhes.textContent =
+        `Detalhes: ${registro.details || "Nenhum detalhe informado."}`;
+
+      const data = document.createElement("p");
+      const dataConvertida = new Date(
+        registro.created_at.replace(" ", "T") + "Z"
+      );
+
+      data.textContent = Number.isNaN(dataConvertida.getTime())
+        ? `Data: ${registro.created_at}`
+        : `Data: ${dataConvertida.toLocaleString("pt-BR", {
+            dateStyle: "short",
+            timeStyle: "medium"
+          })}`;
+
+      card.append(
+        titulo,
+        usuario,
+        resultado,
+        detalhes,
+        data
+      );
+
+      elementos.historico.appendChild(card);
+    });
+
+    atualizarMensagem(
+      elementos.historicoStatus,
+      `${registros.length} registro(s) encontrado(s).`
+    );
+
+  } catch (erro) {
+    console.error("Erro ao consultar histórico:", erro);
+
+    atualizarMensagem(
+      elementos.historicoStatus,
+      "Não foi possível carregar o histórico."
+    );
+  }
 }
 
 async function consultarStatus() {
@@ -150,9 +253,7 @@ async function executarAcao(acao) {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        acao
-      })
+      body: JSON.stringify({ acao })
     });
 
     const dados = await resposta.json();
@@ -173,6 +274,8 @@ async function executarAcao(acao) {
       "Operação enviada à FadeHost."
     );
 
+    await consultarHistorico();
+
     await new Promise(resolve => setTimeout(resolve, 2500));
 
     await consultarStatus();
@@ -184,6 +287,8 @@ async function executarAcao(acao) {
       elementos.status,
       `Falha na operação: ${erro.message}`
     );
+
+    await consultarHistorico();
 
     bloquearBotoes(true);
 
@@ -210,13 +315,20 @@ function inicializarControleBot() {
     executarAcao("restart");
   });
 
-  bloquearBotoes(true);
-  consultarStatus();
+  elementos.historicoAtualizar?.addEventListener(
+    "click",
+    consultarHistorico
+  );
 
-  // Atualiza o estado a cada 30 segundos.
+  bloquearBotoes(true);
+
+  consultarStatus();
+  consultarHistorico();
+
   setInterval(() => {
     if (!operacaoEmAndamento) {
       consultarStatus();
+      consultarHistorico();
     }
   }, 30000);
 }
