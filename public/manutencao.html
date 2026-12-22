@@ -82,6 +82,7 @@
       font-weight: bold;
       text-decoration: none;
       transition: background 0.2s, transform 0.2s;
+      cursor: pointer;
     }
 
     .team-access:hover {
@@ -105,6 +106,7 @@
 
 <body>
   <main class="maintenance-card">
+
     <div class="icon">🌸</div>
 
     <p class="label">YUMISITE</p>
@@ -122,7 +124,12 @@
       Voltaremos em breve!
     </div>
 
-    <a class="team-access" href="https://yumisite.rimururt-cvo.workers.dev/admin.html">
+    <a
+      class="team-access"
+      href="https://yumisite.rimururt-cvo.workers.dev/admin.html"
+    >
+      🔐 Acesso da equipe
+    </a>
 
     <p class="team-description">
       Área exclusiva para integrantes autorizados.
@@ -133,14 +140,16 @@
       <br>
       © 2026 Yumi
     </p>
+
   </main>
 
   <script>
     async function carregarMensagem() {
       try {
-        const resposta = await fetch("/api/maintenance-status", {
-          cache: "no-store"
-        });
+        const resposta = await fetch(
+          "/api/maintenance-status",
+          { cache: "no-store" }
+        );
 
         if (!resposta.ok) return;
 
@@ -151,15 +160,21 @@
           typeof dados.mensagem === "string" &&
           dados.mensagem.trim()
         ) {
-          document.getElementById("maintenanceMessage")
-            .textContent = dados.mensagem;
+          document.getElementById(
+            "maintenanceMessage"
+          ).textContent = dados.mensagem;
         }
+
       } catch (erro) {
-        console.error("Não foi possível carregar o aviso:", erro);
+        console.error(
+          "Não foi possível carregar o aviso:",
+          erro
+        );
       }
     }
 
     carregarMensagem();
   </script>
+
 </body>
 </html>
