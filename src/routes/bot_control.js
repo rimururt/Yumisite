@@ -41,6 +41,42 @@ function verificarFundadores(env, usuario) {
   return possuiCargo && ids.includes(String(usuario.discord_id));
 }
 
+async function registrarHistorico(env, usuario, acao, status, detalhes) {
+  try {
+    await env.DB.prepare(`
+      INSERT INTO bot_control_logs
+        (actor_id, actor_username, action, status, details)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(
+      String(usuario.discord_id),
+      String(usuario.username || "Usuário desconhecido"),
+      acao,
+      status,
+      String(detalhes || "").slice(0, 1000)
+    ).run();
+  } catch (erro) {
+    console.error("Falha ao registrar histórico do bot:", erro.message);
+  }
+}
+
+async function consultarHistorico(env) {
+  const resultado = await env.DB.prepare(`
+    SELECT
+      id,
+      actor_id,
+      actor_username,
+      action,
+      status,
+      details,
+      created_at
+    FROM bot_control_logs
+    ORDER BY id DESC
+    LIMIT 30
+  `).all();
+
+  return resultado.results || [];
+}
+
 async function enviarMCP(payload, sessao) {
   const headers = {
     Authorization: `Bearer ${sessao.token}`,
@@ -319,6 +355,24 @@ export async function botControlRoute(request, env) {
   }
 
   if (request.method === "GET") {
+    if (url.searchParams.get("historico") === "1") {
+      try {
+        const historico = await consultarHistorico(env);
+
+        return resposta({
+          sucesso: true,
+          historico
+        });
+      } catch (erro) {
+        console.error("Falha ao consultar histórico:", erro.message);
+
+        return resposta({
+          sucesso: false,
+          erro: "Não foi possível consultar o histórico."
+        }, 500);
+      }
+    }
+
     try {
       const bots = await consultarBots(env);
 
@@ -379,6 +433,14 @@ export async function botControlRoute(request, env) {
   try {
     const resultado = await controlarBot(env, acao);
 
+    await registrarHistorico(
+      env,
+      usuario,
+      acao,
+      "success",
+      resultado.mensagem
+    );
+
     return resposta({
       sucesso: true,
       acao,
@@ -387,6 +449,14 @@ export async function botControlRoute(request, env) {
     });
   } catch (erro) {
     console.error("Falha no controle do YumiBot:", erro.message);
+
+    await registrarHistorico(
+      env,
+      usuario,
+      acao,
+      "error",
+      erro.message || "Falha desconhecida"
+    );
 
     return resposta({
       sucesso: false,
