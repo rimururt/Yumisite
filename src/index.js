@@ -107,8 +107,6 @@ async function verificarManutencao(request, env) {
       erro
     );
 
-    // Se não for possível consultar o banco,
-    // o acesso público fica bloqueado por segurança.
     return {
       bloqueado: true
     };
@@ -197,11 +195,14 @@ export default {
         const arquivoEstatico =
           /\.[a-zA-Z0-9]+$/.test(url.pathname);
 
+        const paginaHTML =
+          /\.html?$/i.test(url.pathname);
+
         if (
           url.pathname.startsWith("/api/") ||
           (
             !caminhoPermitido &&
-            !arquivoEstatico
+            (!arquivoEstatico || paginaHTML)
           )
         ) {
           return await bloquearDuranteManutencao(
