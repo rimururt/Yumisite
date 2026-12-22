@@ -1,10 +1,17 @@
-// YUMISITE — CONTROLE SEGURO DO BOT NA FADEHOST
+
+// YUMISITE — CONTROLE SEGURO DO YUMIBOT NA FADEHOST
 
 import { verificarSessao } from "../utils/discord_auth.js";
 
 const ROTA = "/api/admin/bot-control";
 const MCP_URL = "https://api.fadehost.com/mcp";
 const VERSAO_MCP = "2025-11-25";
+
+// ID fixo do YumiBot na FadeHost.
+// O navegador nunca pode escolher outro bot.
+const BOT_ID = "bot_dd98ca4e722c4706a940751493bbcd0b";
+
+const ACOES_PERMITIDAS = ["start", "stop", "restart"];
 
 function resposta(dados, status = 200) {
   return new Response(JSON.stringify(dados), {
@@ -39,22 +46,16 @@ function verificarFundadores(env, usuario) {
   return possuiCargo && ids.includes(String(usuario.discord_id));
 }
 
-async function enviarMCP(payload, sessao = null) {
+async function enviarMCP(payload, sessao) {
   const headers = {
-    "Authorization": `Bearer ${sessao?.token || ""}`,
+    "Authorization": `Bearer ${sessao.token}`,
     "Content-Type": "application/json",
     "Accept": "application/json, text/event-stream"
   };
 
-  if (sessao?.id) {
+  if (sessao.id) {
     headers["Mcp-Session-Id"] = sessao.id;
     headers["MCP-Protocol-Version"] = VERSAO_MCP;
-  }
-
-  const token = sessao?.token;
-
-  if (!token) {
-    throw new Error("TOKEN_AUSENTE");
   }
 
   const response = await fetch(MCP_URL, {
@@ -65,7 +66,7 @@ async function enviarMCP(payload, sessao = null) {
   });
 
   const novoId = response.headers.get("Mcp-Session-Id") ||
-    sessao?.id ||
+    sessao.id ||
     null;
 
   const texto = await response.text();
@@ -75,7 +76,10 @@ async function enviarMCP(payload, sessao = null) {
   }
 
   if (response.status === 202 || !texto.trim()) {
-    return { dados: null, sessao: novoId };
+    return {
+      dados: null,
+      sessao: novoId
+    };
   }
 
   let dados;
@@ -120,7 +124,7 @@ async function enviarMCP(payload, sessao = null) {
   };
 }
 
-async function consultarBots(env) {
+async function conectarMCP(env) {
   if (
     typeof env?.FADEHOST_TOKEN !== "string" ||
     !env.FADEHOST_TOKEN.trim()
@@ -128,7 +132,7 @@ async function consultarBots(env) {
     throw new Error("TOKEN_AUSENTE");
   }
 
-  const credencial = {
+  const sessao = {
     token: env.FADEHOST_TOKEN,
     id: null
   };
@@ -145,53 +149,75 @@ async function consultarBots(env) {
         version: "1.0.0"
       }
     }
-  }, credencial);
+  }, sessao);
 
   if (!inicializacao.dados?.result) {
     throw new Error("FALHA_INICIALIZACAO");
   }
 
-  credencial.id = inicializacao.sessao;
+  sessao.id = inicializacao.sessao;
 
   await enviarMCP({
     jsonrpc: "2.0",
     method: "notifications/initialized"
-  }, credencial);
+  }, sessao);
 
-  const ferramentas = await enviarMCP({
+  const resultado = await enviarMCP({
     jsonrpc: "2.0",
     id: 2,
     method: "tools/list",
     params: {}
-  }, credencial);
+  }, sessao);
 
-  const lista = ferramentas.dados?.result?.tools;
+  const ferramentas = resultado.dados?.result?.tools;
 
-  if (!Array.isArray(lista)) {
+  if (!Array.isArray(ferramentas)) {
     throw new Error("FERRAMENTAS_INDISPONIVEIS");
   }
 
-  const ferramenta = lista.find(item => item.name === "list_bots");
+  return {
+    sessao,
+    ferramentas
+  };
+}
+
+async function executarFerramenta(sessao, nome, argumentos, id = 3) {
+  const chamada = await enviarMCP({
+    jsonrpc: "2.0",
+    id,
+    method: "tools/call",
+    params: {
+      name: nome,
+      arguments: argumentos
+    }
+  }, sessao);
+
+  const resultado = chamada.dados?.result;
+
+  if (!resultado || resultado.isError) {
+    throw new Error("FALHA_EXECUCAO_FERRAMENTA");
+  }
+
+  return resultado;
+}
+
+async function consultarBots(env) {
+  const { sessao, ferramentas } = await conectarMCP(env);
+
+  const ferramenta = ferramentas.find(
+    item => item.name === "list_bots"
+  );
 
   if (!ferramenta) {
     throw new Error("LIST_BOTS_INDISPONIVEL");
   }
 
-  const consulta = await enviarMCP({
-    jsonrpc: "2.0",
-    id: 3,
-    method: "tools/call",
-    params: {
-      name: "list_bots",
-      arguments: {}
-    }
-  }, credencial);
-
-  const resultado = consulta.dados?.result;
-
-  if (!resultado || resultado.isError) {
-    throw new Error("FALHA_CONSULTA_BOTS");
-  }
+  const resultado = await executarFerramenta(
+    sessao,
+    "list_bots",
+    {},
+    3
+  );
 
   if (resultado.structuredContent) {
     return resultado.structuredContent;
@@ -209,7 +235,57 @@ async function consultarBots(env) {
     }
   }
 
-  return { resultado: textos };
+  return {
+    resultado: textos
+  };
+}
+
+async function controlarBot(env, acao) {
+  if (!ACOES_PERMITIDAS.includes(acao)) {
+    throw new Error("ACAO_INVALIDA");
+  }
+
+  const { sessao, ferramentas } = await conectarMCP(env);
+
+  const ferramenta = ferramentas.find(
+    item => item.name === "power_bot"
+  );
+
+  if (!ferramenta) {
+    throw new Error("POWER_BOT_INDISPONIVEL");
+  }
+
+  const esquema = ferramenta.inputSchema;
+
+  if (
+    !esquema ||
+    !esquema.properties?.bot ||
+    !esquema.properties?.action ||
+    !Array.isArray(esquema.required) ||
+    !esquema.required.includes("bot") ||
+    !esquema.required.includes("action")
+  ) {
+    throw new Error("ESQUEMA_POWER_BOT_INVALIDO");
+  }
+
+  const resultado = await executarFerramenta(
+    sessao,
+    "power_bot",
+    {
+      bot: BOT_ID,
+      action: acao
+    },
+    3
+  );
+
+  const mensagens = (resultado.content || [])
+    .filter(item => item.type === "text")
+    .map(item => item.text);
+
+  return {
+    mensagem: mensagens.join("\n") || "Comando enviado à FadeHost.",
+    resultado: resultado.structuredContent || null
+  };
 }
 
 export async function botControlRoute(request, env) {
@@ -222,7 +298,7 @@ export async function botControlRoute(request, env) {
     }, 404);
   }
 
-  if (request.method !== "GET") {
+  if (!["GET", "POST"].includes(request.method)) {
     return resposta({
       sucesso: false,
       erro: "Método não permitido."
@@ -241,27 +317,91 @@ export async function botControlRoute(request, env) {
   if (!verificarFundadores(env, usuario)) {
     return resposta({
       sucesso: false,
-      erro: "Apenas os fundadores podem acessar o controle do bot."
+      erro: "Apenas os fundadores podem controlar o bot."
     }, 403);
   }
 
+  // Consulta de status: não executa nenhuma ação.
+  if (request.method === "GET") {
+    try {
+      const bots = await consultarBots(env);
+
+      return resposta({
+        sucesso: true,
+        bots
+      });
+    } catch (erro) {
+      console.error(
+        "Falha na consulta do bot:",
+        erro.message
+      );
+
+      return resposta({
+        sucesso: false,
+        erro: "Não foi possível consultar os bots da hospedagem."
+      }, 502);
+    }
+  }
+
+  // Proteção contra requisições externas.
+  const origem = request.headers.get("Origin");
+
+  if (!origem || origem !== url.origin) {
+    return resposta({
+      sucesso: false,
+      erro: "Origem da requisição não autorizada."
+    }, 403);
+  }
+
+  if (
+    !request.headers.get("Content-Type")
+      ?.toLowerCase()
+      .includes("application/json")
+  ) {
+    return resposta({
+      sucesso: false,
+      erro: "Envie uma requisição JSON."
+    }, 415);
+  }
+
+  let dados;
+
   try {
-    const bots = await consultarBots(env);
+    dados = await request.json();
+  } catch {
+    return resposta({
+      sucesso: false,
+      erro: "Dados da requisição inválidos."
+    }, 400);
+  }
+
+  const acao = dados?.acao;
+
+  if (!ACOES_PERMITIDAS.includes(acao)) {
+    return resposta({
+      sucesso: false,
+      erro: "Ação inválida."
+    }, 400);
+  }
+
+  try {
+    const resultado = await controlarBot(env, acao);
 
     return resposta({
       sucesso: true,
-      bots
+      acao,
+      mensagem: resultado.mensagem,
+      resultado: resultado.resultado
     });
-
   } catch (erro) {
     console.error(
-      "Falha na consulta segura do bot:",
+      "Falha no controle do YumiBot:",
       erro.message
     );
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível consultar os bots da hospedagem."
+      erro: "Não foi possível executar a operação na FadeHost."
     }, 502);
   }
 }
