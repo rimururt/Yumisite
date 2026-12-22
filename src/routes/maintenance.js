@@ -43,6 +43,36 @@ function origemPermitida(request) {
   }
 }
 
+// CONSULTA PÚBLICA: NÃO EXIGE LOGIN
+async function consultarEstadoPublico(env) {
+  try {
+    const configuracao = await env.DB.prepare(`
+      SELECT enabled, message
+      FROM site_maintenance
+      WHERE id = 1
+      LIMIT 1
+    `).first();
+
+    if (!configuracao) {
+      throw new Error("Configuração não encontrada.");
+    }
+
+    return resposta({
+      sucesso: true,
+      ativa: configuracao.enabled === 1,
+      mensagem: configuracao.message
+    });
+
+  } catch (erro) {
+    console.error("Erro ao consultar estado público:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível consultar o estado da manutenção."
+    }, 500);
+  }
+}
+
 async function obterUsuario(request, env) {
   try {
     const usuario = await verificarSessao(request, env);
@@ -255,18 +285,31 @@ async function alterarManutencao(request, env) {
 export async function maintenanceRoute(request, env) {
   const url = new URL(request.url);
 
-  if (url.pathname !== "/api/admin/maintenance") {
-    return resposta({
-      sucesso: false,
-      erro: "Rota não encontrada."
-    }, 404);
-  }
-
   if (!env?.DB) {
     return resposta({
       sucesso: false,
       erro: "Banco de dados indisponível."
     }, 503);
+  }
+
+  // CONSULTA PÚBLICA
+  if (url.pathname === "/api/maintenance-status") {
+    if (request.method !== "GET") {
+      return resposta({
+        sucesso: false,
+        erro: "Método não permitido."
+      }, 405);
+    }
+
+    return consultarEstadoPublico(env);
+  }
+
+  // CONTROLE ADMINISTRATIVO
+  if (url.pathname !== "/api/admin/maintenance") {
+    return resposta({
+      sucesso: false,
+      erro: "Rota não encontrada."
+    }, 404);
   }
 
   if (request.method === "GET") {
