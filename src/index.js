@@ -4,6 +4,7 @@
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
 import { botRoute } from "./routes/bot.js";
+import { botControlRoute } from "./routes/bot_control.js";
 import { logsRoute } from "./routes/logs.js";
 import { authRoute } from "./routes/auth.js";
 import { publicAuthRoute } from "./routes/public_auth.js";
@@ -48,6 +49,12 @@ export default {
 
       if (url.pathname === "/api/bot/stats") {
         return await botRoute(request, env);
+      }
+
+      // CONTROLE DO BOT NA FADEHOST
+
+      if (url.pathname === "/api/admin/bot-control") {
+        return await botControlRoute(request, env);
       }
 
       if (url.pathname === "/api/internal/logs") {
