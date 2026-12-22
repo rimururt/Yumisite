@@ -10,25 +10,160 @@
   <link rel="stylesheet" href="/css/header.css">
   <link rel="stylesheet" href="/css/footer.css">
   <link rel="stylesheet" href="/css/buttons.css">
+
   <style>
-    .public-service {width:min(920px,calc(100% - 32px));margin:56px auto}
-    .service-intro,.service-card {background:#fff;border:1px solid var(--borda);border-radius:22px;padding:clamp(22px,4vw,38px);box-shadow:var(--sombra-card)}
-    .service-intro{text-align:center;margin-bottom:24px}
-    .service-intro h1{margin:10px 0}
-    .service-card{margin-top:20px}
-    .service-form{display:grid;gap:14px;margin-top:18px}
-    .service-form label{display:grid;gap:6px;color:var(--texto);font-weight:650}
-    .service-form input,.service-form select,.service-form textarea{width:100%;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:#fffafd;color:var(--texto)}
-    .service-form textarea{min-height:130px;resize:vertical}
-    .service-status{min-height:24px;margin:12px 0}
-    .ticket{padding:16px;margin-top:12px;border:1px solid var(--borda);border-radius:14px;background:#fffafd}
-    .ticket h3{margin-bottom:5px}
-    .ticket small{color:var(--texto-suave)}
-    .ticket p{margin-top:8px;overflow-wrap:anywhere}
-    .service-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-    [hidden]{display:none!important}
+    .public-service {
+      width: min(920px, calc(100% - 32px));
+      margin: 56px auto;
+    }
+
+    .service-intro,
+    .service-card {
+      background: #fff;
+      border: 1px solid var(--borda);
+      border-radius: 22px;
+      padding: clamp(22px, 4vw, 38px);
+      box-shadow: var(--sombra-card);
+    }
+
+    .service-intro {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .service-intro h1 {
+      margin: 10px 0;
+    }
+
+    .service-card {
+      margin-top: 20px;
+    }
+
+    .service-form {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .service-form label {
+      display: grid;
+      gap: 6px;
+      color: var(--texto);
+      font-weight: 650;
+    }
+
+    .service-form input,
+    .service-form select,
+    .service-form textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--borda);
+      border-radius: 12px;
+      background: #fffafd;
+      color: var(--texto);
+    }
+
+    .service-form textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    .service-status {
+      min-height: 24px;
+      margin: 12px 0;
+    }
+
+    .ticket {
+      padding: 18px;
+      margin-top: 14px;
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+      background: #fffafd;
+    }
+
+    .ticket h3 {
+      margin-bottom: 5px;
+    }
+
+    .ticket small {
+      color: var(--texto-suave);
+    }
+
+    .ticket-description {
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .ticket-messages {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .ticket-message {
+      padding: 12px 14px;
+      border: 1px solid var(--borda);
+      border-radius: 12px;
+      background: #fff;
+      overflow-wrap: anywhere;
+    }
+
+    .ticket-message.staff {
+      background: #fff0f6;
+    }
+
+    .ticket-message strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .ticket-message p {
+      white-space: pre-wrap;
+      margin: 0;
+    }
+
+    .ticket-reply {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--borda);
+    }
+
+    .ticket-reply label {
+      font-weight: 650;
+    }
+
+    .ticket-reply textarea {
+      width: 100%;
+      min-height: 95px;
+      padding: 12px;
+      border: 1px solid var(--borda);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--texto);
+      resize: vertical;
+    }
+
+    .reply-status {
+      min-height: 20px;
+      font-size: 0.9rem;
+    }
+
+    .service-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
   </style>
 </head>
+
 <body>
 <header class="site-header">
   <div class="logo">🌸 Yumi</div>
@@ -49,16 +184,22 @@
 
   <section class="service-card" id="loginPanel">
     <h2>🔐 Entrar com Discord</h2>
-    <p id="authStatus" class="service-status" aria-live="polite">Verificando sua sessão...</p>
-    <button class="botao botao-principal" id="loginButton" type="button">Entrar com Discord</button>
+    <p id="authStatus" class="service-status" aria-live="polite">
+      Verificando sua sessão...
+    </p>
+    <button class="botao botao-principal" id="loginButton" type="button">
+      Entrar com Discord
+    </button>
   </section>
 
   <section id="accountPanel" hidden>
     <section class="service-card">
       <h2>Olá, <span id="accountName">visitante</span> 🌸</h2>
       <p>Escolha a categoria e descreva como a equipe pode ajudar.</p>
+
       <form class="service-form" id="ticketForm">
-        <label for="ticketCategory">Categoria
+        <label for="ticketCategory">
+          Categoria
           <select id="ticketCategory" required>
             <option value="">Selecione uma categoria</option>
             <option value="feedback">Feedback</option>
@@ -67,24 +208,53 @@
             <option value="sugestao">Sugestão</option>
           </select>
         </label>
-        <label for="ticketTitle">Título
-          <input id="ticketTitle" minlength="10" maxlength="80" required placeholder="Resuma sua solicitação (10 a 80 caracteres)">
+
+        <label for="ticketTitle">
+          Título
+          <input
+            id="ticketTitle"
+            minlength="10"
+            maxlength="80"
+            required
+            placeholder="Resuma sua solicitação (10 a 80 caracteres)"
+          >
         </label>
-        <label for="ticketDescription">Descrição
-          <textarea id="ticketDescription" minlength="20" maxlength="1000" required placeholder="Explique como podemos ajudar (20 a 1000 caracteres)"></textarea>
+
+        <label for="ticketDescription">
+          Descrição
+          <textarea
+            id="ticketDescription"
+            minlength="20"
+            maxlength="1000"
+            required
+            placeholder="Explique como podemos ajudar (20 a 1000 caracteres)"
+          ></textarea>
         </label>
-        <button class="botao botao-principal" id="submitTicket" type="submit">Enviar solicitação</button>
+
+        <button class="botao botao-principal" id="submitTicket" type="submit">
+          Enviar solicitação
+        </button>
       </form>
+
       <p id="formStatus" class="service-status" aria-live="polite"></p>
     </section>
 
     <section class="service-card">
       <h2>📨 Meus atendimentos</h2>
-      <p id="ticketsStatus" class="service-status" aria-live="polite">Carregando...</p>
+      <p id="ticketsStatus" class="service-status" aria-live="polite">
+        Carregando...
+      </p>
+
       <div id="ticketsList"></div>
+
       <div class="service-actions">
-        <button class="botao botao-secundario" id="refreshTickets" type="button">Atualizar</button>
-        <button class="botao botao-secundario" id="logoutButton" type="button">Sair da conta</button>
+        <button class="botao botao-secundario" id="refreshTickets" type="button">
+          Atualizar
+        </button>
+
+        <button class="botao botao-secundario" id="logoutButton" type="button">
+          Sair da conta
+        </button>
       </div>
     </section>
   </section>
@@ -96,6 +266,7 @@
 
 <script type="module">
 const el = id => document.getElementById(id);
+
 const loginPanel = el("loginPanel");
 const accountPanel = el("accountPanel");
 
@@ -104,39 +275,197 @@ async function api(url, options = {}) {
     credentials: "same-origin",
     ...options,
     headers: {
-      ...(options.body ? {"Content-Type":"application/json"} : {}),
+      ...(options.body ? {"Content-Type": "application/json"} : {}),
       ...(options.headers || {})
     }
   });
+
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.erro || "Não foi possível concluir a operação.");
+
+  if (!response.ok) {
+    throw new Error(
+      data.erro || "Não foi possível concluir a operação."
+    );
+  }
+
   return data;
 }
 
+function criarMensagem(message) {
+  const container = document.createElement("div");
+  container.className = "ticket-message";
+
+  if (message.is_staff) {
+    container.classList.add("staff");
+  }
+
+  const autor = document.createElement("strong");
+  autor.textContent = message.is_staff
+    ? "🌸 Equipe Yumi"
+    : "Você";
+
+  const conteudo = document.createElement("p");
+  conteudo.textContent = message.message;
+
+  const data = document.createElement("small");
+
+  if (message.created_at) {
+    const dataFormatada = new Date(
+      message.created_at.replace(" ", "T") + "Z"
+    );
+
+    if (!Number.isNaN(dataFormatada.getTime())) {
+      data.textContent = dataFormatada.toLocaleString("pt-BR");
+    }
+  }
+
+  container.append(autor, conteudo);
+
+  if (data.textContent) {
+    container.append(data);
+  }
+
+  return container;
+}
+
+function criarFormularioResposta(ticket, podeResponder) {
+  const area = document.createElement("div");
+  area.className = "ticket-reply";
+
+  const status = document.createElement("p");
+  status.className = "reply-status";
+  status.setAttribute("aria-live", "polite");
+
+  if (!podeResponder) {
+    status.textContent =
+      ticket.status === "resolvido" || ticket.status === "arquivado"
+        ? "Este atendimento está encerrado."
+        : "Aguardando uma resposta da equipe.";
+
+    area.append(status);
+    return area;
+  }
+
+  const label = document.createElement("label");
+  label.textContent = "Responder à equipe";
+
+  const textarea = document.createElement("textarea");
+  textarea.maxLength = 3000;
+  textarea.placeholder = "Escreva sua resposta...";
+  textarea.required = true;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "botao botao-principal";
+  button.textContent = "Enviar resposta";
+
+  button.addEventListener("click", async () => {
+    const message = textarea.value.trim();
+
+    if (!message) {
+      status.textContent = "Escreva uma mensagem antes de enviar.";
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = "Enviando resposta...";
+
+    try {
+      await api(
+        "/api/public/service-center/" + ticket.id + "/messages",
+        {
+          method: "POST",
+          body: JSON.stringify({message})
+        }
+      );
+
+      status.textContent = "Resposta enviada com sucesso!";
+      textarea.value = "";
+
+      await carregarAtendimentos();
+
+    } catch (error) {
+      status.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+
+  area.append(label, textarea, button, status);
+
+  return area;
+}
+
 async function carregarAtendimentos() {
-  el("ticketsStatus").textContent = "Carregando seus atendimentos...";
+  el("ticketsStatus").textContent =
+    "Carregando seus atendimentos...";
+
   el("ticketsList").replaceChildren();
+
   try {
     const data = await api("/api/public/service-center");
     const items = data.atendimentos || [];
-    el("ticketsStatus").textContent = items.length ? items.length + " atendimento(s) encontrado(s)." : "Você ainda não possui atendimentos.";
+
+    el("ticketsStatus").textContent = items.length
+      ? items.length + " atendimento(s) encontrado(s)."
+      : "Você ainda não possui atendimentos.";
+
     for (const ticket of items) {
       const article = document.createElement("article");
       article.className = "ticket";
+
       const heading = document.createElement("h3");
       heading.textContent = ticket.title;
+
       const meta = document.createElement("small");
-      meta.textContent = ticket.protocol + " • " + ticket.category + " • " + ticket.status.replaceAll("_"," ");
+      meta.textContent =
+        ticket.protocol +
+        " • " +
+        ticket.category +
+        " • " +
+        ticket.status.replaceAll("_", " ");
+
       const description = document.createElement("p");
+      description.className = "ticket-description";
       description.textContent = ticket.description;
-      article.append(heading,meta,description);
-      for (const message of ticket.mensagens || []) {
-        const reply = document.createElement("p");
-        reply.textContent = (message.is_staff ? "Equipe: " : "Você: ") + message.message;
-        article.append(reply);
+
+      const messagesArea = document.createElement("div");
+      messagesArea.className = "ticket-messages";
+
+      const messages = ticket.mensagens || [];
+
+      for (const message of messages) {
+        messagesArea.append(criarMensagem(message));
       }
+
+      const ultimaMensagem = messages.length
+        ? messages[messages.length - 1]
+        : null;
+
+      const encerrado =
+        ticket.status === "resolvido" ||
+        ticket.status === "arquivado";
+
+      const podeResponder =
+        !encerrado &&
+        ultimaMensagem !== null &&
+        ultimaMensagem.is_staff === true;
+
+      const replyForm = criarFormularioResposta(
+        ticket,
+        podeResponder
+      );
+
+      article.append(
+        heading,
+        meta,
+        description,
+        messagesArea,
+        replyForm
+      );
+
       el("ticketsList").append(article);
     }
+
   } catch (error) {
     el("ticketsStatus").textContent = error.message;
   }
@@ -145,54 +474,88 @@ async function carregarAtendimentos() {
 async function verificarSessao() {
   try {
     const data = await api("/api/public/auth/me");
-    if (!data.autenticado) throw new Error("Faça login com Discord para continuar.");
-    el("accountName").textContent = data.usuario?.nome || "Usuário Discord";
+
+    if (!data.autenticado) {
+      throw new Error("Faça login com Discord para continuar.");
+    }
+
+    el("accountName").textContent =
+      data.usuario?.nome || "Usuário Discord";
+
     loginPanel.hidden = true;
     accountPanel.hidden = false;
+
     await carregarAtendimentos();
+
   } catch {
     loginPanel.hidden = false;
     accountPanel.hidden = true;
-    el("authStatus").textContent = "Entre com sua conta Discord para acessar a central.";
+
+    el("authStatus").textContent =
+      "Entre com sua conta Discord para acessar a central.";
   }
+
   const login = new URLSearchParams(location.search).get("login");
+
   if (login && login !== "sucesso") {
-    el("authStatus").textContent = "Não foi possível concluir o login (" + login.replaceAll("_"," ") + "). Tente novamente.";
+    el("authStatus").textContent =
+      "Não foi possível concluir o login (" +
+      login.replaceAll("_", " ") +
+      "). Tente novamente.";
   }
 }
 
-el("loginButton").addEventListener("click", () => location.href="/api/public/auth/discord");
+el("loginButton").addEventListener("click", () => {
+  location.href = "/api/public/auth/discord";
+});
 
 el("ticketForm").addEventListener("submit", async event => {
   event.preventDefault();
+
   const button = el("submitTicket");
   button.disabled = true;
+
   el("formStatus").textContent = "Enviando solicitação...";
+
   try {
     const data = await api("/api/public/service-center", {
-      method:"POST",
-      body:JSON.stringify({
-        categoria:el("ticketCategory").value,
-        titulo:el("ticketTitle").value,
-        descricao:el("ticketDescription").value
+      method: "POST",
+      body: JSON.stringify({
+        categoria: el("ticketCategory").value,
+        titulo: el("ticketTitle").value,
+        descricao: el("ticketDescription").value
       })
     });
-    el("formStatus").textContent = "Solicitação criada! Protocolo: " + data.protocolo;
+
+    el("formStatus").textContent =
+      "Solicitação criada! Protocolo: " + data.protocolo;
+
     el("ticketForm").reset();
+
     await carregarAtendimentos();
-  } catch(error) {
+
+  } catch (error) {
     el("formStatus").textContent = error.message;
+
   } finally {
     button.disabled = false;
   }
 });
 
-el("refreshTickets").addEventListener("click",carregarAtendimentos);
-el("logoutButton").addEventListener("click",async () => {
+el("refreshTickets").addEventListener(
+  "click",
+  carregarAtendimentos
+);
+
+el("logoutButton").addEventListener("click", async () => {
   try {
-    await api("/api/public/auth/logout",{method:"POST"});
+    await api("/api/public/auth/logout", {
+      method: "POST"
+    });
+
     location.reload();
-  } catch(error) {
+
+  } catch (error) {
     el("ticketsStatus").textContent = error.message;
   }
 });
