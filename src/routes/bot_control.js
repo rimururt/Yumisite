@@ -1,14 +1,9 @@
 
-// YUMISITE — CONTROLE SEGURO DO YUMIBOT NA FADEHOST
-
 import { verificarSessao } from "../utils/discord_auth.js";
 
 const ROTA = "/api/admin/bot-control";
 const MCP_URL = "https://api.fadehost.com/mcp";
 const VERSAO_MCP = "2025-11-25";
-
-// ID fixo do YumiBot na FadeHost.
-// O navegador nunca pode escolher outro bot.
 const BOT_ID = "bot_dd98ca4e722c4706a940751493bbcd0b";
 
 const ACOES_PERMITIDAS = ["start", "stop", "restart"];
@@ -48,9 +43,9 @@ function verificarFundadores(env, usuario) {
 
 async function enviarMCP(payload, sessao) {
   const headers = {
-    "Authorization": `Bearer ${sessao.token}`,
+    Authorization: `Bearer ${sessao.token}`,
     "Content-Type": "application/json",
-    "Accept": "application/json, text/event-stream"
+    Accept: "application/json, text/event-stream"
   };
 
   if (sessao.id) {
@@ -65,7 +60,8 @@ async function enviarMCP(payload, sessao) {
     signal: AbortSignal.timeout(15000)
   });
 
-  const novoId = response.headers.get("Mcp-Session-Id") ||
+  const novoId =
+    response.headers.get("Mcp-Session-Id") ||
     sessao.id ||
     null;
 
@@ -76,10 +72,7 @@ async function enviarMCP(payload, sessao) {
   }
 
   if (response.status === 202 || !texto.trim()) {
-    return {
-      dados: null,
-      sessao: novoId
-    };
+    return { dados: null, sessao: novoId };
   }
 
   let dados;
@@ -118,10 +111,7 @@ async function enviarMCP(payload, sessao) {
     throw new Error("ERRO_MCP");
   }
 
-  return {
-    dados,
-    sessao: novoId
-  };
+  return { dados, sessao: novoId };
 }
 
 async function conectarMCP(env) {
@@ -175,10 +165,7 @@ async function conectarMCP(env) {
     throw new Error("FERRAMENTAS_INDISPONIVEIS");
   }
 
-  return {
-    sessao,
-    ferramentas
-  };
+  return { sessao, ferramentas };
 }
 
 async function executarFerramenta(sessao, nome, argumentos, id = 3) {
@@ -208,6 +195,10 @@ async function consultarBots(env) {
     item => item.name === "list_bots"
   );
 
+  const ferramentaControle = ferramentas.find(
+    item => item.name === "power_bot"
+  );
+
   if (!ferramenta) {
     throw new Error("LIST_BOTS_INDISPONIVEL");
   }
@@ -219,24 +210,30 @@ async function consultarBots(env) {
     3
   );
 
-  if (resultado.structuredContent) {
-    return resultado.structuredContent;
-  }
+  let dadosBots = resultado.structuredContent;
 
-  const textos = (resultado.content || [])
-    .filter(item => item.type === "text")
-    .map(item => item.text);
+  if (!dadosBots) {
+    const textos = (resultado.content || [])
+      .filter(item => item.type === "text")
+      .map(item => item.text);
 
-  for (const texto of textos) {
-    try {
-      return JSON.parse(texto);
-    } catch {
-      continue;
+    for (const texto of textos) {
+      try {
+        dadosBots = JSON.parse(texto);
+        break;
+      } catch {
+        continue;
+      }
     }
   }
 
+  if (!dadosBots) {
+    dadosBots = { resultado: [] };
+  }
+
   return {
-    resultado: textos
+    ...dadosBots,
+    esquema_power_bot: ferramentaControle?.inputSchema || null
   };
 }
 
@@ -321,7 +318,6 @@ export async function botControlRoute(request, env) {
     }, 403);
   }
 
-  // Consulta de status: não executa nenhuma ação.
   if (request.method === "GET") {
     try {
       const bots = await consultarBots(env);
@@ -331,10 +327,7 @@ export async function botControlRoute(request, env) {
         bots
       });
     } catch (erro) {
-      console.error(
-        "Falha na consulta do bot:",
-        erro.message
-      );
+      console.error("Falha na consulta do bot:", erro.message);
 
       return resposta({
         sucesso: false,
@@ -343,7 +336,6 @@ export async function botControlRoute(request, env) {
     }
   }
 
-  // Proteção contra requisições externas.
   const origem = request.headers.get("Origin");
 
   if (!origem || origem !== url.origin) {
@@ -394,10 +386,7 @@ export async function botControlRoute(request, env) {
       resultado: resultado.resultado
     });
   } catch (erro) {
-    console.error(
-      "Falha no controle do YumiBot:",
-      erro.message
-    );
+    console.error("Falha no controle do YumiBot:", erro.message);
 
     return resposta({
       sucesso: false,
