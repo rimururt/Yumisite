@@ -188,6 +188,7 @@ export default {
 
       if (estadoManutencao.bloqueado) {
         const caminhoPermitido =
+          url.pathname === "/admin" ||
           url.pathname === "/admin.html" ||
           url.pathname === "/manutencao.html" ||
           url.pathname.startsWith("/admin/");
