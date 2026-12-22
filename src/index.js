@@ -12,6 +12,7 @@ import { publicServiceCenterRoute } from "./routes/public_service_center.js";
 import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
+import { maintenanceRoute } from "./routes/maintenance.js";
 
 import {
   siteSettingsRoute,
@@ -51,8 +52,6 @@ export default {
         return await botRoute(request, env);
       }
 
-      // CONTROLE DO BOT NA FADEHOST
-
       if (url.pathname === "/api/admin/bot-control") {
         return await botControlRoute(request, env);
       }
@@ -65,6 +64,8 @@ export default {
         return await auditRoute(request, env);
       }
 
+      // AUTENTICAÇÃO
+
       if (url.pathname.startsWith("/api/auth/")) {
         return await authRoute(request, env);
       }
@@ -72,6 +73,14 @@ export default {
       if (url.pathname.startsWith("/api/public/auth/")) {
         return await publicAuthRoute(request, env);
       }
+
+      // MANUTENÇÃO DO SITE
+
+      if (url.pathname === "/api/admin/maintenance") {
+        return await maintenanceRoute(request, env);
+      }
+
+      // CENTRAL PÚBLICA DE ATENDIMENTO
 
       if (
         url.pathname === "/api/public/service-center" ||
