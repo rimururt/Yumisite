@@ -19,7 +19,7 @@
 </head>
 
 <body>
-  <header class="site-header">
+  <header class="site-header" id="adminHeader" hidden>
     <div class="logo">🌸 Yumi</div>
     <nav class="site-nav">
       <a href="index.html#inicio">Início</a>
@@ -34,8 +34,8 @@
       <span class="admin-label">🌸 CENTRAL DE CONTROLE</span>
       <h1>Painel administrativo</h1>
       <p>
-        Gerencie os recursos da Yumi, acompanhe atividades
-        e organize a administração em um só lugar.
+        Acesse a área administrativa oficial da Yumi
+        usando sua conta autorizada do Discord.
       </p>
 
       <div class="admin-login">
@@ -63,13 +63,13 @@
         </div>
 
         <small>
-          As áreas disponíveis dependem das permissões
-          da sua conta administrativa.
+          Somente integrantes autorizados conseguem acessar
+          as ferramentas administrativas.
         </small>
       </div>
     </section>
 
-    <section class="admin-sections">
+    <section class="admin-sections" id="adminSections" hidden>
       <h2>Central de gerenciamento</h2>
       <p>Selecione uma área para acessar suas ferramentas.</p>
 
@@ -78,10 +78,7 @@
         <article class="admin-card" id="botControlCard">
           <span class="admin-icon">🤖</span>
           <h3>Controle da Yumi</h3>
-          <p>
-            Acompanhe o estado do bot e acesse os controles
-            de funcionamento.
-          </p>
+          <p>Acompanhe o estado do bot e acesse os controles de funcionamento.</p>
           <a class="botao botao-principal" href="admin/bot.html">
             Acessar controle do bot
           </a>
@@ -90,10 +87,7 @@
         <article class="admin-card" id="siteEditorCard">
           <span class="admin-icon">🎨</span>
           <h3>Editor do Site</h3>
-          <p>
-            Organize textos, imagens, banners e conteúdos
-            do site sem precisar editar código.
-          </p>
+          <p>Organize textos, imagens, banners e conteúdos do site sem precisar editar código.</p>
           <a class="botao botao-principal" href="admin/editor.html">
             Acessar editor do site
           </a>
@@ -102,10 +96,7 @@
         <article class="admin-card" id="maintenanceShortcutCard" hidden>
           <span class="admin-icon">🛠️</span>
           <h3>Modo de manutenção</h3>
-          <p>
-            Consulte o estado do site e controle a manutenção
-            durante atualizações.
-          </p>
+          <p>Consulte o estado do site e controle a manutenção durante atualizações.</p>
           <a class="botao botao-principal" href="admin/manutencao.html">
             Gerenciar manutenção
           </a>
@@ -114,10 +105,7 @@
         <article class="admin-card" id="imagesShortcutCard" hidden>
           <span class="admin-icon">🖼️</span>
           <h3>Imagens e banners</h3>
-          <p>
-            Gerencie as imagens e os banners utilizados
-            no site e envie alterações para aprovação.
-          </p>
+          <p>Gerencie as imagens e os banners utilizados no site e envie alterações para aprovação.</p>
           <a class="botao botao-principal" href="admin/imagens.html">
             Gerenciar imagens
           </a>
@@ -126,10 +114,7 @@
         <article class="admin-card" id="approvalShortcutCard" hidden>
           <span class="admin-icon">👑</span>
           <h3>Aprovações do site</h3>
-          <p>
-            Analise as alterações enviadas pela equipe
-            e decida o que será publicado no site público.
-          </p>
+          <p>Analise as alterações enviadas pela equipe e decida o que será publicado no site público.</p>
           <a class="botao botao-principal" href="admin/aprovacoes.html">
             Revisar solicitações
           </a>
@@ -138,10 +123,7 @@
         <article class="admin-card" id="serviceCenterCard" hidden>
           <span class="admin-icon">💌</span>
           <h3>Central de atendimento</h3>
-          <p>
-            Gerencie feedbacks, denúncias, solicitações
-            de suporte e sugestões recebidas.
-          </p>
+          <p>Gerencie feedbacks, denúncias, solicitações de suporte e sugestões recebidas.</p>
           <a class="botao botao-principal" href="admin/atendimento.html">
             Acessar atendimentos
           </a>
@@ -150,10 +132,7 @@
         <article class="admin-card" id="teamShortcutCard" hidden>
           <span class="admin-icon">👥</span>
           <h3>Gerenciamento da equipe</h3>
-          <p>
-            Consulte integrantes e gerencie os cargos
-            administrativos da Yumi.
-          </p>
+          <p>Consulte integrantes e gerencie os cargos administrativos da Yumi.</p>
           <a class="botao botao-principal" href="admin/equipe.html">
             Acessar equipe
           </a>
@@ -162,10 +141,7 @@
         <article class="admin-card" id="logsShortcutCard" hidden>
           <span class="admin-icon">📋</span>
           <h3>Registros e atividades</h3>
-          <p>
-            Consulte os registros enviados pela Yumi
-            e acompanhe atividades dos servidores.
-          </p>
+          <p>Consulte os registros enviados pela Yumi e acompanhe atividades dos servidores.</p>
           <a class="botao botao-principal" href="admin/registros.html">
             Consultar registros
           </a>
@@ -174,10 +150,7 @@
         <article class="admin-card" id="auditShortcutCard" hidden>
           <span class="admin-icon">🔎</span>
           <h3>Auditoria administrativa</h3>
-          <p>
-            Acompanhe alterações e operações realizadas
-            pela equipe no painel.
-          </p>
+          <p>Acompanhe alterações e operações realizadas pela equipe no painel.</p>
           <a class="botao botao-principal" href="admin/auditoria.html">
             Consultar auditoria
           </a>
@@ -186,10 +159,7 @@
         <article class="admin-card" id="settingsCard">
           <span class="admin-icon">⚙️</span>
           <h3>Configurações</h3>
-          <p>
-            Configurações gerais, preferências e opções
-            administrativas do site.
-          </p>
+          <p>Configurações gerais, preferências e opções administrativas do site.</p>
           <a class="botao botao-principal" href="admin/configuracoes.html">
             Acessar configurações
           </a>
@@ -198,7 +168,7 @@
       </div>
     </section>
 
-    <section class="admin-notice">
+    <section class="admin-notice" id="adminNotice" hidden>
       <h2>🌸 Segurança em primeiro lugar</h2>
       <p>
         O acesso às ferramentas é controlado pelo servidor.
@@ -208,7 +178,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="adminFooter" hidden>
     <p>
       © 2026 <strong>Yumi</strong> —
       Central administrativa oficial 🌸
