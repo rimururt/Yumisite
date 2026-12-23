@@ -1,4 +1,3 @@
-
 // YUMISITE — ROTAS DE AUTENTICAÇÃO DISCORD
 
 import {
@@ -327,10 +326,10 @@ async function callbackLogin(request, env) {
     `).bind(usuarioDiscord.id).first();
 
     if (!autorizado || autorizado.active !== 1) {
-      return respostaJSON({
-        sucesso: false,
-        erro: "Esta conta não possui autorização para acessar o painel."
-      }, 403, headers);
+      return redirecionar(
+        "/admin.html?login=sem_acesso",
+        headers
+      );
     }
 
     const cargosResultado = await env.DB.prepare(`
@@ -345,10 +344,10 @@ async function callbackLogin(request, env) {
     const cargos = cargosResultado.results || [];
 
     if (cargos.length === 0) {
-      return respostaJSON({
-        sucesso: false,
-        erro: "Nenhum cargo válido foi atribuído a esta conta."
-      }, 403, headers);
+      return redirecionar(
+        "/admin.html?login=sem_cargo",
+        headers
+      );
     }
 
     const tokenSessao = gerarToken(32);
@@ -418,10 +417,10 @@ async function callbackLogin(request, env) {
     const resultadoSessao = resultados?.[1];
 
     if (resultadoSessao?.meta?.changes !== 1) {
-      return respostaJSON({
-        sucesso: false,
-        erro: "A autorização da conta foi alterada. Entre novamente."
-      }, 403, headers);
+      return redirecionar(
+        "/admin.html?login=sem_acesso",
+        headers
+      );
     }
 
     return redirecionar("/admin.html", {
