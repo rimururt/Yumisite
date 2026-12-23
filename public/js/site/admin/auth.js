@@ -1,7 +1,45 @@
-
 // YUMISITE — AUTENTICAÇÃO DO PAINEL
 
 const TEMPO_LIMITE = 10000;
+
+// VISUAL DO AVISO DE ACESSO
+
+function instalarEstiloAviso() {
+  if (document.getElementById("yumi-login-error-style")) {
+    return;
+  }
+
+  const estilo = document.createElement("style");
+
+  estilo.id = "yumi-login-error-style";
+
+  estilo.textContent = `
+    .admin-login #loginStatus.login-error {
+      margin: 16px 0;
+      padding: 17px;
+      border: 1px solid #efbfd0;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #fff1f5, #fff8fb);
+      color: #a33f65;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.7;
+      text-align: left;
+      box-shadow: 0 5px 18px rgba(163, 63, 101, .08);
+    }
+
+    .admin-login #loginStatus.login-error::before {
+      content: "🔒 Acesso não autorizado";
+      display: block;
+      margin-bottom: 7px;
+      color: #a33f65;
+      font-size: 15px;
+      font-weight: 800;
+    }
+  `;
+
+  document.head.appendChild(estilo);
+}
 
 export function obterMensagemLogin() {
   const parametros = new URLSearchParams(
@@ -14,8 +52,18 @@ export function obterMensagemLogin() {
 
   const mensagens = {
     cancelado: "O login com Discord foi cancelado.",
-    indisponivel: "O Discord demorou para responder. Tente entrar novamente.",
-    erro: "Não foi possível concluir o login. Tente novamente."
+
+    indisponivel:
+      "O Discord demorou para responder. Tente entrar novamente.",
+
+    erro:
+      "Não foi possível concluir o login. Tente novamente.",
+
+    sem_acesso:
+      "Sua conta Discord foi identificada, mas ainda não tem autorização para acessar o painel. Solicite à administração que libere seu acesso.",
+
+    sem_cargo:
+      "Sua conta está cadastrada, mas ainda não possui um cargo válido no painel. Solicite à administração que atribua seu cargo."
   };
 
   parametros.delete("login");
@@ -88,6 +136,8 @@ export function configurarAutenticacao({
   verificarUsuario,
   desconectarUsuario
 }) {
+  instalarEstiloAviso();
+
   const mensagemRetorno = obterMensagemLogin();
 
   let verificacaoEmAndamento = false;
@@ -95,6 +145,20 @@ export function configurarAutenticacao({
 
   let versaoAutenticacao = 0;
   let controladorVerificacao = null;
+
+  function exibirMensagem(texto, erro = false) {
+    desconectarUsuario(texto);
+
+    if (erro && loginStatus) {
+      loginStatus.classList.add("login-error");
+    } else if (loginStatus) {
+      loginStatus.classList.remove("login-error");
+    }
+  }
+
+  if (mensagemRetorno) {
+    exibirMensagem(mensagemRetorno, true);
+  }
 
   function invalidarVerificacao() {
     versaoAutenticacao++;
@@ -122,7 +186,8 @@ export function configurarAutenticacao({
       TEMPO_LIMITE
     );
 
-    loginStatus.textContent = "Verificando autenticação...";
+    loginStatus.textContent =
+      "Verificando autenticação...";
 
     if (botaoLogin) {
       botaoLogin.disabled = true;
@@ -158,21 +223,23 @@ export function configurarAutenticacao({
       }
 
       if (!resposta.ok && resposta.status >= 500) {
-        desconectarUsuario(
+        exibirMensagem(
           mensagemRetorno ||
-          mensagemErroServidor(resposta.status)
+          mensagemErroServidor(resposta.status),
+          Boolean(mensagemRetorno)
         );
 
         return;
       }
 
-      desconectarUsuario(
+      exibirMensagem(
         mensagemRetorno ||
         (
           resposta.ok && !dados
             ? "O servidor retornou dados inválidos. Tente novamente."
             : "Entre com sua conta Discord para acessar o painel."
-        )
+        ),
+        Boolean(mensagemRetorno)
       );
 
     } catch (erro) {
@@ -182,12 +249,13 @@ export function configurarAutenticacao({
 
       console.error("Erro ao verificar sessão:", erro);
 
-      desconectarUsuario(
+      exibirMensagem(
         mensagemRetorno ||
         mensagemDeErro(
           erro,
           "Não foi possível verificar o acesso. Verifique sua conexão e tente novamente."
-        )
+        ),
+        Boolean(mensagemRetorno)
       );
 
     } finally {
@@ -268,7 +336,7 @@ export function configurarAutenticacao({
           );
         }
 
-        desconectarUsuario(
+        exibirMensagem(
           "Você saiu da sua conta Discord."
         );
 
@@ -279,7 +347,7 @@ export function configurarAutenticacao({
 
         console.error("Erro ao encerrar sessão:", erro);
 
-        desconectarUsuario(
+        exibirMensagem(
           "Não foi possível confirmar o encerramento da sessão no servidor. O painel foi ocultado neste navegador. Entre novamente para verificar o acesso."
         );
 
