@@ -600,13 +600,50 @@ async function removerIntegranteInterno(
 
   const discordId = dados.discord_id.trim();
 
+  if (discordId === usuario.discord_id) {
+    return resposta({
+      sucesso: false,
+      erro: "Você não pode remover sua própria conta por esta função."
+    }, 403);
+  }
+
   try {
     const resultado = await env.DB.batch([
       env.DB.prepare(`
-        UPDATE admin_users
-        SET active = 0
+        DELETE FROM admin_sessions
         WHERE discord_id = ?
-          AND active = 1
+          AND EXISTS (
+            SELECT 1
+            FROM admin_users
+            WHERE discord_id = ?
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM admin_user_roles
+            WHERE discord_id = ?
+              AND role_key IN ('fundador', 'desenvolvedor')
+          )
+      `).bind(discordId, discordId, discordId),
+
+      env.DB.prepare(`
+        DELETE FROM admin_user_roles
+        WHERE discord_id = ?
+          AND EXISTS (
+            SELECT 1
+            FROM admin_users
+            WHERE discord_id = ?
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM admin_user_roles
+            WHERE discord_id = ?
+              AND role_key IN ('fundador', 'desenvolvedor')
+          )
+      `).bind(discordId, discordId, discordId),
+
+      env.DB.prepare(`
+        DELETE FROM admin_users
+        WHERE discord_id = ?
           AND NOT EXISTS (
             SELECT 1
             FROM admin_user_roles
@@ -622,35 +659,40 @@ async function removerIntegranteInterno(
           target_id,
           details
         )
-        SELECT ?, 'team.member_removed', ?, ?
+        SELECT ?, 'team.member_permanently_removed', ?, ?
         WHERE changes() = 1
       `).bind(
         usuario.discord_id,
         discordId,
         JSON.stringify({
-          metodo: "desativacao"
+          metodo: "exclusao_definitiva",
+          sessoes_revogadas: true,
+          cargos_removidos: true
         })
       )
     ]);
 
-    if (resultado?.[0]?.meta?.changes !== 1) {
+    if (resultado?.[2]?.meta?.changes !== 1) {
       return resposta({
         sucesso: false,
-        erro: "Integrante inexistente, já desativado ou protegido."
+        erro: "Integrante não encontrado ou protegido contra remoção."
       }, 409);
     }
 
     return resposta({
       sucesso: true,
-      mensagem: "Integrante removido da equipe."
+      mensagem: "Integrante excluído definitivamente. Todos os acessos foram revogados."
     });
 
   } catch (erro) {
-    console.error("Erro ao remover integrante:", erro);
+    console.error(
+      "Erro ao excluir integrante definitivamente:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
-      erro: "Não foi possível remover o integrante."
+      erro: "Não foi possível excluir o integrante."
     }, 500);
   }
 }
