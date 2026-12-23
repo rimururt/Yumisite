@@ -72,6 +72,16 @@ function redirecionarParaLogin(url) {
   );
 }
 
+async function verificarAcessoEquipe(request, env) {
+  try {
+    const usuario = await verificarSessao(request, env);
+    return possuiAcesso(usuario);
+  } catch (erro) {
+    console.error("Erro ao verificar acesso da equipe:", erro);
+    return false;
+  }
+}
+
 async function verificarManutencao(request, env) {
   try {
     const configuracao = await env.DB.prepare(`
@@ -185,6 +195,23 @@ export default {
         return await maintenanceRoute(request, env);
       }
 
+      // PROTEÇÃO DAS PÁGINAS INTERNAS DA EQUIPE
+      // Funciona tanto com manutenção ativa quanto inativa.
+
+      const caminhoPainel =
+        url.pathname.startsWith("/admin/");
+
+      if (caminhoPainel) {
+        const autorizado = await verificarAcessoEquipe(
+          request,
+          env
+        );
+
+        if (!autorizado) {
+          return redirecionarParaLogin(url);
+        }
+      }
+
       // VERIFICAÇÃO DO MODO DE MANUTENÇÃO
 
       const estadoManutencao = await verificarManutencao(
@@ -197,9 +224,6 @@ export default {
           url.pathname === "/admin" ||
           url.pathname === "/admin.html";
 
-        const caminhoPainel =
-          url.pathname.startsWith("/admin/");
-
         const paginaManutencao =
           url.pathname === "/manutencao.html";
 
@@ -209,18 +233,16 @@ export default {
         const paginaHTML =
           /\.html?$/i.test(url.pathname);
 
-        // LOGIN: permitido para que a equipe possa se autenticar.
+        // LOGIN: permitido para a equipe se autenticar.
 
         if (caminhoLogin) {
-          // Continua para o carregamento do admin.
+          // Continua para carregar o login.
         }
 
-        // PÁGINAS INTERNAS: somente equipe autorizada.
+        // PÁGINAS INTERNAS: já foram verificadas acima.
 
         else if (caminhoPainel) {
-          if (!estadoManutencao.autorizado) {
-            return redirecionarParaLogin(url);
-          }
+          // Continua somente para equipe autorizada.
         }
 
         // PÁGINA DE MANUTENÇÃO.
@@ -232,7 +254,7 @@ export default {
         // ARQUIVOS ESTÁTICOS: CSS, JS, imagens e fontes.
 
         else if (arquivoEstatico && !paginaHTML) {
-          // Permitidos para carregar a tela de login e manutenção.
+          // Permitidos para carregar login e manutenção.
         }
 
         // APIs: somente rotas administrativas para equipe autorizada.
