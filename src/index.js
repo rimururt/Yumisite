@@ -65,6 +65,13 @@ function respostaManutencaoAPI() {
   });
 }
 
+function redirecionarParaLogin(url) {
+  return Response.redirect(
+    new URL("/admin", url.origin),
+    302
+  );
+}
+
 async function verificarManutencao(request, env) {
   try {
     const configuracao = await env.DB.prepare(`
@@ -76,7 +83,8 @@ async function verificarManutencao(request, env) {
 
     if (!configuracao || configuracao.enabled !== 1) {
       return {
-        bloqueado: false
+        bloqueado: false,
+        autorizado: false
       };
     }
 
@@ -91,14 +99,9 @@ async function verificarManutencao(request, env) {
       );
     }
 
-    if (possuiAcesso(usuario)) {
-      return {
-        bloqueado: false
-      };
-    }
-
     return {
-      bloqueado: true
+      bloqueado: true,
+      autorizado: possuiAcesso(usuario)
     };
 
   } catch (erro) {
@@ -108,7 +111,8 @@ async function verificarManutencao(request, env) {
     );
 
     return {
-      bloqueado: true
+      bloqueado: true,
+      autorizado: false
     };
   }
 }
@@ -152,6 +156,8 @@ export default {
     try {
       const url = new URL(request.url);
 
+      // STATUS
+
       if (url.pathname === "/api/status") {
         return await statusRoute(env);
       }
@@ -160,7 +166,7 @@ export default {
         return await statsRoute(env);
       }
 
-      // AUTENTICAÇÃO
+      // AUTENTICAÇÃO DISCORD
 
       if (url.pathname.startsWith("/api/auth/")) {
         return await authRoute(request, env);
@@ -187,11 +193,15 @@ export default {
       );
 
       if (estadoManutencao.bloqueado) {
-        const caminhoPermitido =
+        const caminhoLogin =
           url.pathname === "/admin" ||
-          url.pathname === "/admin.html" ||
-          url.pathname === "/manutencao.html" ||
+          url.pathname === "/admin.html";
+
+        const caminhoPainel =
           url.pathname.startsWith("/admin/");
+
+        const paginaManutencao =
+          url.pathname === "/manutencao.html";
 
         const arquivoEstatico =
           /\.[a-zA-Z0-9]+$/.test(url.pathname);
@@ -199,13 +209,51 @@ export default {
         const paginaHTML =
           /\.html?$/i.test(url.pathname);
 
-        if (
-          url.pathname.startsWith("/api/") ||
-          (
-            !caminhoPermitido &&
-            (!arquivoEstatico || paginaHTML)
-          )
-        ) {
+        // LOGIN: permitido para que a equipe possa se autenticar.
+
+        if (caminhoLogin) {
+          // Continua para o carregamento do admin.
+        }
+
+        // PÁGINAS INTERNAS: somente equipe autorizada.
+
+        else if (caminhoPainel) {
+          if (!estadoManutencao.autorizado) {
+            return redirecionarParaLogin(url);
+          }
+        }
+
+        // PÁGINA DE MANUTENÇÃO.
+
+        else if (paginaManutencao) {
+          // Permitida.
+        }
+
+        // ARQUIVOS ESTÁTICOS: CSS, JS, imagens e fontes.
+
+        else if (arquivoEstatico && !paginaHTML) {
+          // Permitidos para carregar a tela de login e manutenção.
+        }
+
+        // APIs: somente rotas administrativas para equipe autorizada.
+
+        else if (url.pathname.startsWith("/api/")) {
+          const apiAdministrativa =
+            url.pathname.startsWith("/api/admin/") ||
+            url.pathname === "/api/team" ||
+            url.pathname === "/api/bot/stats";
+
+          if (
+            !apiAdministrativa ||
+            !estadoManutencao.autorizado
+          ) {
+            return respostaManutencaoAPI();
+          }
+        }
+
+        // TODO O RESTANTE DO SITE FICA BLOQUEADO.
+
+        else {
           return await bloquearDuranteManutencao(
             request,
             env
