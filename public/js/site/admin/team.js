@@ -425,7 +425,6 @@ export function inicializarEquipe({
         );
 
         // REMOVER CARGO
-        // Não permitir remover o último cargo.
 
         if (integrante.cargos.length > 1) {
           integrante.cargos.forEach(cargo => {
@@ -466,7 +465,9 @@ export function inicializarEquipe({
         // ATIVAR OU DESATIVAR
 
         const botaoStatus = criarBotaoAcao(
-          integrante.ativo ? "Desativar integrante" : "Ativar integrante",
+          integrante.ativo
+            ? "Desativar integrante"
+            : "Ativar integrante",
           async () => {
             const novoStatus = !integrante.ativo;
 
@@ -491,7 +492,8 @@ export function inicializarEquipe({
           }
         );
 
-        botaoStatus.disabled = protegido && integrante.ativo;
+        botaoStatus.disabled =
+          protegido && integrante.ativo;
 
         if (protegido && integrante.ativo) {
           botaoStatus.title =
@@ -504,12 +506,13 @@ export function inicializarEquipe({
         acoes.appendChild(botaoStatus);
 
         // REMOVER DA EQUIPE
+        // Desativa a conta e preserva os cargos.
 
         const botaoRemover = criarBotaoAcao(
           "Remover da equipe",
           async () => {
             const confirmado = confirm(
-              `Deseja realmente remover ${integrante.nome} da equipe? A conta será desativada e os cargos serão preservados.`
+              `Deseja realmente remover ${integrante.nome} da equipe?\n\nA conta será desativada e os cargos serão preservados.`
             );
 
             if (!confirmado) return;
@@ -534,6 +537,44 @@ export function inicializarEquipe({
 
         acoes.appendChild(botaoRemover);
 
+        // EXCLUIR DEFINITIVAMENTE
+        // Apaga cadastro, cargos e sessões.
+
+        const botaoExcluir = criarBotaoAcao(
+          "Excluir definitivamente",
+          async () => {
+            const primeiraConfirmacao = confirm(
+              `ATENÇÃO!\n\nDeseja excluir definitivamente ${integrante.nome}?\n\nO cadastro, todos os cargos e as sessões de acesso serão apagados. Essa ação não poderá ser desfeita.`
+            );
+
+            if (!primeiraConfirmacao) return;
+
+            const segundaConfirmacao = confirm(
+              `Confirme novamente: excluir permanentemente ${integrante.nome}?`
+            );
+
+            if (!segundaConfirmacao) return;
+
+            await executarAcaoEquipe(
+              "DELETE",
+              {
+                discord_id: integrante.id,
+                permanent: true
+              },
+              "Excluindo integrante definitivamente..."
+            );
+          }
+        );
+
+        botaoExcluir.disabled = protegido;
+
+        if (protegido) {
+          botaoExcluir.title =
+            "Integrantes com cargos protegidos não podem ser excluídos.";
+        }
+
+        acoes.appendChild(botaoExcluir);
+
         card.appendChild(acoes);
       }
 
@@ -547,6 +588,7 @@ export function inicializarEquipe({
     if (!teamPanel) return;
 
     const podeListar = possuiPermissao("team.manage");
+
     const possuiPermissaoAtribuir =
       possuiPermissao("roles.assign");
 
