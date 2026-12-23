@@ -586,6 +586,87 @@ async function alterarStatus(request, env) {
   }
 }
 
+// REMOÇÃO COMUM: DESATIVA E PRESERVA OS CARGOS
+
+async function desativarIntegranteInterno(
+  env,
+  usuario,
+  dados
+) {
+  if (!idDiscordValido(dados.discord_id)) {
+    return resposta({
+      sucesso: false,
+      erro: "ID Discord inválido."
+    }, 400);
+  }
+
+  const discordId = dados.discord_id.trim();
+
+  if (discordId === usuario.discord_id) {
+    return resposta({
+      sucesso: false,
+      erro: "Você não pode remover sua própria conta."
+    }, 403);
+  }
+
+  try {
+    const resultado = await env.DB.batch([
+      env.DB.prepare(`
+        UPDATE admin_users
+        SET active = 0
+        WHERE discord_id = ?
+          AND active = 1
+          AND NOT EXISTS (
+            SELECT 1
+            FROM admin_user_roles
+            WHERE discord_id = ?
+              AND role_key IN ('fundador', 'desenvolvedor')
+          )
+      `).bind(discordId, discordId),
+
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          actor_id,
+          action,
+          target_id,
+          details
+        )
+        SELECT ?, 'team.member_deactivated', ?, ?
+        WHERE changes() = 1
+      `).bind(
+        usuario.discord_id,
+        discordId,
+        JSON.stringify({
+          metodo: "remocao_da_equipe",
+          cargos_preservados: true
+        })
+      )
+    ]);
+
+    if (resultado?.[0]?.meta?.changes !== 1) {
+      return resposta({
+        sucesso: false,
+        erro: "Integrante não encontrado, já desativado ou protegido."
+      }, 409);
+    }
+
+    return resposta({
+      sucesso: true,
+      mensagem: "Integrante removido da equipe. O cadastro e os cargos foram preservados."
+    });
+
+  } catch (erro) {
+    console.error("Erro ao desativar integrante:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível remover o integrante."
+    }, 500);
+  }
+}
+
+// EXCLUSÃO DEFINITIVA
+
 async function removerIntegranteInterno(
   env,
   usuario,
@@ -603,7 +684,7 @@ async function removerIntegranteInterno(
   if (discordId === usuario.discord_id) {
     return resposta({
       sucesso: false,
-      erro: "Você não pode remover sua própria conta por esta função."
+      erro: "Você não pode excluir sua própria conta."
     }, 403);
   }
 
@@ -697,6 +778,8 @@ async function removerIntegranteInterno(
   }
 }
 
+// REMOVER CARGO
+
 async function removerCargoInterno(
   env,
   usuario,
@@ -783,6 +866,8 @@ async function removerCargoInterno(
   }
 }
 
+// ROTA PRINCIPAL
+
 export async function teamRoute(request, env) {
   const url = new URL(request.url);
 
@@ -825,7 +910,15 @@ export async function teamRoute(request, env) {
       );
     }
 
-    return removerIntegranteInterno(
+    if (dados.permanent === true) {
+      return removerIntegranteInterno(
+        env,
+        acesso.usuario,
+        dados
+      );
+    }
+
+    return desativarIntegranteInterno(
       env,
       acesso.usuario,
       dados
