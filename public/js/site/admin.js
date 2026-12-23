@@ -43,6 +43,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const userName = document.getElementById("userName");
   const userRole = document.getElementById("userRole");
 
+  // ELEMENTOS PRINCIPAIS DO PAINEL
+
+  const adminHeader = document.getElementById("adminHeader");
+  const adminSections = document.getElementById("adminSections");
+  const adminNotice = document.getElementById("adminNotice");
+  const adminFooter = document.getElementById("adminFooter");
+
   if (
     !botaoLogin ||
     !botaoLogout ||
@@ -51,7 +58,9 @@ document.addEventListener("DOMContentLoaded", () => {
     !userName ||
     !userRole
   ) {
-    console.error("Elementos essenciais do painel administrativo não encontrados.");
+    console.error(
+      "Elementos essenciais do painel administrativo não encontrados."
+    );
     return;
   }
 
@@ -166,6 +175,22 @@ document.addEventListener("DOMContentLoaded", () => {
   let recursos = null;
   let imagens = null;
 
+  // CONTROLE DE VISIBILIDADE
+
+  function ocultarPainelAdministrativo() {
+    if (adminHeader) adminHeader.hidden = true;
+    if (adminSections) adminSections.hidden = true;
+    if (adminNotice) adminNotice.hidden = true;
+    if (adminFooter) adminFooter.hidden = true;
+  }
+
+  function mostrarPainelAdministrativo() {
+    if (adminHeader) adminHeader.hidden = false;
+    if (adminSections) adminSections.hidden = false;
+    if (adminNotice) adminNotice.hidden = false;
+    if (adminFooter) adminFooter.hidden = false;
+  }
+
   function possuiPermissao(permissao) {
     return (
       Array.isArray(usuarioAtual?.permissoes) &&
@@ -243,10 +268,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // USUÁRIO DESCONECTADO
+
   function mostrarDesconectado(mensagem) {
     usuarioAtual = null;
     versaoSessao++;
 
+    ocultarPainelAdministrativo();
     ocultarAtalhos();
 
     equipe?.invalidar();
@@ -276,6 +304,8 @@ document.addEventListener("DOMContentLoaded", () => {
       "Sua sessão expirou ou não está mais autorizada. Entre novamente."
     );
   }
+
+  // INICIALIZAÇÃO DOS MÓDULOS
 
   equipe = inicializarEquipe({
     elementos: elementosEquipe,
@@ -329,6 +359,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // USUÁRIO AUTENTICADO
+
   function mostrarConectado(usuario) {
     if (!usuario || typeof usuario !== "object") {
       mostrarDesconectado("Dados da conta inválidos.");
@@ -372,6 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
     botaoLogout.hidden = false;
     botaoLogout.disabled = false;
 
+    mostrarPainelAdministrativo();
     atualizarAtalhos();
 
     equipe.configurar();
@@ -382,6 +415,15 @@ document.addEventListener("DOMContentLoaded", () => {
     recursos?.configurar();
     imagens?.configurar();
   }
+
+  // ESTADO INICIAL: SOMENTE LOGIN
+
+  ocultarPainelAdministrativo();
+  ocultarAtalhos();
+
+  loginStatus.textContent = "Verificando autenticação...";
+
+  // AUTENTICAÇÃO DISCORD
 
   configurarAutenticacao({
     botaoLogin,
