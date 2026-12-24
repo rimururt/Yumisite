@@ -3,6 +3,12 @@ import { verificarSessao } from "../utils/discord_auth.js";
 
 const CARGOS_PROTEGIDOS = new Set(["fundador", "desenvolvedor"]);
 
+const CARGOS_SOLICITANTES = new Set([
+  "admin_site",
+  "desenvolvedor",
+  "fundador"
+]);
+
 const PERMISSOES_PERMITIDAS = new Set([
   "panel.access",
   "logs.view",
@@ -73,13 +79,13 @@ function validarPermissoesDoCargo(roleKey, cargo) {
 
   if (
     cargo.permissions.includes("roles.request") &&
-    roleKey !== "admin_site"
+    !CARGOS_SOLICITANTES.has(roleKey)
   ) {
     return false;
   }
 
   if (
-    roleKey === "admin_site" &&
+    CARGOS_SOLICITANTES.has(roleKey) &&
     !cargo.permissions.includes("roles.request")
   ) {
     return false;
@@ -161,41 +167,14 @@ function ehFundadorAutorizado(sessao, env) {
     idsFundadores(env).includes(String(sessao.discord_id));
 }
 
-function verificarEstado(env, id, status, ator) {
-  return env.DB.prepare(`
-    INSERT INTO role_change_requests (
-      id,
-      request_type,
-      role_key,
-      request_data,
-      status,
-      requested_by
-    )
-    SELECT
-      COALESCE(
-        (SELECT id FROM role_change_requests WHERE id = ?),
-        -1
-      ),
-      'create',
-      '__guard__',
-      '{}',
-      'INVALID',
-      '__guard__'
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM role_change_requests
-      WHERE id = ?
-        AND status = ?
-        AND COALESCE(reviewed_by, '') = ?
-    )
-  `).bind(id, id, status, ator);
-}
-
 async function listar(request, env, sessao) {
   const fundador = ehFundadorAutorizado(sessao, env);
 
   if (!fundador && !temPermissao(sessao, "roles.request")) {
-    return resposta({ sucesso: false, erro: "Sem permissão." }, 403);
+    return resposta({
+      sucesso: false,
+      erro: "Você não tem permissão para visualizar solicitações de cargos."
+    }, 403);
   }
 
   const resultado = await env.DB.prepare(`
@@ -256,7 +235,7 @@ async function solicitar(request, env, sessao) {
   if (!temPermissao(sessao, "roles.request")) {
     return resposta({
       sucesso: false,
-      erro: "Sem permissão para solicitar alterações."
+      erro: "Você não tem permissão para enviar solicitações de alterações de cargos. Somente Administradores do Site, Desenvolvedores e Fundadores podem solicitar."
     }, 403);
   }
 
@@ -298,7 +277,7 @@ async function solicitar(request, env, sessao) {
   if (!validarPermissoesDoCargo(role_key, cargo)) {
     return resposta({
       sucesso: false,
-      erro: "A permissão de solicitar cargos é exclusiva do Administrador do Site."
+      erro: "A permissão de solicitar alterações só pode ser atribuída a Administrador do Site, Desenvolvedor e Fundador."
     }, 400);
   }
 
@@ -384,7 +363,7 @@ async function solicitar(request, env, sessao) {
 
     return resposta({
       sucesso: true,
-      mensagem: "Solicitação enviada para análise.",
+      mensagem: "Solicitação enviada para análise de um Fundador.",
       id: pedidoCriado?.id ?? null
     }, 201);
 
@@ -410,11 +389,41 @@ async function solicitar(request, env, sessao) {
   }
 }
 
+function verificarEstado(env, id, status, ator) {
+  return env.DB.prepare(`
+    INSERT INTO role_change_requests (
+      id,
+      request_type,
+      role_key,
+      request_data,
+      status,
+      requested_by
+    )
+    SELECT
+      COALESCE(
+        (SELECT id FROM role_change_requests WHERE id = ?),
+        -1
+      ),
+      'create',
+      '__guard__',
+      '{}',
+      'INVALID',
+      '__guard__'
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM role_change_requests
+      WHERE id = ?
+        AND status = ?
+        AND COALESCE(reviewed_by, '') = ?
+    )
+  `).bind(id, id, status, ator);
+}
+
 async function revisar(request, env, sessao) {
   if (!ehFundadorAutorizado(sessao, env)) {
     return resposta({
       sucesso: false,
-      erro: "Apenas fundadores autorizados podem revisar solicitações."
+      erro: "Apenas fundadores autorizados podem aprovar ou rejeitar solicitações."
     }, 403);
   }
 
@@ -548,7 +557,7 @@ async function revisar(request, env, sessao) {
     if (!validarPermissoesDoCargo(roleKey, cargo)) {
       return resposta({
         sucesso: false,
-        erro: "A permissão de solicitar cargos é exclusiva do Administrador do Site."
+        erro: "A permissão de solicitar alterações só pode ser atribuída a Administrador do Site, Desenvolvedor e Fundador."
       }, 400);
     }
 
