@@ -53,17 +53,19 @@ function normalizarCargo(dados) {
 
   if (!display_name) return null;
 
-  const permissoesRecebidas = Array.isArray(dados.permissions)
+  const recebidas = Array.isArray(dados.permissions)
     ? dados.permissions.map(item => texto(item, 100))
     : [];
 
-  if (permissoesRecebidas.some(item => !PERMISSOES_PERMITIDAS.has(item))) {
+  if (recebidas.some(item => !PERMISSOES_PERMITIDAS.has(item))) {
     return null;
   }
 
-  const permissions = [...new Set(permissoesRecebidas)];
-
-  return { display_name, description, permissions };
+  return {
+    display_name,
+    description,
+    permissions: [...new Set(recebidas)]
+  };
 }
 
 async function lerJson(request) {
@@ -139,18 +141,41 @@ function ehFundadorAutorizado(sessao, env) {
     idsFundadores(env).includes(String(sessao.discord_id));
 }
 
-async function registrarAuditoria(env, atorId, acao, alvoId, detalhes) {
-  await env.DB.prepare(`
-    INSERT INTO admin_audit_logs (
-      actor_id, action, target_id, details
+/*
+ * Se o estado esperado não existir, esta instrução provoca
+ * uma violação de constraint ou de chave primária.
+ *
+ * Como é executada dentro de DB.batch(), o lote inteiro
+ * é revertido quando a verificação falha.
+ */
+function verificarEstado(env, id, status, ator) {
+  return env.DB.prepare(`
+    INSERT INTO role_change_requests (
+      id,
+      request_type,
+      role_key,
+      request_data,
+      status,
+      requested_by
     )
-    VALUES (?, ?, ?, ?)
-  `).bind(
-    String(atorId),
-    texto(acao, 100),
-    alvoId ? String(alvoId) : null,
-    JSON.stringify(detalhes ?? {})
-  ).run();
+    SELECT
+      COALESCE(
+        (SELECT id FROM role_change_requests WHERE id = ?),
+        -1
+      ),
+      'create',
+      '__guard__',
+      '{}',
+      'INVALID',
+      '__guard__'
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM role_change_requests
+      WHERE id = ?
+        AND status = ?
+        AND COALESCE(reviewed_by, '') = ?
+    )
+  `).bind(id, id, status, ator);
 }
 
 async function listar(request, env, sessao) {
@@ -244,7 +269,10 @@ async function solicitar(request, env, sessao) {
   }
 
   if (tipo !== "delete" && !cargo) {
-    return resposta({ sucesso: false, erro: "Dados do cargo inválidos." }, 400);
+    return resposta({
+      sucesso: false,
+      erro: "Dados do cargo inválidos."
+    }, 400);
   }
 
   const existente = await env.DB.prepare(`
@@ -277,36 +305,64 @@ async function solicitar(request, env, sessao) {
   }
 
   try {
-    const insercao = await env.DB.prepare(`
-      INSERT INTO role_change_requests (
-        request_type, role_key, request_data, requested_by
+    const ator = String(sessao.discord_id);
+    const requestData = JSON.stringify(
+      tipo === "delete" ? {} : cargo
+    );
+
+    /*
+     * Solicitação e auditoria são gravadas juntas.
+     * Se qualquer instrução falhar, DB.batch reverte ambas.
+     */
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO role_change_requests (
+          request_type,
+          role_key,
+          request_data,
+          requested_by
+        )
+        VALUES (?, ?, ?, ?)
+      `).bind(tipo, role_key, requestData, ator),
+
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          actor_id,
+          action,
+          target_id,
+          details
+        )
+        SELECT
+          ?,
+          'role.request.created',
+          CAST(id AS TEXT),
+          ?
+        FROM role_change_requests
+        WHERE role_key = ?
+          AND requested_by = ?
+          AND status = 'pendente'
+      `).bind(
+        ator,
+        JSON.stringify({ tipo, role_key }),
+        role_key,
+        ator
       )
-      VALUES (?, ?, ?, ?)
-    `).bind(
-      tipo,
-      role_key,
-      JSON.stringify(tipo === "delete" ? {} : cargo),
-      String(sessao.discord_id)
-    ).run();
+    ]);
 
-    const id = insercao.meta?.last_row_id ?? null;
-
-    try {
-      await registrarAuditoria(
-        env,
-        sessao.discord_id,
-        "role.request.created",
-        id,
-        { tipo, role_key }
-      );
-    } catch (erro) {
-      console.error("Erro ao registrar solicitação:", erro);
-    }
+    const pedidoCriado = await env.DB.prepare(`
+      SELECT id
+      FROM role_change_requests
+      WHERE role_key = ?
+        AND requested_by = ?
+        AND status = 'pendente'
+      ORDER BY id DESC
+      LIMIT 1
+    `).bind(role_key, ator).first();
 
     return resposta({
       sucesso: true,
       mensagem: "Solicitação enviada para análise.",
-      id
+      id: pedidoCriado?.id ?? null
     }, 201);
 
   } catch (erro) {
@@ -397,32 +453,6 @@ async function revisar(request, env, sessao) {
     return resposta({ sucesso: false, erro: "Dados corrompidos." }, 400);
   }
 
-  /*
-   * Esta instrução força erro de chave primária caso
-   * a etapa imediatamente anterior não tenha alterado
-   * exatamente uma linha.
-   *
-   * Como tudo roda em DB.batch(), o erro reverte o lote.
-   */
-  const exigirUmaAlteracao = env.DB.prepare(`
-    INSERT INTO role_change_requests (
-      id,
-      request_type,
-      role_key,
-      request_data,
-      requested_by
-    )
-    SELECT
-      id,
-      request_type,
-      role_key,
-      request_data,
-      requested_by
-    FROM role_change_requests
-    WHERE id = ?
-      AND changes() <> 1
-  `).bind(id);
-
   try {
     if (decisao === "rejeitada") {
       await env.DB.batch([
@@ -437,7 +467,7 @@ async function revisar(request, env, sessao) {
             AND requested_by <> ?
         `).bind(ator, nota, id, ator),
 
-        exigirUmaAlteracao,
+        verificarEstado(env, id, "rejeitada", ator),
 
         env.DB.prepare(`
           INSERT INTO admin_audit_logs (
@@ -483,8 +513,6 @@ async function revisar(request, env, sessao) {
     }
 
     const comandos = [];
-
-    // 1. Aplica a alteração no cargo.
 
     if (pedido.request_type === "create") {
       comandos.push(env.DB.prepare(`
@@ -551,25 +579,65 @@ async function revisar(request, env, sessao) {
       `).bind(roleKey, roleKey, id, ator));
     }
 
-    // 2. Aprova somente se a alteração do cargo funcionou.
+    /*
+     * A aprovação só acontece se o cargo estiver no estado
+     * esperado depois da primeira instrução.
+     */
+    let condicaoCargo;
 
-    comandos.push(env.DB.prepare(`
-      UPDATE role_change_requests
-      SET status = 'aprovada',
-          reviewed_by = ?,
-          review_note = ?,
-          reviewed_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-        AND status = 'pendente'
-        AND requested_by <> ?
-        AND changes() = 1
-    `).bind(ator, nota, id, ator));
+    if (pedido.request_type === "delete") {
+      condicaoCargo = `
+        NOT EXISTS (
+          SELECT 1 FROM admin_roles WHERE role_key = ?
+        )
+      `;
+    } else {
+      condicaoCargo = `
+        EXISTS (
+          SELECT 1
+          FROM admin_roles
+          WHERE role_key = ?
+            AND display_name = ?
+            AND description = ?
+        )
+      `;
+    }
 
-    // 3. Obriga o lote a falhar se a aprovação não aconteceu.
+    if (pedido.request_type === "delete") {
+      comandos.push(env.DB.prepare(`
+        UPDATE role_change_requests
+        SET status = 'aprovada',
+            reviewed_by = ?,
+            review_note = ?,
+            reviewed_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+          AND status = 'pendente'
+          AND requested_by <> ?
+          AND ${condicaoCargo}
+      `).bind(ator, nota, id, ator, roleKey));
+    } else {
+      comandos.push(env.DB.prepare(`
+        UPDATE role_change_requests
+        SET status = 'aprovada',
+            reviewed_by = ?,
+            review_note = ?,
+            reviewed_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+          AND status = 'pendente'
+          AND requested_by <> ?
+          AND ${condicaoCargo}
+      `).bind(
+        ator,
+        nota,
+        id,
+        ator,
+        roleKey,
+        cargo.display_name,
+        cargo.description
+      ));
+    }
 
-    comandos.push(exigirUmaAlteracao);
-
-    // 4. Atualiza as permissões dentro da mesma transação.
+    comandos.push(verificarEstado(env, id, "aprovada", ator));
 
     if (pedido.request_type !== "delete") {
       comandos.push(env.DB.prepare(`
@@ -601,8 +669,6 @@ async function revisar(request, env, sessao) {
         `).bind(roleKey, permissao, id, ator));
       }
     }
-
-    // 5. Auditoria também faz parte do lote.
 
     comandos.push(env.DB.prepare(`
       INSERT INTO admin_audit_logs (
