@@ -13,7 +13,8 @@ const PERMISSOES = [
   ["suggestions.manage", "Gerenciar sugestões"],
   ["site.monitor", "Monitorar o site"],
   ["site.settings", "Gerenciar configurações do site"],
-  ["technical.manage", "Gerenciar recursos técnicos"]
+  ["technical.manage", "Gerenciar recursos técnicos"],
+  ["roles.request", "Solicitar alterações de cargos"]
 ];
 
 const STATUS = {
