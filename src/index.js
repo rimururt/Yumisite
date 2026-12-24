@@ -1,5 +1,4 @@
 
-
 // YUMISITE — SERVIDOR PRINCIPAL
 
 import { statusRoute } from "./routes/status.js";
@@ -81,12 +80,10 @@ async function verificarAcessoEquipe(request, env) {
   try {
     const usuario = await verificarSessao(request, env);
 
-    // Acesso normal ao painel.
     if (possuiAcesso(usuario)) {
       return true;
     }
 
-    // Acesso limitado à página de gerenciamento de cargos.
     const url = new URL(request.url);
 
     if (url.pathname === "/admin/cargos.html") {
@@ -282,12 +279,19 @@ export default {
         // APIs
 
         else if (url.pathname.startsWith("/api/")) {
+          const apiSolicitacoesCargos =
+            url.pathname === "/api/admin/roles";
+
           const apiAdministrativa =
             url.pathname.startsWith("/api/admin/") ||
             url.pathname === "/api/team" ||
             url.pathname === "/api/bot/stats";
 
-          if (
+          // A rota de cargos possui autenticação e
+          // verificação próprias em rolesRoute.
+          if (apiSolicitacoesCargos) {
+            // Continua para a autenticação da rota.
+          } else if (
             !apiAdministrativa ||
             !estadoManutencao.autorizado
           ) {
