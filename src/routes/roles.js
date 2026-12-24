@@ -115,10 +115,10 @@ async function lerJson(request) {
   }
 }
 
-function idFundadorPermitido(env, discordId) {
+function idsFundadores(env) {
   const valor = env?.YUMI_FOUNDER_IDS;
 
-  if (typeof valor !== "string") return false;
+  if (typeof valor !== "string") return null;
 
   const ids = valor.split(",")
     .map(id => id.trim())
@@ -129,16 +129,25 @@ function idFundadorPermitido(env, discordId) {
     new Set(ids).size !== 2 ||
     ids.some(id => !/^\d{17,20}$/.test(id))
   ) {
-    return false;
+    return null;
   }
 
-  return ids.includes(String(discordId || ""));
+  return ids;
+}
+
+function idFundadorPermitido(env, discordId) {
+  const ids = idsFundadores(env);
+
+  return Boolean(
+    ids &&
+    ids.includes(String(discordId || ""))
+  );
 }
 
 function ehFundador(usuario) {
   return Array.isArray(usuario?.cargos) &&
     usuario.cargos.some(cargo =>
-      cargo.chave === "fundador"
+      cargo?.chave === "fundador"
     );
 }
 
@@ -162,7 +171,10 @@ async function autenticar(request, env) {
     };
 
   } catch (erro) {
-    console.error("Erro na autenticação de cargos:", erro);
+    console.error(
+      "Erro na autenticação de cargos:",
+      erro
+    );
 
     return {
       autorizado: false,
@@ -174,23 +186,13 @@ async function autenticar(request, env) {
   }
 }
 
-async function autenticarFundador(request, env) {
-  const acesso = await autenticar(request, env);
+function autenticarFundador(usuario, env) {
+  const ids = idsFundadores(env);
 
-  if (!acesso.autorizado) return acesso;
-
-  const valor = env?.YUMI_FOUNDER_IDS;
-
-  const ids = typeof valor === "string"
-    ? valor.split(",").map(id => id.trim()).filter(Boolean)
-    : [];
-
-  if (
-    ids.length !== 2 ||
-    new Set(ids).size !== 2 ||
-    ids.some(id => !/^\d{17,20}$/.test(id))
-  ) {
-    console.error("YUMI_FOUNDER_IDS ausente ou inválida.");
+  if (!ids) {
+    console.error(
+      "YUMI_FOUNDER_IDS ausente ou inválida."
+    );
 
     return {
       autorizado: false,
@@ -202,8 +204,8 @@ async function autenticarFundador(request, env) {
   }
 
   if (
-    !ehFundador(acesso.usuario) ||
-    !idFundadorPermitido(env, acesso.usuario.discord_id)
+    !ehFundador(usuario) ||
+    !idFundadorPermitido(env, usuario.discord_id)
   ) {
     return {
       autorizado: false,
@@ -214,7 +216,10 @@ async function autenticarFundador(request, env) {
     };
   }
 
-  return acesso;
+  return {
+    autorizado: true,
+    usuario
+  };
 }
 
 function validarChaveCargo(chave) {
@@ -233,23 +238,31 @@ function normalizarCargo(dados) {
   const description = dados.description ?? "";
   const permissions = dados.permissions;
 
-  if (!validarChaveCargo(roleKey)) return null;
+  if (!validarChaveCargo(roleKey)) {
+    return null;
+  }
 
   if (
     typeof displayName !== "string" ||
     !displayName.trim() ||
     displayName.trim().length > 60
-  ) return null;
+  ) {
+    return null;
+  }
 
   if (
     typeof description !== "string" ||
     description.length > 300
-  ) return null;
+  ) {
+    return null;
+  }
 
   if (
     !Array.isArray(permissions) ||
     permissions.length > PERMISSOES_PERMITIDAS.size
-  ) return null;
+  ) {
+    return null;
+  }
 
   const unicas = [...new Set(permissions)];
 
@@ -259,7 +272,9 @@ function normalizarCargo(dados) {
       typeof permissao !== "string" ||
       !PERMISSOES_PERMITIDAS.has(permissao)
     )
-  ) return null;
+  ) {
+    return null;
+  }
 
   return {
     role_key: roleKey,
@@ -314,7 +329,7 @@ function registrarAuditoria(
       details
     ) VALUES (?, ?, ?, ?)
   `).bind(
-    autor,
+    String(autor),
     acao,
     String(alvo),
     JSON.stringify(detalhes)
@@ -368,47 +383,60 @@ async function solicitar(env, usuario, dados) {
       }, 404);
     }
 
-    const pendente = await env.DB.prepare(`
-      SELECT id
-      FROM role_change_requests
-      WHERE role_key = ?
-        AND status = 'pendente'
-      LIMIT 1
-    `).bind(solicitacao.role_key).first();
+    const comandos = [
+      env.DB.prepare(`
+        INSERT INTO role_change_requests (
+          request_type,
+          role_key,
+          request_data,
+          requested_by
+        )
+        SELECT ?, ?, ?, ?
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM role_change_requests
+          WHERE role_key = ?
+            AND status = 'pendente'
+        )
+      `).bind(
+        solicitacao.tipo,
+        solicitacao.role_key,
+        JSON.stringify(solicitacao),
+        usuario.discord_id,
+        solicitacao.role_key
+      ),
 
-    if (pendente) {
+      // A auditoria só é criada se o INSERT anterior
+      // realmente tiver criado uma solicitação.
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          actor_id,
+          action,
+          target_id,
+          details
+        )
+        SELECT ?, 'role.request.created', ?, ?
+        WHERE changes() = 1
+      `).bind(
+        String(usuario.discord_id),
+        solicitacao.role_key,
+        JSON.stringify({
+          tipo: solicitacao.tipo,
+          role_key: solicitacao.role_key
+        })
+      )
+    ];
+
+    const resultados = await env.DB.batch(comandos);
+
+    if (resultados?.[0]?.meta?.changes !== 1) {
       return resposta({
         sucesso: false,
         erro: "Já existe uma solicitação pendente para esse cargo."
       }, 409);
     }
 
-    const resultado = await env.DB.prepare(`
-      INSERT INTO role_change_requests (
-        request_type,
-        role_key,
-        request_data,
-        requested_by
-      ) VALUES (?, ?, ?, ?)
-    `).bind(
-      solicitacao.tipo,
-      solicitacao.role_key,
-      JSON.stringify(solicitacao),
-      usuario.discord_id
-    ).run();
-
-    const id = resultado.meta?.last_row_id;
-
-    await registrarAuditoria(
-      env,
-      usuario.discord_id,
-      "role.request.created",
-      id,
-      {
-        tipo: solicitacao.tipo,
-        role_key: solicitacao.role_key
-      }
-    ).run();
+    const id = resultados[0]?.meta?.last_row_id;
 
     return resposta({
       sucesso: true,
@@ -417,7 +445,10 @@ async function solicitar(env, usuario, dados) {
     }, 201);
 
   } catch (erro) {
-    console.error("Erro ao solicitar alteração de cargo:", erro);
+    console.error(
+      "Erro ao solicitar alteração de cargo:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -454,7 +485,10 @@ async function listar(env, usuario) {
           LEFT JOIN admin_users u
             ON u.discord_id = r.requested_by
           ORDER BY
-            CASE WHEN r.status = 'pendente' THEN 0 ELSE 1 END,
+            CASE
+              WHEN r.status = 'pendente' THEN 0
+              ELSE 1
+            END,
             r.created_at DESC
           LIMIT 100
         `).all()
@@ -500,7 +534,10 @@ async function listar(env, usuario) {
     });
 
   } catch (erro) {
-    console.error("Erro ao listar solicitações:", erro);
+    console.error(
+      "Erro ao listar solicitações:",
+      erro
+    );
 
     return resposta({
       sucesso: false,
@@ -551,7 +588,10 @@ async function revisar(env, usuario, dados) {
       }, 409);
     }
 
-    if (solicitacao.requested_by === usuario.discord_id) {
+    if (
+      String(solicitacao.requested_by) ===
+      String(usuario.discord_id)
+    ) {
       return resposta({
         sucesso: false,
         erro: "Você não pode revisar sua própria solicitação."
@@ -568,7 +608,9 @@ async function revisar(env, usuario, dados) {
     let propostaOriginal;
 
     try {
-      propostaOriginal = JSON.parse(solicitacao.request_data);
+      propostaOriginal = JSON.parse(
+        solicitacao.request_data
+      );
     } catch {
       return resposta({
         sucesso: false,
@@ -621,54 +663,13 @@ async function revisar(env, usuario, dados) {
       }
     }
 
-    if (decisao === "aprovada") {
-      const cargoExistente = await env.DB.prepare(`
-        SELECT role_key
-        FROM admin_roles
-        WHERE role_key = ?
-        LIMIT 1
-      `).bind(solicitacao.role_key).first();
-
-      if (
-        solicitacao.request_type === "create" &&
-        cargoExistente
-      ) {
-        return resposta({
-          sucesso: false,
-          erro: "Esse cargo já foi criado por outra operação."
-        }, 409);
-      }
-
-      if (
-        ["update", "delete"].includes(solicitacao.request_type) &&
-        !cargoExistente
-      ) {
-        return resposta({
-          sucesso: false,
-          erro: "O cargo não existe mais."
-        }, 409);
-      }
-
-      if (solicitacao.request_type === "delete") {
-        const atribuido = await env.DB.prepare(`
-          SELECT discord_id
-          FROM admin_user_roles
-          WHERE role_key = ?
-          LIMIT 1
-        `).bind(solicitacao.role_key).first();
-
-        if (atribuido) {
-          return resposta({
-            sucesso: false,
-            erro: "Esse cargo ainda está atribuído a integrantes. Remova as atribuições antes de aprovar a exclusão."
-          }, 409);
-        }
-      }
-    }
+    const notaFinal = nota.trim();
 
     const comandos = [];
 
-    // Registrar decisão.
+    // A decisão só é registrada se o cargo ainda estiver
+    // em uma situação válida para a operação solicitada.
+
     comandos.push(
       env.DB.prepare(`
         UPDATE role_change_requests
@@ -676,20 +677,60 @@ async function revisar(env, usuario, dados) {
           status = ?,
           reviewed_by = ?,
           review_note = ?,
-          reviewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          reviewed_at = strftime(
+            '%Y-%m-%dT%H:%M:%fZ',
+            'now'
+          )
         WHERE id = ?
           AND status = 'pendente'
           AND requested_by != ?
+          AND (
+            ? = 'rejeitada'
+            OR (
+              ? = 'create'
+              AND NOT EXISTS (
+                SELECT 1
+                FROM admin_roles
+                WHERE role_key = role_change_requests.role_key
+              )
+            )
+            OR (
+              ? = 'update'
+              AND EXISTS (
+                SELECT 1
+                FROM admin_roles
+                WHERE role_key = role_change_requests.role_key
+              )
+            )
+            OR (
+              ? = 'delete'
+              AND EXISTS (
+                SELECT 1
+                FROM admin_roles
+                WHERE role_key = role_change_requests.role_key
+              )
+              AND NOT EXISTS (
+                SELECT 1
+                FROM admin_user_roles
+                WHERE role_key = role_change_requests.role_key
+              )
+            )
+          )
       `).bind(
         decisao,
-        usuario.discord_id,
-        nota.trim(),
+        String(usuario.discord_id),
+        notaFinal,
         id,
-        usuario.discord_id
+        String(usuario.discord_id),
+        decisao,
+        solicitacao.request_type,
+        solicitacao.request_type,
+        solicitacao.request_type
       )
     );
 
-    // Criar cargo.
+    // CRIAR CARGO
+
     if (
       decisao === "aprovada" &&
       solicitacao.request_type === "create"
@@ -714,7 +755,7 @@ async function revisar(env, usuario, dados) {
           proposta.display_name,
           proposta.description,
           id,
-          usuario.discord_id
+          String(usuario.discord_id)
         )
       );
 
@@ -737,13 +778,14 @@ async function revisar(env, usuario, dados) {
             proposta.role_key,
             permissao,
             id,
-            usuario.discord_id
+            String(usuario.discord_id)
           )
         );
       }
     }
 
-    // Atualizar cargo.
+    // ATUALIZAR CARGO
+
     if (
       decisao === "aprovada" &&
       solicitacao.request_type === "update"
@@ -767,7 +809,7 @@ async function revisar(env, usuario, dados) {
           proposta.description,
           proposta.role_key,
           id,
-          usuario.discord_id
+          String(usuario.discord_id)
         )
       );
 
@@ -785,7 +827,7 @@ async function revisar(env, usuario, dados) {
         `).bind(
           proposta.role_key,
           id,
-          usuario.discord_id
+          String(usuario.discord_id)
         )
       );
 
@@ -808,13 +850,14 @@ async function revisar(env, usuario, dados) {
             proposta.role_key,
             permissao,
             id,
-            usuario.discord_id
+            String(usuario.discord_id)
           )
         );
       }
     }
 
-    // Excluir cargo sem integrantes atribuídos.
+    // EXCLUIR CARGO
+
     if (
       decisao === "aprovada" &&
       solicitacao.request_type === "delete"
@@ -839,139 +882,36 @@ async function revisar(env, usuario, dados) {
           proposta.role_key,
           proposta.role_key,
           id,
-          usuario.discord_id
+          String(usuario.discord_id)
         )
       );
     }
 
-    // Auditoria.
+    // AUDITORIA: só registra se a decisão foi efetivada.
+
     comandos.push(
-      registrarAuditoria(
-        env,
-        usuario.discord_id,
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          actor_id,
+          action,
+          target_id,
+          details
+        )
+        SELECT ?, ?, ?, ?
+        WHERE EXISTS (
+          SELECT 1
+          FROM role_change_requests
+          WHERE id = ?
+            AND status = ?
+            AND reviewed_by = ?
+        )
+      `).bind(
+        String(usuario.discord_id),
         decisao === "aprovada"
           ? "role.request.approved"
           : "role.request.rejected",
-        id,
-        {
+        String(id),
+        JSON.stringify({
           role_key: solicitacao.role_key,
           tipo: solicitacao.request_type,
-          solicitante: solicitacao.requested_by,
-          nota: nota.trim(),
-          proposta
-        }
-      )
-    );
-
-    const resultados = await env.DB.batch(comandos);
-
-    if (resultados?.[0]?.meta?.changes !== 1) {
-      return resposta({
-        sucesso: false,
-        erro: "Essa solicitação já foi analisada por outra pessoa."
-      }, 409);
-    }
-
-    return resposta({
-      sucesso: true,
-      mensagem: decisao === "aprovada"
-        ? "Solicitação aprovada."
-        : "Solicitação rejeitada.",
-      id,
-      status: decisao
-    });
-
-  } catch (erro) {
-    console.error("Erro ao revisar cargo:", erro);
-
-    return resposta({
-      sucesso: false,
-      erro: "Não foi possível revisar a solicitação."
-    }, 500);
-  }
-}
-
-// ROTA PRINCIPAL
-
-export async function rolesRoute(request, env) {
-  const url = new URL(request.url);
-
-  if (url.pathname !== ROTA) {
-    return resposta({
-      sucesso: false,
-      erro: "Rota não encontrada."
-    }, 404);
-  }
-
-  if (!env?.DB) {
-    return resposta({
-      sucesso: false,
-      erro: "Banco de dados indisponível."
-    }, 503);
-  }
-
-  const acesso = await autenticar(request, env);
-
-  if (!acesso.autorizado) {
-    return acesso.response;
-  }
-
-  if (request.method === "GET") {
-    return listar(env, acesso.usuario);
-  }
-
-  if (request.method !== "POST") {
-    return resposta({
-      sucesso: false,
-      erro: "Método não permitido."
-    }, 405);
-  }
-
-  if (!origemPermitida(request)) {
-    return resposta({
-      sucesso: false,
-      erro: "Origem não autorizada."
-    }, 403);
-  }
-
-  const leitura = await lerJson(request);
-
-  if (leitura.erro) {
-    return resposta({
-      sucesso: false,
-      erro: leitura.erro
-    }, leitura.status);
-  }
-
-  const dados = leitura.dados;
-
-  if (dados.acao === "solicitar") {
-    return solicitar(
-      env,
-      acesso.usuario,
-      dados
-    );
-  }
-
-  if (dados.acao === "revisar") {
-    const fundador = await autenticarFundador(
-      request,
-      env
-    );
-
-    if (!fundador.autorizado) {
-      return fundador.response;
-    }
-
-    return revisar(
-      env,
-      fundador.usuario,
-      dados
-    );
-  }
-
-  return resposta({
-    sucesso: false,
-    erro: "Ação não reconhecida."
-  }, 400);
-}
+          solicitante: solicita
