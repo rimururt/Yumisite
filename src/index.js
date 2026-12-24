@@ -1,5 +1,5 @@
 
-// YUMISITE — SERVIDOR PRINCIPAL
+ // YUMISITE — SERVIDOR PRINCIPAL
 
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
@@ -13,6 +13,7 @@ import { teamRoute } from "./routes/team.js";
 import { auditRoute } from "./routes/audit.js";
 import { serviceCenterRoute } from "./routes/service_center.js";
 import { maintenanceRoute } from "./routes/maintenance.js";
+import { rolesRoute } from "./routes/roles.js";
 
 import { verificarSessao } from "./utils/discord_auth.js";
 import { respostaErro } from "./utils/response.js";
@@ -196,7 +197,6 @@ export default {
       }
 
       // PROTEÇÃO DAS PÁGINAS INTERNAS DA EQUIPE
-      // Funciona tanto com manutenção ativa quanto inativa.
 
       const caminhoPainel =
         url.pathname.startsWith("/admin/");
@@ -233,31 +233,31 @@ export default {
         const paginaHTML =
           /\.html?$/i.test(url.pathname);
 
-        // LOGIN: permitido para a equipe se autenticar.
+        // LOGIN
 
         if (caminhoLogin) {
           // Continua para carregar o login.
         }
 
-        // PÁGINAS INTERNAS: já foram verificadas acima.
+        // PÁGINAS INTERNAS
 
         else if (caminhoPainel) {
           // Continua somente para equipe autorizada.
         }
 
-        // PÁGINA DE MANUTENÇÃO.
+        // PÁGINA DE MANUTENÇÃO
 
         else if (paginaManutencao) {
           // Permitida.
         }
 
-        // ARQUIVOS ESTÁTICOS: CSS, JS, imagens e fontes.
+        // ARQUIVOS ESTÁTICOS
 
         else if (arquivoEstatico && !paginaHTML) {
           // Permitidos para carregar login e manutenção.
         }
 
-        // APIs: somente rotas administrativas para equipe autorizada.
+        // APIs
 
         else if (url.pathname.startsWith("/api/")) {
           const apiAdministrativa =
@@ -273,7 +273,7 @@ export default {
           }
         }
 
-        // TODO O RESTANTE DO SITE FICA BLOQUEADO.
+        // TODO O RESTANTE DO SITE FICA BLOQUEADO
 
         else {
           return await bloquearDuranteManutencao(
@@ -343,6 +343,12 @@ export default {
 
       if (url.pathname === "/api/admin/site-approvals") {
         return await siteApprovalsRoute(request, env);
+      }
+
+      // SOLICITAÇÕES E GERENCIAMENTO DE CARGOS
+
+      if (url.pathname === "/api/admin/roles") {
+        return await rolesRoute(request, env);
       }
 
       // CONFIGURAÇÕES DO SITE
