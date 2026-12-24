@@ -408,7 +408,11 @@ document.addEventListener("DOMContentLoaded", () => {
       usuario.username ||
       "Usuário Discord";
 
-    const cargos = Array.isArray(usuario.cargos)
+    // Lista de cargos da conta.
+    // Não utiliza o nome "cargos", pois essa variável
+    // já identifica o módulo de gerenciamento.
+
+    const cargosUsuario = Array.isArray(usuario.cargos)
       ? usuario.cargos.map(cargo => {
           if (typeof cargo === "string") return cargo;
 
@@ -422,8 +426,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }).filter(Boolean)
       : [];
 
-    const cargoExibido = cargos.length
-      ? cargos.join(", ")
+    const cargoExibido = cargosUsuario.length
+      ? cargosUsuario.join(", ")
       : usuario.cargo || usuario.role || "Sem cargo informado";
 
     loginStatus.textContent = "Autenticação realizada com sucesso!";
