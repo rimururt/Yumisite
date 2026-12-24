@@ -17,7 +17,7 @@ const PERMISSOES_PERMITIDAS = new Set([
   "roles.request"
 ]);
 
-const TAMANHO_MAXIMO_CORPO = 16000;
+const LIMITE_CORPO = 16000;
 const LIMITE_LISTAGEM = 100;
 
 function resposta(dados, status = 200) {
@@ -65,12 +65,12 @@ function normalizarCargo(dados) {
 async function lerJson(request) {
   const tamanho = Number(request.headers.get("content-length") || 0);
 
-  if (tamanho > TAMANHO_MAXIMO_CORPO) return null;
+  if (tamanho > LIMITE_CORPO) return null;
 
   try {
     const corpo = await request.text();
 
-    if (corpo.length > TAMANHO_MAXIMO_CORPO) return null;
+    if (corpo.length > LIMITE_CORPO) return null;
 
     const dados = JSON.parse(corpo);
 
@@ -114,10 +114,7 @@ function idsFundadores(env) {
 async function autenticar(request, env) {
   try {
     const sessao = await verificarSessao(request, env);
-
-    if (!sessao?.discord_id) return null;
-
-    return sessao;
+    return sessao?.discord_id ? sessao : null;
   } catch {
     return null;
   }
@@ -130,7 +127,9 @@ function temPermissao(sessao, permissao) {
 
 function ehFundadorAutorizado(sessao, env) {
   const possuiCargo = Array.isArray(sessao?.cargos) &&
-    sessao.cargos.some(cargo => cargo.chave === "fundador");
+    sessao.cargos.some(cargo =>
+      cargo.chave === "fundador" || cargo.role_key === "fundador"
+    );
 
   return possuiCargo &&
     idsFundadores(env).includes(String(sessao.discord_id));
@@ -203,7 +202,12 @@ async function listar(request, env, sessao) {
     };
   });
 
-  return resposta({ sucesso: true, pedidos, fundador });
+  return resposta({
+    sucesso: true,
+    pedidos,
+    solicitacoes: pedidos,
+    fundador
+  });
 }
 
 async function solicitar(request, env, sessao) {
@@ -362,40 +366,53 @@ async function revisar(request, env, sessao) {
   }
 
   if (decisao === "rejeitada") {
-    const resultados = await env.DB.batch([
-      env.DB.prepare(`
-        UPDATE role_change_requests
-        SET status = 'rejeitada',
-            reviewed_by = ?,
-            review_note = ?,
-            reviewed_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-          AND status = 'pendente'
-          AND requested_by <> ?
-      `).bind(
-        String(sessao.discord_id),
-        nota,
-        id,
-        String(sessao.discord_id)
-      ),
-      env.DB.prepare(`
-        INSERT INTO admin_audit_logs (
-          actor_id, action, target_id, details
+    try {
+      const resultados = await env.DB.batch([
+        env.DB.prepare(`
+          UPDATE role_change_requests
+          SET status = 'rejeitada',
+              reviewed_by = ?,
+              review_note = ?,
+              reviewed_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+            AND status = 'pendente'
+            AND requested_by <> ?
+        `).bind(
+          String(sessao.discord_id),
+          nota,
+          id,
+          String(sessao.discord_id)
+        ),
+        env.DB.prepare(`
+          INSERT INTO admin_audit_logs (
+            actor_id, action, target_id, details
+          )
+          SELECT ?, 'role.request.rejected', ?, ?
+          WHERE changes() = 1
+        `).bind(
+          String(sessao.discord_id),
+          String(id),
+          JSON.stringify({ role_key: roleKey, nota })
         )
-        SELECT ?, 'role.request.rejected', ?, ?
-        WHERE changes() = 1
-      `).bind(
-        String(sessao.discord_id),
-        String(id),
-        JSON.stringify({ role_key: roleKey, nota })
-      )
-    ]);
+      ]);
 
-    if (!resultados[0]?.meta?.changes) {
-      return resposta({ sucesso: false, erro: "Solicitação já alterada." }, 409);
+      if (!resultados[0]?.meta?.changes) {
+        return resposta({
+          sucesso: false,
+          erro: "Solicitação já alterada."
+        }, 409);
+      }
+
+      return resposta({
+        sucesso: true,
+        mensagem: "Solicitação rejeitada."
+      });
+    } catch {
+      return resposta({
+        sucesso: false,
+        erro: "Não foi possível rejeitar a solicitação."
+      }, 500);
     }
-
-    return resposta({ sucesso: true, mensagem: "Solicitação rejeitada." });
   }
 
   const proposta = dados.proposta_revisada &&
@@ -460,7 +477,8 @@ async function revisar(request, env, sessao) {
       DELETE FROM admin_roles
       WHERE role_key = ?
         AND NOT EXISTS (
-          SELECT 1 FROM admin_user_roles
+          SELECT 1
+          FROM admin_user_roles
           WHERE role_key = ?
         )
         AND EXISTS (
@@ -476,7 +494,6 @@ async function revisar(request, env, sessao) {
     ));
   }
 
-  // O pedido só é aprovado se a operação do cargo alterou exatamente uma linha.
   comandos.push(env.DB.prepare(`
     UPDATE role_change_requests
     SET status = 'aprovada',
@@ -553,7 +570,7 @@ async function revisar(request, env, sessao) {
         sucesso: false,
         erro: pedido.request_type === "delete"
           ? "Não foi possível excluir: existem integrantes vinculados ao cargo."
-          : "Não foi possível aplicar a alteração. Verifique se o cargo ainda existe ou está disponível."
+          : "Não foi possível aplicar a alteração. Verifique se o cargo ainda está disponível."
       }, 409);
     }
 
@@ -606,12 +623,10 @@ export async function rolesRoute(request, env) {
       return resposta({ sucesso: false, erro: "Dados inválidos." }, 400);
     }
 
-    const corpo = JSON.stringify(dados);
-
     const novaRequest = new Request(request.url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: corpo
+      body: JSON.stringify(dados)
     });
 
     if (dados.acao === "solicitar") {
