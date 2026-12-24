@@ -110,7 +110,6 @@ export function inicializarCargos({
   let versaoAtual = 0;
   let formularioMontado = false;
 
-  // Autorização de fundador confirmada pelo backend.
   let fundadorAutorizadoAPI = false;
 
   function sessaoValida(versao) {
@@ -454,7 +453,6 @@ export function inicializarCargos({
   }
 
   async function revisar(item, decisao, nota, obterProposta) {
-    // Usa exclusivamente a autorização confirmada pelo backend.
     if (!fundadorAutorizadoAPI) {
       mostrarMensagem(
         "Somente Fundadores autorizados podem revisar solicitações.",
@@ -503,7 +501,6 @@ export function inicializarCargos({
 
       if (!resultado || !sessaoValida(versao)) return;
 
-      // O backend é a fonte oficial da autorização.
       fundadorAutorizadoAPI = resultado.fundador === true;
 
       const fundador = fundadorAutorizadoAPI;
@@ -550,12 +547,21 @@ export function inicializarCargos({
       possuiPermissao?.("roles.request") ||
       ehFundador?.();
 
+    painel.hidden = false;
+
     if (!autorizado) {
-      painel.hidden = true;
+      controlador?.abort();
+      conteudo.replaceChildren();
+      formularioMontado = false;
+
+      mostrarMensagem(
+        "Você não tem permissão para enviar solicitações de alterações de cargos.",
+        true
+      );
+
       return;
     }
 
-    painel.hidden = false;
     carregando = true;
     fundadorAutorizadoAPI = false;
     versaoAtual = obterVersaoSessao();
