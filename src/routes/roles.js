@@ -1,4 +1,6 @@
 
+// YUMISITE — SOLICITAÇÕES E GERENCIAMENTO DE CARGOS
+
 import { verificarSessao } from "../utils/discord_auth.js";
 
 const CARGOS_PROTEGIDOS = new Set(["fundador", "desenvolvedor"]);
@@ -269,35 +271,59 @@ async function solicitar(request, env, sessao) {
     }, 409);
   }
 
-  const insercao = await env.DB.prepare(`
-    INSERT INTO role_change_requests (
-      request_type, role_key, request_data, requested_by
-    )
-    VALUES (?, ?, ?, ?)
-  `).bind(
-    tipo,
-    role_key,
-    JSON.stringify(tipo === "delete" ? {} : cargo),
-    String(sessao.discord_id)
-  ).run();
-
-  const id = insercao.meta?.last_row_id ?? null;
-
   try {
-    await registrarAuditoria(
-      env,
-      sessao.discord_id,
-      "role.request.created",
-      id,
-      { tipo, role_key }
-    );
-  } catch {}
+    const insercao = await env.DB.prepare(`
+      INSERT INTO role_change_requests (
+        request_type, role_key, request_data, requested_by
+      )
+      VALUES (?, ?, ?, ?)
+    `).bind(
+      tipo,
+      role_key,
+      JSON.stringify(tipo === "delete" ? {} : cargo),
+      String(sessao.discord_id)
+    ).run();
 
-  return resposta({
-    sucesso: true,
-    mensagem: "Solicitação enviada para análise.",
-    id
-  }, 201);
+    const id = insercao.meta?.last_row_id ?? null;
+
+    try {
+      await registrarAuditoria(
+        env,
+        sessao.discord_id,
+        "role.request.created",
+        id,
+        { tipo, role_key }
+      );
+    } catch (erro) {
+      console.error("Erro ao registrar solicitação:", erro);
+    }
+
+    return resposta({
+      sucesso: true,
+      mensagem: "Solicitação enviada para análise.",
+      id
+    }, 201);
+
+  } catch (erro) {
+    const mensagem = String(erro?.message || "").toLowerCase();
+
+    if (
+      mensagem.includes("unique") ||
+      mensagem.includes("constraint")
+    ) {
+      return resposta({
+        sucesso: false,
+        erro: "Já existe uma solicitação pendente para esse cargo."
+      }, 409);
+    }
+
+    console.error("Erro ao criar solicitação de cargo:", erro);
+
+    return resposta({
+      sucesso: false,
+      erro: "Não foi possível registrar a solicitação."
+    }, 500);
+  }
 }
 
 async function revisar(request, env, sessao) {
@@ -407,7 +433,10 @@ async function revisar(request, env, sessao) {
         sucesso: true,
         mensagem: "Solicitação rejeitada."
       });
-    } catch {
+
+    } catch (erro) {
+      console.error("Erro ao rejeitar solicitação:", erro);
+
       return resposta({
         sucesso: false,
         erro: "Não foi possível rejeitar a solicitação."
@@ -580,7 +609,10 @@ async function revisar(request, env, sessao) {
         erro: "A solicitação não pôde ser aprovada."
       }, 409);
     }
-  } catch {
+
+  } catch (erro) {
+    console.error("Erro ao aprovar solicitação:", erro);
+
     return resposta({
       sucesso: false,
       erro: "Falha ao aprovar. Nenhuma alteração foi confirmada."
@@ -638,7 +670,10 @@ export async function rolesRoute(request, env) {
     }
 
     return resposta({ sucesso: false, erro: "Ação desconhecida." }, 400);
-  } catch {
+
+  } catch (erro) {
+    console.error("Erro ao processar cargos:", erro);
+
     return resposta({
       sucesso: false,
       erro: "Erro interno ao processar cargos."
