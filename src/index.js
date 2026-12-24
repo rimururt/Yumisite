@@ -99,18 +99,10 @@ function redirecionarParaLogin(url) {
 async function verificarAcessoEquipe(request, env) {
   try {
     const usuario = await verificarSessao(request, env);
-    const url = new URL(request.url);
 
-    // A página de cargos exige permissão específica
-    // ou autorização de fundador.
-    if (url.pathname === "/admin/cargos.html") {
-      return (
-        possuiPermissao(usuario, "roles.request") ||
-        ehFundadorAutorizado(usuario, env)
-      );
-    }
-
-    // Demais páginas internas exigem acesso ao painel.
+    // Todas as páginas internas exigem acesso ao painel.
+    // A página de cargos mostra o aviso de permissão no próprio frontend.
+    // A API continua protegida pela rolesRoute.
     return possuiAcesso(usuario);
 
   } catch (erro) {
