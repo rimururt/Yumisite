@@ -64,9 +64,7 @@ async function lerJson(request) {
   );
 
   if (tamanho > LIMITE_JSON) {
-    return {
-      erro: "A solicitação é muito grande.",
-    };
+    return { erro: "A solicitação é muito grande." };
   }
 
   const texto = await request.text();
@@ -88,9 +86,7 @@ async function lerJson(request) {
 
     return { dados };
   } catch {
-    return {
-      erro: "JSON inválido.",
-    };
+    return { erro: "JSON inválido." };
   }
 }
 
@@ -194,9 +190,7 @@ function validarChaveCargo(roleKey) {
 
 function normalizarCargo(dados) {
   if (!ehObjeto(dados)) {
-    return {
-      erro: "Dados do cargo inválidos.",
-    };
+    return { erro: "Dados do cargo inválidos." };
   }
 
   const roleKey = String(dados.role_key || "")
@@ -267,9 +261,7 @@ function validarSolicitacao(dados) {
   const tipo = String(dados.tipo || "").trim();
 
   if (!["create", "update", "delete"].includes(tipo)) {
-    return {
-      erro: "Tipo de solicitação inválido.",
-    };
+    return { erro: "Tipo de solicitação inválido." };
   }
 
   const roleKey = String(dados.role_key || "")
@@ -357,20 +349,14 @@ async function solicitar(env, usuario, dados) {
     LIMIT 1
   `).bind(solicitacao.role_key).first();
 
-  if (
-    solicitacao.tipo === "create" &&
-    existente
-  ) {
+  if (solicitacao.tipo === "create" && existente) {
     return resposta({
       sucesso: false,
       erro: "Esse cargo já existe.",
     }, 409);
   }
 
-  if (
-    solicitacao.tipo !== "create" &&
-    !existente
-  ) {
+  if (solicitacao.tipo !== "create" && !existente) {
     return resposta({
       sucesso: false,
       erro: "O cargo informado não existe.",
@@ -381,7 +367,7 @@ async function solicitar(env, usuario, dados) {
     SELECT id
     FROM role_change_requests
     WHERE role_key = ?
-      AND status = 'pending'
+      AND status = 'pendente'
     LIMIT 1
   `).bind(solicitacao.role_key).first();
 
@@ -392,8 +378,6 @@ async function solicitar(env, usuario, dados) {
     }, 409);
   }
 
-  const requestData = JSON.stringify(solicitacao);
-
   const resultado = await env.DB.prepare(`
     INSERT INTO role_change_requests (
       request_type,
@@ -402,11 +386,11 @@ async function solicitar(env, usuario, dados) {
       status,
       requested_by
     )
-    VALUES (?, ?, ?, 'pending', ?)
+    VALUES (?, ?, ?, 'pendente', ?)
   `).bind(
     solicitacao.tipo,
     solicitacao.role_key,
-    requestData,
+    JSON.stringify(solicitacao),
     String(usuario.discord_id)
   ).run();
 
@@ -574,7 +558,7 @@ async function revisar(env, usuario, dados) {
     }, 404);
   }
 
-  if (solicitacao.status !== "pending") {
+  if (solicitacao.status !== "pendente") {
     return resposta({
       sucesso: false,
       erro: "Essa solicitação já foi analisada.",
@@ -623,12 +607,12 @@ async function revisar(env, usuario, dados) {
     const resultado = await env.DB.prepare(`
       UPDATE role_change_requests
       SET
-        status = 'rejected',
+        status = 'rejeitada',
         reviewed_by = ?,
         review_note = ?,
         reviewed_at = CURRENT_TIMESTAMP
       WHERE id = ?
-        AND status = 'pending'
+        AND status = 'pendente'
     `).bind(
       String(usuario.discord_id),
       nota || null,
@@ -742,12 +726,12 @@ async function revisar(env, usuario, dados) {
     env.DB.prepare(`
       UPDATE role_change_requests
       SET
-        status = 'approved',
+        status = 'aprovada',
         reviewed_by = ?,
         review_note = ?,
         reviewed_at = CURRENT_TIMESTAMP
       WHERE id = ?
-        AND status = 'pending'
+        AND status = 'pendente'
     `).bind(
       String(usuario.discord_id),
       nota || null,
@@ -768,7 +752,7 @@ async function revisar(env, usuario, dados) {
           SELECT 1
           FROM role_change_requests
           WHERE id = ?
-            AND status = 'approved'
+            AND status = 'aprovada'
             AND reviewed_by = ?
         )
       `).bind(
@@ -793,7 +777,7 @@ async function revisar(env, usuario, dados) {
             SELECT 1
             FROM role_change_requests
             WHERE id = ?
-              AND status = 'approved'
+              AND status = 'aprovada'
               AND reviewed_by = ?
           )
       `).bind(
@@ -813,7 +797,7 @@ async function revisar(env, usuario, dados) {
             SELECT 1
             FROM role_change_requests
             WHERE id = ?
-              AND status = 'approved'
+              AND status = 'aprovada'
               AND reviewed_by = ?
           )
       `).bind(
@@ -839,7 +823,7 @@ async function revisar(env, usuario, dados) {
             SELECT 1
             FROM role_change_requests
             WHERE id = ?
-              AND status = 'approved'
+              AND status = 'aprovada'
               AND reviewed_by = ?
           )
         `).bind(
@@ -861,7 +845,7 @@ async function revisar(env, usuario, dados) {
             SELECT 1
             FROM role_change_requests
             WHERE id = ?
-              AND status = 'approved'
+              AND status = 'aprovada'
               AND reviewed_by = ?
           )
       `).bind(
@@ -884,7 +868,7 @@ async function revisar(env, usuario, dados) {
             SELECT 1
             FROM role_change_requests
             WHERE id = ?
-              AND status = 'approved'
+              AND status = 'aprovada'
               AND reviewed_by = ?
           )
       `).bind(
@@ -909,7 +893,7 @@ async function revisar(env, usuario, dados) {
         SELECT 1
         FROM role_change_requests
         WHERE id = ?
-          AND status = 'approved'
+          AND status = 'aprovada'
           AND reviewed_by = ?
       )
     `).bind(
