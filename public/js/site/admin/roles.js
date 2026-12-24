@@ -85,17 +85,6 @@ function criarBotao(texto, classe, acao) {
   return botao;
 }
 
-function criarStatus(texto, erro = false) {
-  const elemento = criar(
-    "p",
-    erro ? "admin-status roles-error" : "admin-status",
-    texto
-  );
-
-  elemento.setAttribute("role", "status");
-  return elemento;
-}
-
 export function inicializarCargos({
   elementos,
   possuiPermissao,
@@ -121,6 +110,9 @@ export function inicializarCargos({
   let versaoAtual = 0;
   let formularioMontado = false;
 
+  // Autorização de fundador confirmada pelo backend.
+  let fundadorAutorizadoAPI = false;
+
   function sessaoValida(versao) {
     return versao === obterVersaoSessao();
   }
@@ -131,8 +123,10 @@ export function inicializarCargos({
     controlador?.abort();
     controlador = new AbortController();
 
+    const controladorAtual = controlador;
+
     const temporizador = setTimeout(
-      () => controlador?.abort(),
+      () => controladorAtual.abort(),
       15000
     );
 
@@ -141,7 +135,7 @@ export function inicializarCargos({
         ...opcoes,
         credentials: "same-origin",
         cache: "no-store",
-        signal: controlador.signal,
+        signal: controladorAtual.signal,
         headers: {
           "Accept": "application/json",
           ...(opcoes.body
@@ -460,9 +454,10 @@ export function inicializarCargos({
   }
 
   async function revisar(item, decisao, nota, obterProposta) {
-    if (!ehFundador?.()) {
+    // Usa exclusivamente a autorização confirmada pelo backend.
+    if (!fundadorAutorizadoAPI) {
       mostrarMensagem(
-        "Somente Fundadores podem revisar solicitações.",
+        "Somente Fundadores autorizados podem revisar solicitações.",
         true
       );
       return;
@@ -508,7 +503,10 @@ export function inicializarCargos({
 
       if (!resultado || !sessaoValida(versao)) return;
 
-      const fundador = Boolean(ehFundador?.());
+      // O backend é a fonte oficial da autorização.
+      fundadorAutorizadoAPI = resultado.fundador === true;
+
+      const fundador = fundadorAutorizadoAPI;
       const solicitacoes = resultado.solicitacoes || [];
 
       let lista = document.getElementById("rolesRequestsList");
@@ -559,6 +557,7 @@ export function inicializarCargos({
 
     painel.hidden = false;
     carregando = true;
+    fundadorAutorizadoAPI = false;
     versaoAtual = obterVersaoSessao();
 
     criarFormulario();
@@ -577,6 +576,7 @@ export function inicializarCargos({
     carregando = false;
     versaoAtual++;
     formularioMontado = false;
+    fundadorAutorizadoAPI = false;
 
     conteudo.replaceChildren();
     painel.hidden = true;
