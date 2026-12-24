@@ -1,589 +1,470 @@
 
+// YUMISITE — INICIALIZADOR DO PAINEL ADMINISTRATIVO
 
-// YUMISITE — GERENCIAMENTO E SOLICITAÇÃO DE CARGOS
+import {
+  configurarAutenticacao
+} from "./admin/auth.js";
 
-const API = "/api/admin/roles";
+import {
+  inicializarEquipe
+} from "./admin/team.js";
 
-const PERMISSOES = [
-  ["panel.access", "Acessar o painel administrativo"],
-  ["logs.view", "Visualizar registros de atividades"],
-  ["audit.view", "Visualizar auditoria"],
-  ["feedback.manage", "Gerenciar feedbacks"],
-  ["reports.view", "Visualizar denúncias e relatórios"],
-  ["reports.manage", "Gerenciar denúncias e relatórios"],
-  ["suggestions.manage", "Gerenciar sugestões"],
-  ["site.monitor", "Monitorar o site"],
-  ["site.settings", "Gerenciar configurações do site"],
-  ["technical.manage", "Gerenciar recursos técnicos"]
-];
+import {
+  inicializarLogs
+} from "./admin/logs.js";
 
-const STATUS = {
-  pendente: "Aguardando análise dos Fundadores",
-  aprovada: "Aprovada",
-  rejeitada: "Rejeitada"
-};
+import {
+  inicializarAuditoria
+} from "./admin/audit.js";
 
-function criar(tag, classe, texto) {
-  const elemento = document.createElement(tag);
+import {
+  inicializarCentralAtendimento
+} from "./admin/service-center.js";
 
-  if (classe) elemento.className = classe;
-  if (texto !== undefined) elemento.textContent = texto;
+import {
+  inicializarConfiguracoes
+} from "./admin/settings.js";
 
-  return elemento;
-}
+import {
+  inicializarRecursos
+} from "./admin/resources.js";
 
-function criarCampo(rotulo, tipo, valor = "") {
-  const grupo = criar("label", "roles-field");
-  grupo.append(criar("span", "", rotulo));
+import {
+  inicializarImagens
+} from "./admin/images.js";
 
-  const campo = document.createElement(
-    tipo === "textarea" ? "textarea" : "input"
-  );
+import {
+  inicializarCargos
+} from "./admin/roles.js";
 
-  if (tipo !== "textarea") campo.type = tipo;
+document.addEventListener("DOMContentLoaded", () => {
 
-  campo.value = valor;
-  grupo.append(campo);
+  const botaoLogin = document.getElementById("discordLogin");
+  const botaoLogout = document.getElementById("discordLogout");
 
-  return { grupo, campo };
-}
+  const loginStatus = document.getElementById("loginStatus");
+  const userPanel = document.getElementById("userPanel");
+  const userName = document.getElementById("userName");
+  const userRole = document.getElementById("userRole");
 
-function criarPermissoes(selecionadas = []) {
-  const grupo = criar("fieldset", "roles-permissions");
-  grupo.append(criar("legend", "", "Permissões do cargo"));
+  // ELEMENTOS PRINCIPAIS DO PAINEL
 
-  const controles = [];
+  const adminHeader = document.getElementById("adminHeader");
+  const adminSections = document.getElementById("adminSections");
+  const adminNotice = document.getElementById("adminNotice");
+  const adminFooter = document.getElementById("adminFooter");
 
-  for (const [chave, nome] of PERMISSOES) {
-    const label = criar("label", "roles-permission");
-    const checkbox = document.createElement("input");
-
-    checkbox.type = "checkbox";
-    checkbox.value = chave;
-    checkbox.checked = selecionadas.includes(chave);
-
-    label.append(checkbox, criar("span", "", nome));
-    grupo.append(label);
-
-    controles.push(checkbox);
+  if (
+    !botaoLogin ||
+    !botaoLogout ||
+    !loginStatus ||
+    !userPanel ||
+    !userName ||
+    !userRole
+  ) {
+    console.error(
+      "Elementos essenciais do painel administrativo não encontrados."
+    );
+    return;
   }
 
-  return {
-    grupo,
-    obter: () => controles
-      .filter(campo => campo.checked)
-      .map(campo => campo.value)
+  const atalhos = {
+    equipe: document.getElementById("teamShortcutCard"),
+    logs: document.getElementById("logsShortcutCard"),
+    auditoria: document.getElementById("auditShortcutCard"),
+    atendimento: document.getElementById("serviceCenterCard"),
+    aprovacoes: document.getElementById("approvalShortcutCard"),
+    imagens: document.getElementById("imagesShortcutCard"),
+    manutencao: document.getElementById("maintenanceShortcutCard"),
+    roles: document.getElementById("rolesShortcutCard")
   };
-}
 
-function criarBotao(texto, classe, acao) {
-  const botao = criar("button", classe, texto);
+  const elementosEquipe = {
+    teamPanel: document.getElementById("teamPanel"),
+    teamStatus: document.getElementById("teamStatus"),
+    teamListPanel: document.getElementById("teamListPanel"),
+    teamMembers: document.getElementById("teamMembers"),
+    teamFormPanel: document.getElementById("teamFormPanel"),
+    teamForm: document.getElementById("teamForm"),
+    teamFormStatus: document.getElementById("teamFormStatus"),
+    refreshTeam: document.getElementById("refreshTeam"),
+    teamDiscordId: document.getElementById("teamDiscordId"),
+    teamUsername: document.getElementById("teamUsername"),
+    teamRole: document.getElementById("teamRole"),
+    addTeamMember: document.getElementById("addTeamMember")
+  };
 
-  botao.type = "button";
-  botao.addEventListener("click", acao);
+  const elementosLogs = {
+    logsPanel: document.getElementById("logsPanel"),
+    logsStatus: document.getElementById("logsStatus"),
+    logsContent: document.getElementById("logsContent"),
+    logsList: document.getElementById("logsList"),
+    refreshLogs: document.getElementById("refreshLogs"),
+    previousLogs: document.getElementById("previousLogs"),
+    nextLogs: document.getElementById("nextLogs"),
+    logsPageInfo: document.getElementById("logsPageInfo")
+  };
 
-  return botao;
-}
+  const elementosAuditoria = {
+    auditPanel: document.getElementById("auditPanel"),
+    auditStatus: document.getElementById("auditStatus"),
+    auditContent: document.getElementById("auditContent"),
+    auditList: document.getElementById("auditList"),
+    refreshAudit: document.getElementById("refreshAudit"),
+    previousAudit: document.getElementById("previousAudit"),
+    nextAudit: document.getElementById("nextAudit"),
+    auditPageInfo: document.getElementById("auditPageInfo")
+  };
 
-function criarStatus(texto, erro = false) {
-  const elemento = criar(
-    "p",
-    erro ? "admin-status roles-error" : "admin-status",
-    texto
-  );
+  const elementosAtendimento = {
+    servicePanel: document.getElementById("servicePanel"),
+    serviceStatus: document.getElementById("serviceStatus"),
+    serviceContent: document.getElementById("serviceContent"),
+    refreshService: document.getElementById("refreshService"),
+    serviceCategory: document.getElementById("serviceCategory"),
+    serviceStatusFilter: document.getElementById("serviceStatusFilter"),
+    applyServiceFilters: document.getElementById("applyServiceFilters"),
+    serviceTickets: document.getElementById("serviceTickets"),
+    previousService: document.getElementById("previousService"),
+    nextService: document.getElementById("nextService"),
+    servicePageInfo: document.getElementById("servicePageInfo"),
+    serviceDetail: document.getElementById("serviceDetail"),
+    backToServiceList: document.getElementById("backToServiceList"),
+    serviceDetailContent: document.getElementById("serviceDetailContent"),
+    serviceActions: document.getElementById("serviceActions"),
+    serviceNewStatus: document.getElementById("serviceNewStatus"),
+    servicePriority: document.getElementById("servicePriority"),
+    serviceAssignedTo: document.getElementById("serviceAssignedTo"),
+    saveServiceChanges: document.getElementById("saveServiceChanges"),
+    serviceMessages: document.getElementById("serviceMessages"),
+    serviceMessageList: document.getElementById("serviceMessageList"),
+    serviceReply: document.getElementById("serviceReply"),
+    serviceMessageVisibility: document.getElementById("serviceMessageVisibility"),
+    sendServiceReply: document.getElementById("sendServiceReply")
+  };
 
-  elemento.setAttribute("role", "status");
-  return elemento;
-}
+  const elementosConfiguracoes = {
+    settingsPanel: document.getElementById("settingsPanel"),
+    settingsStatus: document.getElementById("settingsStatus"),
+    heroTitle: document.getElementById("heroTitle"),
+    heroDescription: document.getElementById("heroDescription"),
+    aboutTitle: document.getElementById("aboutTitle"),
+    aboutDescription: document.getElementById("aboutDescription"),
+    saveSettings: document.getElementById("saveSettings")
+  };
 
-export function inicializarCargos({
-  elementos,
-  possuiPermissao,
-  ehFundador,
-  obterVersaoSessao,
-  aoExpirarSessao
-}) {
-  const painel = elementos?.rolesPanel;
-  const status = elementos?.rolesStatus;
-  const conteudo = elementos?.rolesContent;
+  const elementosRecursos = {
+    resourcesPanel: document.getElementById("resourcesPanel"),
+    resourcesStatus: document.getElementById("resourcesStatus"),
+    resourcesList: document.getElementById("resourcesList"),
+    addResource: document.getElementById("addResource"),
+    saveResources: document.getElementById("saveResources")
+  };
 
-  if (!painel || !status || !conteudo) {
-    console.error("Elementos da tela de cargos não encontrados.");
+  const elementosImagens = {
+    imagesPanel: document.getElementById("imagesPanel"),
+    imagesStatus: document.getElementById("imagesStatus"),
+    imagesList: document.getElementById("imagesList"),
+    addImage: document.getElementById("addImage"),
+    saveImages: document.getElementById("saveImages")
+  };
 
-    return {
-      configurar() {},
-      invalidar() {}
-    };
+  const elementosCargos = {
+    rolesPanel: document.getElementById("rolesPanel"),
+    rolesStatus: document.getElementById("rolesStatus"),
+    rolesContent: document.getElementById("rolesContent")
+  };
+
+  let usuarioAtual = null;
+  let versaoSessao = 0;
+
+  let equipe = null;
+  let logs = null;
+  let auditoria = null;
+  let atendimento = null;
+  let configuracoes = null;
+  let recursos = null;
+  let imagens = null;
+  let cargos = null;
+
+  // CONTROLE DE VISIBILIDADE
+
+  function ocultarPainelAdministrativo() {
+    if (adminHeader) adminHeader.hidden = true;
+    if (adminSections) adminSections.hidden = true;
+    if (adminNotice) adminNotice.hidden = true;
+    if (adminFooter) adminFooter.hidden = true;
   }
 
-  let carregando = false;
-  let controlador = null;
-  let versaoAtual = 0;
-  let formularioMontado = false;
-
-  function sessaoValida(versao) {
-    return versao === obterVersaoSessao();
+  function mostrarPainelAdministrativo() {
+    if (adminHeader) adminHeader.hidden = false;
+    if (adminSections) adminSections.hidden = false;
+    if (adminNotice) adminNotice.hidden = false;
+    if (adminFooter) adminFooter.hidden = false;
   }
 
-  async function requisicao(url, opcoes = {}) {
-    const versao = obterVersaoSessao();
-
-    controlador?.abort();
-    controlador = new AbortController();
-
-    const temporizador = setTimeout(
-      () => controlador?.abort(),
-      15000
+  function possuiPermissao(permissao) {
+    return (
+      Array.isArray(usuarioAtual?.permissoes) &&
+      usuarioAtual.permissoes.includes(permissao)
     );
-
-    try {
-      const resposta = await fetch(url, {
-        ...opcoes,
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: controlador.signal,
-        headers: {
-          "Accept": "application/json",
-          ...(opcoes.body
-            ? { "Content-Type": "application/json" }
-            : {}),
-          ...opcoes.headers
-        }
-      });
-
-      if (!sessaoValida(versao)) return null;
-
-      let dados;
-
-      try {
-        dados = await resposta.json();
-      } catch {
-        throw new Error("O servidor retornou uma resposta inválida.");
-      }
-
-      if (resposta.status === 401) {
-        aoExpirarSessao?.();
-        return null;
-      }
-
-      if (!resposta.ok || dados.sucesso !== true) {
-        throw new Error(
-          dados.erro || "Não foi possível concluir a operação."
-        );
-      }
-
-      return dados;
-
-    } finally {
-      clearTimeout(temporizador);
-    }
   }
 
-  function mostrarMensagem(texto, erro = false) {
-    status.textContent = texto;
-    status.className = erro
-      ? "admin-status roles-error"
-      : "admin-status";
-  }
+  function possuiCargo(chave) {
+    if (!Array.isArray(usuarioAtual?.cargos)) return false;
 
-  function criarFormulario() {
-    if (formularioMontado) return;
+    return usuarioAtual.cargos.some(cargo => {
+      if (typeof cargo === "string") return cargo === chave;
 
-    formularioMontado = true;
-    conteudo.replaceChildren();
-
-    const secao = criar("section", "admin-card roles-form-card");
-
-    secao.append(
-      criar("h2", "", "Solicitar alteração de cargo"),
-      criar(
-        "p",
-        "",
-        "As alterações só entram em vigor depois da aprovação de um Fundador."
-      )
-    );
-
-    const formulario = document.createElement("form");
-    formulario.className = "roles-form";
-
-    const tipoGrupo = criar("label", "roles-field");
-    tipoGrupo.append(criar("span", "", "Tipo de solicitação"));
-
-    const tipo = document.createElement("select");
-
-    for (const [valor, nome] of [
-      ["create", "Criar cargo"],
-      ["update", "Editar cargo"],
-      ["delete", "Excluir cargo"]
-    ]) {
-      const opcao = document.createElement("option");
-      opcao.value = valor;
-      opcao.textContent = nome;
-      tipo.append(opcao);
-    }
-
-    tipoGrupo.append(tipo);
-
-    const chave = criarCampo(
-      "Identificação do cargo (ex.: atendimento)",
-      "text"
-    );
-
-    chave.campo.maxLength = 40;
-    chave.campo.pattern = "[a-z][a-z0-9_]{2,39}";
-    chave.campo.required = true;
-    chave.campo.autocomplete = "off";
-
-    const nome = criarCampo("Nome exibido", "text");
-    nome.campo.maxLength = 60;
-
-    const descricao = criarCampo("Descrição", "textarea");
-    descricao.campo.maxLength = 300;
-    descricao.campo.rows = 3;
-
-    const permissoes = criarPermissoes();
-
-    const aviso = criar(
-      "p",
-      "roles-form-hint",
-      "Para editar ou excluir, informe a identificação exata do cargo existente."
-    );
-
-    const enviar = criar("button", "botao botao-principal", "Enviar solicitação");
-    enviar.type = "submit";
-
-    formulario.append(
-      tipoGrupo,
-      chave.grupo,
-      nome.grupo,
-      descricao.grupo,
-      permissoes.grupo,
-      aviso,
-      enviar
-    );
-
-    tipo.addEventListener("change", () => {
-      const excluir = tipo.value === "delete";
-
-      nome.grupo.hidden = excluir;
-      descricao.grupo.hidden = excluir;
-      permissoes.grupo.hidden = excluir;
-
-      nome.campo.required = !excluir;
-      aviso.textContent = excluir
-        ? "A exclusão só será aprovada se não houver integrantes usando esse cargo."
-        : "A solicitação será analisada pelos Fundadores.";
+      return cargo.role_key === chave || cargo.chave === chave;
     });
+  }
 
-    formulario.addEventListener("submit", async evento => {
-      evento.preventDefault();
+  function ehFundador() {
+    return possuiCargo("fundador");
+  }
 
-      const acao = tipo.value;
-      const roleKey = chave.campo.value.trim();
+  function podeGerenciarCargos() {
+    return possuiPermissao("roles.assign") && possuiCargo("fundador");
+  }
 
-      if (!/^[a-z][a-z0-9_]{2,39}$/.test(roleKey)) {
-        mostrarMensagem(
-          "Use uma identificação iniciada por letra minúscula, com letras, números ou underline.",
-          true
+  function atualizarAtalhos() {
+    if (atalhos.equipe) {
+      atalhos.equipe.hidden = !possuiPermissao("team.manage");
+    }
+
+    if (atalhos.logs) {
+      atalhos.logs.hidden = !possuiPermissao("logs.view");
+    }
+
+    if (atalhos.auditoria) {
+      atalhos.auditoria.hidden = !possuiPermissao("audit.view");
+    }
+
+    const podeAtender =
+      possuiPermissao("panel.access") &&
+      (
+        possuiPermissao("feedback.manage") ||
+        possuiPermissao("reports.view") ||
+        possuiPermissao("reports.manage") ||
+        possuiPermissao("suggestions.manage")
+      );
+
+    if (atalhos.atendimento) {
+      atalhos.atendimento.hidden = !podeAtender;
+    }
+
+    if (atalhos.aprovacoes) {
+      atalhos.aprovacoes.hidden = !ehFundador();
+    }
+
+    if (atalhos.imagens) {
+      atalhos.imagens.hidden = !possuiPermissao("site.settings");
+    }
+
+    if (atalhos.roles) {
+      atalhos.roles.hidden =
+        !possuiPermissao("roles.request") &&
+        !ehFundador();
+    }
+
+    const cargosAutorizadosManutencao = [
+      "admin_site",
+      "desenvolvedor",
+      "fundador",
+      "moderador",
+      "suporte"
+    ];
+
+    if (atalhos.manutencao) {
+      atalhos.manutencao.hidden =
+        !cargosAutorizadosManutencao.some(cargo =>
+          possuiCargo(cargo)
         );
-        return;
-      }
+    }
+  }
 
-      if (["fundador", "desenvolvedor"].includes(roleKey)) {
-        mostrarMensagem("Esse cargo é protegido.", true);
-        return;
-      }
-
-      const pedido = {
-        acao: "solicitar",
-        tipo: acao,
-        role_key: roleKey
-      };
-
-      if (acao !== "delete") {
-        pedido.display_name = nome.campo.value.trim();
-        pedido.description = descricao.campo.value.trim();
-        pedido.permissions = permissoes.obter();
-
-        if (!pedido.display_name) {
-          mostrarMensagem("Informe o nome do cargo.", true);
-          return;
-        }
-      }
-
-      enviar.disabled = true;
-      enviar.textContent = "Enviando...";
-
-      try {
-        const resultado = await requisicao(API, {
-          method: "POST",
-          body: JSON.stringify(pedido)
-        });
-
-        if (!resultado) return;
-
-        formulario.reset();
-        tipo.dispatchEvent(new Event("change"));
-
-        mostrarMensagem(
-          resultado.mensagem || "Solicitação enviada."
-        );
-
-        await carregarSolicitacoes();
-
-      } catch (erro) {
-        mostrarMensagem(erro.message, true);
-
-      } finally {
-        enviar.disabled = false;
-        enviar.textContent = "Enviar solicitação";
-      }
+  function ocultarAtalhos() {
+    Object.values(atalhos).forEach(elemento => {
+      if (elemento) elemento.hidden = true;
     });
-
-    secao.append(formulario);
-    conteudo.append(secao);
   }
 
-  function criarCartaoSolicitacao(item, fundador) {
-    const cartao = criar("article", "admin-card roles-request-card");
+  // USUÁRIO DESCONECTADO
 
-    const titulo = criar(
-      "h3",
-      "",
-      `${item.dados?.display_name || item.role_key} (${item.role_key})`
-    );
+  function mostrarDesconectado(mensagem) {
+    usuarioAtual = null;
+    versaoSessao++;
 
-    cartao.append(titulo);
+    ocultarPainelAdministrativo();
+    ocultarAtalhos();
 
-    cartao.append(
-      criar("p", "", `Tipo: ${item.tipo}`),
-      criar("p", "", `Solicitante: ${item.solicitante}`),
-      criar("p", "", `Status: ${STATUS[item.status] || item.status}`),
-      criar("p", "", `Criada em: ${item.criado_em || "Não informado"}`)
-    );
+    equipe?.invalidar();
+    logs?.invalidar();
+    auditoria?.invalidar();
+    atendimento?.invalidar();
+    configuracoes?.invalidar();
+    recursos?.invalidar();
+    imagens?.invalidar();
+    cargos?.invalidar();
 
-    if (item.dados?.description) {
-      cartao.append(
-        criar("p", "", `Descrição: ${item.dados.description}`)
-      );
-    }
+    loginStatus.textContent = mensagem;
 
-    if (item.dados?.permissions?.length) {
-      cartao.append(
-        criar(
-          "p",
-          "",
-          `Permissões: ${item.dados.permissions.join(", ")}`
-        )
-      );
-    }
+    botaoLogin.hidden = false;
+    botaoLogout.hidden = true;
+    botaoLogout.disabled = false;
 
-    if (item.nota) {
-      cartao.append(criar("p", "", `Observação: ${item.nota}`));
-    }
+    userPanel.hidden = true;
 
-    if (
-      !fundador ||
-      item.status !== "pendente" ||
-      ["fundador", "desenvolvedor"].includes(item.role_key)
-    ) {
-      return cartao;
-    }
-
-    const revisao = criar("div", "roles-review");
-
-    revisao.append(criar("h4", "", "Revisar solicitação"));
-
-    const nota = criarCampo("Observação da decisão", "textarea");
-    nota.campo.maxLength = 500;
-    nota.campo.rows = 2;
-
-    revisao.append(nota.grupo);
-
-    let proposta = null;
-
-    if (item.tipo !== "delete") {
-      const dados = item.dados || {};
-
-      const nome = criarCampo(
-        "Nome do cargo",
-        "text",
-        dados.display_name || ""
-      );
-
-      nome.campo.maxLength = 60;
-      nome.campo.required = true;
-
-      const descricao = criarCampo(
-        "Descrição",
-        "textarea",
-        dados.description || ""
-      );
-
-      descricao.campo.maxLength = 300;
-
-      const permissoes = criarPermissoes(
-        dados.permissions || []
-      );
-
-      revisao.append(
-        nome.grupo,
-        descricao.grupo,
-        permissoes.grupo
-      );
-
-      proposta = () => ({
-        tipo: item.tipo,
-        role_key: item.role_key,
-        display_name: nome.campo.value.trim(),
-        description: descricao.campo.value.trim(),
-        permissions: permissoes.obter()
-      });
-    }
-
-    const aprovar = criarBotao(
-      "Aprovar",
-      "botao botao-principal",
-      () => revisar(item, "aprovada", nota.campo.value, proposta)
-    );
-
-    const rejeitar = criarBotao(
-      "Rejeitar",
-      "botao",
-      () => revisar(item, "rejeitada", nota.campo.value, null)
-    );
-
-    revisao.append(aprovar, rejeitar);
-    cartao.append(revisao);
-
-    return cartao;
+    userName.textContent = "";
+    userRole.textContent = "";
   }
 
-  async function revisar(item, decisao, nota, obterProposta) {
-    if (!ehFundador?.()) {
-      mostrarMensagem(
-        "Somente Fundadores podem revisar solicitações.",
-        true
-      );
+  function tratarSessaoExpirada() {
+    if (!usuarioAtual) return;
+
+    mostrarDesconectado(
+      "Sua sessão expirou ou não está mais autorizada. Entre novamente."
+    );
+  }
+
+  // INICIALIZAÇÃO DOS MÓDULOS
+
+  equipe = inicializarEquipe({
+    elementos: elementosEquipe,
+    possuiPermissao,
+    podeGerenciarCargos,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  logs = inicializarLogs({
+    elementos: elementosLogs,
+    possuiPermissao,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  auditoria = inicializarAuditoria({
+    elementos: elementosAuditoria,
+    possuiPermissao,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  atendimento = inicializarCentralAtendimento({
+    elementos: elementosAtendimento,
+    possuiPermissao,
+    obterVersaoSessao: () => versaoSessao,
+    aoExpirarSessao: tratarSessaoExpirada
+  });
+
+  if (elementosConfiguracoes.settingsPanel) {
+    configuracoes = inicializarConfiguracoes({
+      elementos: elementosConfiguracoes,
+      possuiPermissao,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
+
+  if (elementosRecursos.resourcesPanel) {
+    recursos = inicializarRecursos({
+      elementos: elementosRecursos,
+      possuiPermissao,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
+
+  if (elementosImagens.imagesPanel) {
+    imagens = inicializarImagens({
+      elementos: elementosImagens,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
+
+  if (elementosCargos.rolesPanel) {
+    cargos = inicializarCargos({
+      elementos: elementosCargos,
+      possuiPermissao,
+      ehFundador,
+      obterVersaoSessao: () => versaoSessao,
+      aoExpirarSessao: tratarSessaoExpirada
+    });
+  }
+
+  // USUÁRIO AUTENTICADO
+
+  function mostrarConectado(usuario) {
+    if (!usuario || typeof usuario !== "object") {
+      mostrarDesconectado("Dados da conta inválidos.");
       return;
     }
 
-    const pedido = {
-      acao: "revisar",
-      id: item.id,
-      decisao,
-      nota: nota.trim()
-    };
+    usuarioAtual = usuario;
+    versaoSessao++;
 
-    if (decisao === "aprovada" && obterProposta) {
-      pedido.proposta_revisada = obterProposta();
+    const nome =
+      usuario.nome ||
+      usuario.username ||
+      "Usuário Discord";
 
-      if (!pedido.proposta_revisada.display_name) {
-        mostrarMensagem("Informe o nome do cargo.", true);
-        return;
-      }
-    }
+    const cargos = Array.isArray(usuario.cargos)
+      ? usuario.cargos.map(cargo => {
+          if (typeof cargo === "string") return cargo;
 
-    try {
-      const resultado = await requisicao(API, {
-        method: "POST",
-        body: JSON.stringify(pedido)
-      });
+          return (
+            cargo.nome ||
+            cargo.display_name ||
+            cargo.role_key ||
+            cargo.chave ||
+            ""
+          );
+        }).filter(Boolean)
+      : [];
 
-      if (!resultado) return;
+    const cargoExibido = cargos.length
+      ? cargos.join(", ")
+      : usuario.cargo || usuario.role || "Sem cargo informado";
 
-      mostrarMensagem(resultado.mensagem);
-      await carregarSolicitacoes();
+    loginStatus.textContent = "Autenticação realizada com sucesso!";
 
-    } catch (erro) {
-      mostrarMensagem(erro.message, true);
-    }
+    userName.textContent = nome;
+    userRole.textContent = cargoExibido;
+
+    botaoLogin.hidden = true;
+    userPanel.hidden = false;
+
+    botaoLogout.hidden = false;
+    botaoLogout.disabled = false;
+
+    mostrarPainelAdministrativo();
+    atualizarAtalhos();
+
+    equipe.configurar();
+    logs.configurar();
+    auditoria.configurar();
+    atendimento.configurar();
+    configuracoes?.configurar();
+    recursos?.configurar();
+    imagens?.configurar();
+    cargos?.configurar();
   }
 
-  async function carregarSolicitacoes() {
-    const versao = obterVersaoSessao();
+  // ESTADO INICIAL: SOMENTE LOGIN
 
-    try {
-      const resultado = await requisicao(API);
+  ocultarPainelAdministrativo();
+  ocultarAtalhos();
 
-      if (!resultado || !sessaoValida(versao)) return;
+  loginStatus.textContent = "Verificando autenticação...";
 
-      const fundador = Boolean(ehFundador?.());
-      const solicitacoes = resultado.solicitacoes || [];
+  // AUTENTICAÇÃO DISCORD
 
-      let lista = document.getElementById("rolesRequestsList");
+  configurarAutenticacao({
+    botaoLogin,
+    botaoLogout,
+    loginStatus,
+    verificarUsuario: mostrarConectado,
+    desconectarUsuario: mostrarDesconectado
+  });
 
-      if (!lista) {
-        lista = criar("section", "roles-requests");
-        lista.id = "rolesRequestsList";
-        conteudo.append(lista);
-      }
-
-      lista.replaceChildren(
-        criar(
-          "h2",
-          "",
-          fundador ? "Solicitações recebidas" : "Minhas solicitações"
-        )
-      );
-
-      if (!solicitacoes.length) {
-        lista.append(
-          criar("p", "", "Nenhuma solicitação encontrada.")
-        );
-        return;
-      }
-
-      for (const item of solicitacoes) {
-        lista.append(criarCartaoSolicitacao(item, fundador));
-      }
-
-    } catch (erro) {
-      if (erro.name !== "AbortError") {
-        mostrarMensagem(erro.message, true);
-      }
-    }
-  }
-
-  async function configurar() {
-    if (carregando) return;
-
-    const autorizado =
-      possuiPermissao?.("roles.request") ||
-      ehFundador?.();
-
-    if (!autorizado) {
-      painel.hidden = true;
-      return;
-    }
-
-    painel.hidden = false;
-    carregando = true;
-    versaoAtual = obterVersaoSessao();
-
-    criarFormulario();
-    mostrarMensagem("Carregando solicitações...");
-
-    await carregarSolicitacoes();
-
-    if (sessaoValida(versaoAtual)) {
-      carregando = false;
-    }
-  }
-
-  function invalidar() {
-    controlador?.abort();
-    controlador = null;
-    carregando = false;
-    versaoAtual++;
-    formularioMontado = false;
-
-    conteudo.replaceChildren();
-    painel.hidden = true;
-  }
-
-  return {
-    configurar,
-    invalidar
-  };
-}
+});
