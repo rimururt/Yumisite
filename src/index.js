@@ -99,13 +99,10 @@ function redirecionarParaLogin(url) {
 async function verificarAcessoEquipe(request, env) {
   try {
     const usuario = await verificarSessao(request, env);
-
-    if (possuiAcesso(usuario)) {
-      return true;
-    }
-
     const url = new URL(request.url);
 
+    // A página de cargos exige permissão específica
+    // ou autorização de fundador.
     if (url.pathname === "/admin/cargos.html") {
       return (
         possuiPermissao(usuario, "roles.request") ||
@@ -113,7 +110,8 @@ async function verificarAcessoEquipe(request, env) {
       );
     }
 
-    return false;
+    // Demais páginas internas exigem acesso ao painel.
+    return possuiAcesso(usuario);
 
   } catch (erro) {
     console.error(
