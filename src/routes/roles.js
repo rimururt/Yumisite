@@ -1,6 +1,4 @@
 
-// YUMISITE — GERENCIAMENTO E SOLICITAÇÃO DE CARGOS
-
 import { verificarSessao } from "../utils/discord_auth.js";
 
 const ROTA = "/api/admin/roles";
@@ -12,8 +10,6 @@ const CARGOS_PROTEGIDOS = new Set([
   "desenvolvedor"
 ]);
 
-// Permissões que podem ser solicitadas.
-// Permissões de gestão e controle crítico ficam bloqueadas.
 const PERMISSOES_PERMITIDAS = new Set([
   "panel.access",
   "logs.view",
@@ -146,22 +142,35 @@ function ehFundador(usuario) {
 }
 
 async function autenticar(request, env) {
-  const usuario = await verificarSessao(request, env);
+  try {
+    const usuario = await verificarSessao(request, env);
 
-  if (!usuario) {
+    if (!usuario) {
+      return {
+        autorizado: false,
+        response: resposta({
+          sucesso: false,
+          erro: "Entre com sua conta Discord para continuar."
+        }, 401)
+      };
+    }
+
+    return {
+      autorizado: true,
+      usuario
+    };
+
+  } catch (erro) {
+    console.error("Erro na autenticação de cargos:", erro);
+
     return {
       autorizado: false,
       response: resposta({
         sucesso: false,
-        erro: "Entre com sua conta Discord para continuar."
-      }, 401)
+        erro: "Não foi possível verificar sua sessão."
+      }, 500)
     };
   }
-
-  return {
-    autorizado: true,
-    usuario
-  };
 }
 
 async function autenticarFundador(request, env) {
@@ -180,9 +189,7 @@ async function autenticarFundador(request, env) {
     new Set(ids).size !== 2 ||
     ids.some(id => !/^\d{17,20}$/.test(id))
   ) {
-    console.error(
-      "YUMI_FOUNDER_IDS ausente ou inválida."
-    );
+    console.error("YUMI_FOUNDER_IDS ausente ou inválida.");
 
     return {
       autorizado: false,
@@ -195,10 +202,7 @@ async function autenticarFundador(request, env) {
 
   if (
     !ehFundador(acesso.usuario) ||
-    !idFundadorPermitido(
-      env,
-      acesso.usuario.discord_id
-    )
+    !idFundadorPermitido(env, acesso.usuario.discord_id)
   ) {
     return {
       autorizado: false,
@@ -265,6 +269,8 @@ function normalizarCargo(dados) {
 }
 
 function validarSolicitacao(dados) {
+  if (!ehObjeto(dados)) return null;
+
   const tipo = dados.tipo;
 
   if (!["create", "update", "delete"].includes(tipo)) {
@@ -282,10 +288,7 @@ function validarSolicitacao(dados) {
     };
   }
 
-  const cargo = normalizarCargo({
-    ...dados,
-    role_key: dados.role_key
-  });
+  const cargo = normalizarCargo(dados);
 
   if (!cargo) return null;
 
@@ -295,7 +298,7 @@ function validarSolicitacao(dados) {
   };
 }
 
-async function registrarAuditoria(
+function registrarAuditoria(
   env,
   autor,
   acao,
@@ -317,16 +320,9 @@ async function registrarAuditoria(
   );
 }
 
-// ADMINISTRADORES ENVIAM SOLICITAÇÕES
+// CRIAR SOLICITAÇÃO
 
-async function solicitar(request, env, usuario) {
-  if (!origemPermitida(request)) {
-    return resposta({
-      sucesso: false,
-      erro: "Origem não autorizada."
-    }, 403);
-  }
-
+async function solicitar(env, usuario, dados) {
   if (
     !Array.isArray(usuario.permissoes) ||
     !usuario.permissoes.includes("roles.request")
@@ -337,18 +333,9 @@ async function solicitar(request, env, usuario) {
     }, 403);
   }
 
-  const leitura = await lerJson(request);
+  const solicitacao = validarSolicitacao(dados);
 
-  if (leitura.erro) {
-    return resposta({
-      sucesso: false,
-      erro: leitura.erro
-    }, leitura.status);
-  }
-
-  const dados = validarSolicitacao(leitura.dados);
-
-  if (!dados) {
+  if (!solicitacao) {
     return resposta({
       sucesso: false,
       erro: "Os dados do cargo são inválidos ou contêm permissões não permitidas."
@@ -361,12 +348,9 @@ async function solicitar(request, env, usuario) {
       FROM admin_roles
       WHERE role_key = ?
       LIMIT 1
-    `).bind(dados.role_key).first();
+    `).bind(solicitacao.role_key).first();
 
-    if (
-      dados.tipo === "create" &&
-      existente
-    ) {
+    if (solicitacao.tipo === "create" && existente) {
       return resposta({
         sucesso: false,
         erro: "Já existe um cargo com essa identificação."
@@ -374,7 +358,7 @@ async function solicitar(request, env, usuario) {
     }
 
     if (
-      ["update", "delete"].includes(dados.tipo) &&
+      ["update", "delete"].includes(solicitacao.tipo) &&
       !existente
     ) {
       return resposta({
@@ -389,7 +373,7 @@ async function solicitar(request, env, usuario) {
       WHERE role_key = ?
         AND status = 'pendente'
       LIMIT 1
-    `).bind(dados.role_key).first();
+    `).bind(solicitacao.role_key).first();
 
     if (pendente) {
       return resposta({
@@ -406,9 +390,9 @@ async function solicitar(request, env, usuario) {
         requested_by
       ) VALUES (?, ?, ?, ?)
     `).bind(
-      dados.tipo,
-      dados.role_key,
-      JSON.stringify(dados),
+      solicitacao.tipo,
+      solicitacao.role_key,
+      JSON.stringify(solicitacao),
       usuario.discord_id
     ).run();
 
@@ -420,8 +404,8 @@ async function solicitar(request, env, usuario) {
       "role.request.created",
       id,
       {
-        tipo: dados.tipo,
-        role_key: dados.role_key
+        tipo: solicitacao.tipo,
+        role_key: solicitacao.role_key
       }
     ).run();
 
@@ -441,9 +425,9 @@ async function solicitar(request, env, usuario) {
   }
 }
 
-// CONSULTAR SOLICITAÇÕES
+// LISTAR SOLICITAÇÕES
 
-async function listar(request, env, usuario) {
+async function listar(env, usuario) {
   const fundador =
     ehFundador(usuario) &&
     idFundadorPermitido(env, usuario.discord_id);
@@ -524,26 +508,9 @@ async function listar(request, env, usuario) {
   }
 }
 
-// FUNDADORES APROVAM OU REJEITAM
+// REVISAR SOLICITAÇÃO
 
-async function revisar(request, env, usuario) {
-  if (!origemPermitida(request)) {
-    return resposta({
-      sucesso: false,
-      erro: "Origem não autorizada."
-    }, 403);
-  }
-
-  const leitura = await lerJson(request);
-
-  if (leitura.erro) {
-    return resposta({
-      sucesso: false,
-      erro: leitura.erro
-    }, leitura.status);
-  }
-
-  const dados = leitura.dados;
+async function revisar(env, usuario, dados) {
   const id = Number(dados.id);
   const decisao = dados.decisao;
   const nota = dados.nota ?? "";
@@ -586,14 +553,21 @@ async function revisar(request, env, usuario) {
     if (solicitacao.requested_by === usuario.discord_id) {
       return resposta({
         sucesso: false,
-        erro: "Você não pode aprovar ou rejeitar sua própria solicitação."
+        erro: "Você não pode revisar sua própria solicitação."
       }, 403);
     }
 
-    let proposta;
+    if (CARGOS_PROTEGIDOS.has(solicitacao.role_key)) {
+      return resposta({
+        sucesso: false,
+        erro: "Esse cargo é protegido e não pode ser alterado."
+      }, 403);
+    }
+
+    let propostaOriginal;
 
     try {
-      proposta = JSON.parse(solicitacao.request_data);
+      propostaOriginal = JSON.parse(solicitacao.request_data);
     } catch {
       return resposta({
         sucesso: false,
@@ -601,7 +575,19 @@ async function revisar(request, env, usuario) {
       }, 400);
     }
 
-    // Um Fundador pode ajustar a proposta antes de aprovar.
+    let proposta = validarSolicitacao(propostaOriginal);
+
+    if (
+      !proposta ||
+      proposta.tipo !== solicitacao.request_type ||
+      proposta.role_key !== solicitacao.role_key
+    ) {
+      return resposta({
+        sucesso: false,
+        erro: "A proposta original é inválida."
+      }, 400);
+    }
+
     if (dados.proposta_revisada !== undefined) {
       if (decisao !== "aprovada") {
         return resposta({
@@ -632,26 +618,6 @@ async function revisar(request, env, usuario) {
           erro: "A proposta revisada é inválida."
         }, 400);
       }
-    } else {
-      proposta = validarSolicitacao(proposta);
-
-      if (
-        !proposta ||
-        proposta.tipo !== solicitacao.request_type ||
-        proposta.role_key !== solicitacao.role_key
-      ) {
-        return resposta({
-          sucesso: false,
-          erro: "A proposta original é inválida."
-        }, 400);
-      }
-    }
-
-    if (CARGOS_PROTEGIDOS.has(solicitacao.role_key)) {
-      return resposta({
-        sucesso: false,
-        erro: "Esse cargo é protegido e não pode ser alterado."
-      }, 403);
     }
 
     if (decisao === "aprovada") {
@@ -701,8 +667,7 @@ async function revisar(request, env, usuario) {
 
     const comandos = [];
 
-    // MARCAR A SOLICITAÇÃO COMO ANALISADA.
-
+    // Registrar decisão.
     comandos.push(
       env.DB.prepare(`
         UPDATE role_change_requests
@@ -723,18 +688,43 @@ async function revisar(request, env, usuario) {
       )
     );
 
-    // APLICAÇÃO DA PROPOSTA APROVADA.
+    // Criar cargo.
+    if (
+      decisao === "aprovada" &&
+      solicitacao.request_type === "create"
+    ) {
+      comandos.push(
+        env.DB.prepare(`
+          INSERT INTO admin_roles (
+            role_key,
+            display_name,
+            description
+          )
+          SELECT ?, ?, ?
+          WHERE EXISTS (
+            SELECT 1
+            FROM role_change_requests
+            WHERE id = ?
+              AND status = 'aprovada'
+              AND reviewed_by = ?
+          )
+        `).bind(
+          proposta.role_key,
+          proposta.display_name,
+          proposta.description,
+          id,
+          usuario.discord_id
+        )
+      );
 
-    if (decisao === "aprovada") {
-      if (solicitacao.request_type === "create") {
+      for (const permissao of proposta.permissions) {
         comandos.push(
           env.DB.prepare(`
-            INSERT INTO admin_roles (
+            INSERT INTO admin_role_permissions (
               role_key,
-              display_name,
-              description
+              permission_key
             )
-            SELECT ?, ?, ?
+            SELECT ?, ?
             WHERE EXISTS (
               SELECT 1
               FROM role_change_requests
@@ -744,125 +734,7 @@ async function revisar(request, env, usuario) {
             )
           `).bind(
             proposta.role_key,
-            proposta.display_name,
-            proposta.description,
-            id,
-            usuario.discord_id
-          )
-        );
-
-        for (const permissao of proposta.permissions) {
-          comandos.push(
-            env.DB.prepare(`
-              INSERT INTO admin_role_permissions (
-                role_key,
-                permission_key
-              )
-              SELECT ?, ?
-              WHERE EXISTS (
-                SELECT 1
-                FROM role_change_requests
-                WHERE id = ?
-                  AND status = 'aprovada'
-                  AND reviewed_by = ?
-              )
-            `).bind(
-              proposta.role_key,
-              permissao,
-              id,
-              usuario.discord_id
-            )
-          );
-        }
-      }
-
-      if (solicitacao.request_type === "update") {
-        comandos.push(
-          env.DB.prepare(`
-            UPDATE admin_roles
-            SET
-              display_name = ?,
-              description = ?
-            WHERE role_key = ?
-              AND EXISTS (
-                SELECT 1
-                FROM role_change_requests
-                WHERE id = ?
-                  AND status = 'aprovada'
-                  AND reviewed_by = ?
-              )
-          `).bind(
-            proposta.display_name,
-            proposta.description,
-            proposta.role_key,
-            id,
-            usuario.discord_id
-          )
-        );
-
-        comandos.push(
-          env.DB.prepare(`
-            DELETE FROM admin_role_permissions
-            WHERE role_key = ?
-              AND EXISTS (
-                SELECT 1
-                FROM role_change_requests
-                WHERE id = ?
-                  AND status = 'aprovada'
-                  AND reviewed_by = ?
-              )
-          `).bind(
-            proposta.role_key,
-            id,
-            usuario.discord_id
-          )
-        );
-
-        for (const permissao of proposta.permissions) {
-          comandos.push(
-            env.DB.prepare(`
-              INSERT INTO admin_role_permissions (
-                role_key,
-                permission_key
-              )
-              SELECT ?, ?
-              WHERE EXISTS (
-                SELECT 1
-                FROM role_change_requests
-                WHERE id = ?
-                  AND status = 'aprovada'
-                  AND reviewed_by = ?
-              )
-            `).bind(
-              proposta.role_key,
-              permissao,
-              id,
-              usuario.discord_id
-            )
-          );
-        }
-      }
-
-      if (solicitacao.request_type === "delete") {
-        comandos.push(
-          env.DB.prepare(`
-            DELETE FROM admin_roles
-            WHERE role_key = ?
-              AND NOT EXISTS (
-                SELECT 1
-                FROM admin_user_roles
-                WHERE role_key = ?
-              )
-              AND EXISTS (
-                SELECT 1
-                FROM role_change_requests
-                WHERE id = ?
-                  AND status = 'aprovada'
-                  AND reviewed_by = ?
-              )
-          `).bind(
-            proposta.role_key,
-            proposta.role_key,
+            permissao,
             id,
             usuario.discord_id
           )
@@ -870,6 +742,108 @@ async function revisar(request, env, usuario) {
       }
     }
 
+    // Atualizar cargo.
+    if (
+      decisao === "aprovada" &&
+      solicitacao.request_type === "update"
+    ) {
+      comandos.push(
+        env.DB.prepare(`
+          UPDATE admin_roles
+          SET
+            display_name = ?,
+            description = ?
+          WHERE role_key = ?
+            AND EXISTS (
+              SELECT 1
+              FROM role_change_requests
+              WHERE id = ?
+                AND status = 'aprovada'
+                AND reviewed_by = ?
+            )
+        `).bind(
+          proposta.display_name,
+          proposta.description,
+          proposta.role_key,
+          id,
+          usuario.discord_id
+        )
+      );
+
+      comandos.push(
+        env.DB.prepare(`
+          DELETE FROM admin_role_permissions
+          WHERE role_key = ?
+            AND EXISTS (
+              SELECT 1
+              FROM role_change_requests
+              WHERE id = ?
+                AND status = 'aprovada'
+                AND reviewed_by = ?
+            )
+        `).bind(
+          proposta.role_key,
+          id,
+          usuario.discord_id
+        )
+      );
+
+      for (const permissao of proposta.permissions) {
+        comandos.push(
+          env.DB.prepare(`
+            INSERT INTO admin_role_permissions (
+              role_key,
+              permission_key
+            )
+            SELECT ?, ?
+            WHERE EXISTS (
+              SELECT 1
+              FROM role_change_requests
+              WHERE id = ?
+                AND status = 'aprovada'
+                AND reviewed_by = ?
+            )
+          `).bind(
+            proposta.role_key,
+            permissao,
+            id,
+            usuario.discord_id
+          )
+        );
+      }
+    }
+
+    // Excluir cargo sem integrantes atribuídos.
+    if (
+      decisao === "aprovada" &&
+      solicitacao.request_type === "delete"
+    ) {
+      comandos.push(
+        env.DB.prepare(`
+          DELETE FROM admin_roles
+          WHERE role_key = ?
+            AND NOT EXISTS (
+              SELECT 1
+              FROM admin_user_roles
+              WHERE role_key = ?
+            )
+            AND EXISTS (
+              SELECT 1
+              FROM role_change_requests
+              WHERE id = ?
+                AND status = 'aprovada'
+                AND reviewed_by = ?
+            )
+        `).bind(
+          proposta.role_key,
+          proposta.role_key,
+          id,
+          usuario.discord_id
+        )
+      );
+    }
+
+    // Auditoria.
     comandos.push(
       registrarAuditoria(
         env,
@@ -942,7 +916,7 @@ export async function rolesRoute(request, env) {
   }
 
   if (request.method === "GET") {
-    return listar(request, env, acesso.usuario);
+    return listar(env, acesso.usuario);
   }
 
   if (request.method !== "POST") {
@@ -950,6 +924,13 @@ export async function rolesRoute(request, env) {
       sucesso: false,
       erro: "Método não permitido."
     }, 405);
+  }
+
+  if (!origemPermitida(request)) {
+    return resposta({
+      sucesso: false,
+      erro: "Origem não autorizada."
+    }, 403);
   }
 
   const leitura = await lerJson(request);
@@ -961,21 +942,17 @@ export async function rolesRoute(request, env) {
     }, leitura.status);
   }
 
-  if (leitura.dados.acao === "solicitar") {
+  const dados = leitura.dados;
+
+  if (dados.acao === "solicitar") {
     return solicitar(
-      new Request(request, {
-        body: JSON.stringify(leitura.dados),
-        headers: {
-          ...Object.fromEntries(request.headers),
-          "Content-Type": "application/json"
-        }
-      }),
       env,
-      acesso.usuario
+      acesso.usuario,
+      dados
     );
   }
 
-  if (leitura.dados.acao === "revisar") {
+  if (dados.acao === "revisar") {
     const fundador = await autenticarFundador(
       request,
       env
@@ -986,15 +963,9 @@ export async function rolesRoute(request, env) {
     }
 
     return revisar(
-      new Request(request, {
-        body: JSON.stringify(leitura.dados),
-        headers: {
-          ...Object.fromEntries(request.headers),
-          "Content-Type": "application/json"
-        }
-      }),
       env,
-      fundador.usuario
+      fundador.usuario,
+      dados
     );
   }
 
