@@ -1,6 +1,4 @@
 
-// YUMISITE — SOLICITAÇÕES E GERENCIAMENTO DE CARGOS
-
 import { verificarSessao } from "../utils/discord_auth.js";
 
 const CARGOS_PROTEGIDOS = new Set(["fundador", "desenvolvedor"]);
@@ -55,11 +53,15 @@ function normalizarCargo(dados) {
 
   if (!display_name) return null;
 
-  const permissions = [...new Set(
-    (Array.isArray(dados.permissions) ? dados.permissions : [])
-      .map(item => texto(item, 100))
-      .filter(item => PERMISSOES_PERMITIDAS.has(item))
-  )];
+  const permissoesRecebidas = Array.isArray(dados.permissions)
+    ? dados.permissions.map(item => texto(item, 100))
+    : [];
+
+  if (permissoesRecebidas.some(item => !PERMISSOES_PERMITIDAS.has(item))) {
+    return null;
+  }
+
+  const permissions = [...new Set(permissoesRecebidas)];
 
   return { display_name, description, permissions };
 }
@@ -228,7 +230,7 @@ async function solicitar(request, env, sessao) {
 
   const tipo = texto(dados.tipo, 20);
   const role_key = validarChaveCargo(dados.role_key);
-  const cargo = normalizarCargo(dados);
+  const cargo = tipo === "delete" ? null : normalizarCargo(dados);
 
   if (!["create", "update", "delete"].includes(tipo)) {
     return resposta({ sucesso: false, erro: "Tipo inválido." }, 400);
@@ -246,7 +248,10 @@ async function solicitar(request, env, sessao) {
   }
 
   const existente = await env.DB.prepare(`
-    SELECT role_key FROM admin_roles WHERE role_key = ? LIMIT 1
+    SELECT role_key
+    FROM admin_roles
+    WHERE role_key = ?
+    LIMIT 1
   `).bind(role_key).first();
 
   if (tipo === "create" && existente) {
@@ -343,6 +348,7 @@ async function revisar(request, env, sessao) {
   const id = Number(dados.id);
   const decisao = texto(dados.decisao, 20);
   const nota = texto(dados.nota, 500);
+  const ator = String(sessao.discord_id);
 
   if (!Number.isSafeInteger(id) || id <= 0) {
     return resposta({ sucesso: false, erro: "Identificador inválido." }, 400);
@@ -367,7 +373,7 @@ async function revisar(request, env, sessao) {
     return resposta({ sucesso: false, erro: "Solicitação já revisada." }, 409);
   }
 
-  if (String(pedido.requested_by) === String(sessao.discord_id)) {
+  if (String(pedido.requested_by) === ator) {
     return resposta({
       sucesso: false,
       erro: "Você não pode revisar sua própria solicitação."
@@ -391,9 +397,35 @@ async function revisar(request, env, sessao) {
     return resposta({ sucesso: false, erro: "Dados corrompidos." }, 400);
   }
 
-  if (decisao === "rejeitada") {
-    try {
-      const resultados = await env.DB.batch([
+  /*
+   * Esta instrução força erro de chave primária caso
+   * a etapa imediatamente anterior não tenha alterado
+   * exatamente uma linha.
+   *
+   * Como tudo roda em DB.batch(), o erro reverte o lote.
+   */
+  const exigirUmaAlteracao = env.DB.prepare(`
+    INSERT INTO role_change_requests (
+      id,
+      request_type,
+      role_key,
+      request_data,
+      requested_by
+    )
+    SELECT
+      id,
+      request_type,
+      role_key,
+      request_data,
+      requested_by
+    FROM role_change_requests
+    WHERE id = ?
+      AND changes() <> 1
+  `).bind(id);
+
+  try {
+    if (decisao === "rejeitada") {
+      await env.DB.batch([
         env.DB.prepare(`
           UPDATE role_change_requests
           SET status = 'rejeitada',
@@ -403,226 +435,217 @@ async function revisar(request, env, sessao) {
           WHERE id = ?
             AND status = 'pendente'
             AND requested_by <> ?
-        `).bind(
-          String(sessao.discord_id),
-          nota,
-          id,
-          String(sessao.discord_id)
-        ),
+        `).bind(ator, nota, id, ator),
+
+        exigirUmaAlteracao,
+
         env.DB.prepare(`
           INSERT INTO admin_audit_logs (
-            actor_id, action, target_id, details
+            actor_id,
+            action,
+            target_id,
+            details
           )
-          SELECT ?, 'role.request.rejected', ?, ?
-          WHERE changes() = 1
+          VALUES (?, 'role.request.rejected', ?, ?)
         `).bind(
-          String(sessao.discord_id),
+          ator,
           String(id),
           JSON.stringify({ role_key: roleKey, nota })
         )
       ]);
 
-      if (!resultados[0]?.meta?.changes) {
-        return resposta({
-          sucesso: false,
-          erro: "Solicitação já alterada."
-        }, 409);
-      }
-
       return resposta({
         sucesso: true,
         mensagem: "Solicitação rejeitada."
       });
+    }
 
-    } catch (erro) {
-      console.error("Erro ao rejeitar solicitação:", erro);
+    const proposta =
+      dados.proposta_revisada &&
+      typeof dados.proposta_revisada === "object" &&
+      !Array.isArray(dados.proposta_revisada)
+        ? dados.proposta_revisada
+        : propostaOriginal;
 
+    if (!["create", "update", "delete"].includes(pedido.request_type)) {
+      return resposta({ sucesso: false, erro: "Tipo desconhecido." }, 400);
+    }
+
+    const cargo = pedido.request_type === "delete"
+      ? null
+      : normalizarCargo(proposta);
+
+    if (pedido.request_type !== "delete" && !cargo) {
       return resposta({
         sucesso: false,
-        erro: "Não foi possível rejeitar a solicitação."
-      }, 500);
+        erro: "Proposta inválida ou com permissões não permitidas."
+      }, 400);
     }
-  }
 
-  const proposta = dados.proposta_revisada &&
-    typeof dados.proposta_revisada === "object" &&
-    !Array.isArray(dados.proposta_revisada)
-      ? dados.proposta_revisada
-      : propostaOriginal;
+    const comandos = [];
 
-  const cargo = pedido.request_type === "delete"
-    ? null
-    : normalizarCargo(proposta);
+    // 1. Aplica a alteração no cargo.
 
-  if (pedido.request_type !== "delete" && !cargo) {
-    return resposta({ sucesso: false, erro: "Proposta inválida." }, 400);
-  }
-
-  if (!["create", "update", "delete"].includes(pedido.request_type)) {
-    return resposta({ sucesso: false, erro: "Tipo desconhecido." }, 400);
-  }
-
-  const comandos = [];
-
-  if (pedido.request_type === "create") {
-    comandos.push(env.DB.prepare(`
-      INSERT INTO admin_roles (role_key, display_name, description)
-      SELECT ?, ?, ?
-      WHERE EXISTS (
-        SELECT 1 FROM role_change_requests
-        WHERE id = ? AND status = 'pendente'
-          AND requested_by <> ?
-      )
-    `).bind(
-      roleKey,
-      cargo.display_name,
-      cargo.description,
-      id,
-      String(sessao.discord_id)
-    ));
-  }
-
-  if (pedido.request_type === "update") {
-    comandos.push(env.DB.prepare(`
-      UPDATE admin_roles
-      SET display_name = ?, description = ?
-      WHERE role_key = ?
-        AND EXISTS (
-          SELECT 1 FROM role_change_requests
-          WHERE id = ? AND status = 'pendente'
-            AND requested_by <> ?
-        )
-    `).bind(
-      cargo.display_name,
-      cargo.description,
-      roleKey,
-      id,
-      String(sessao.discord_id)
-    ));
-  }
-
-  if (pedido.request_type === "delete") {
-    comandos.push(env.DB.prepare(`
-      DELETE FROM admin_roles
-      WHERE role_key = ?
-        AND NOT EXISTS (
-          SELECT 1
-          FROM admin_user_roles
-          WHERE role_key = ?
-        )
-        AND EXISTS (
-          SELECT 1 FROM role_change_requests
-          WHERE id = ? AND status = 'pendente'
-            AND requested_by <> ?
-        )
-    `).bind(
-      roleKey,
-      roleKey,
-      id,
-      String(sessao.discord_id)
-    ));
-  }
-
-  comandos.push(env.DB.prepare(`
-    UPDATE role_change_requests
-    SET status = 'aprovada',
-        reviewed_by = ?,
-        review_note = ?,
-        reviewed_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-      AND status = 'pendente'
-      AND requested_by <> ?
-      AND changes() = 1
-  `).bind(
-    String(sessao.discord_id),
-    nota,
-    id,
-    String(sessao.discord_id)
-  ));
-
-  if (pedido.request_type !== "delete") {
-    comandos.push(env.DB.prepare(`
-      DELETE FROM admin_role_permissions
-      WHERE role_key = ?
-        AND EXISTS (
-          SELECT 1 FROM role_change_requests
-          WHERE id = ? AND status = 'aprovada'
-            AND reviewed_by = ?
-        )
-    `).bind(roleKey, id, String(sessao.discord_id)));
-
-    for (const permissao of cargo.permissions) {
+    if (pedido.request_type === "create") {
       comandos.push(env.DB.prepare(`
-        INSERT INTO admin_role_permissions (role_key, permission_key)
-        SELECT ?, ?
+        INSERT INTO admin_roles (
+          role_key,
+          display_name,
+          description
+        )
+        SELECT ?, ?, ?
         WHERE EXISTS (
-          SELECT 1 FROM role_change_requests
-          WHERE id = ? AND status = 'aprovada'
-            AND reviewed_by = ?
+          SELECT 1
+          FROM role_change_requests
+          WHERE id = ?
+            AND status = 'pendente'
+            AND requested_by <> ?
         )
       `).bind(
         roleKey,
-        permissao,
+        cargo.display_name,
+        cargo.description,
         id,
-        String(sessao.discord_id)
+        ator
       ));
     }
-  }
 
-  comandos.push(env.DB.prepare(`
-    INSERT INTO admin_audit_logs (
-      actor_id, action, target_id, details
-    )
-    SELECT ?, 'role.request.approved', ?, ?
-    WHERE EXISTS (
-      SELECT 1 FROM role_change_requests
-      WHERE id = ? AND status = 'aprovada'
-        AND reviewed_by = ?
-    )
-  `).bind(
-    String(sessao.discord_id),
-    String(id),
-    JSON.stringify({
-      tipo: pedido.request_type,
-      role_key: roleKey,
-      nota
-    }),
-    id,
-    String(sessao.discord_id)
-  ));
-
-  try {
-    const resultados = await env.DB.batch(comandos);
-
-    if (!resultados[0]?.meta?.changes) {
-      return resposta({
-        sucesso: false,
-        erro: pedido.request_type === "delete"
-          ? "Não foi possível excluir: existem integrantes vinculados ao cargo."
-          : "Não foi possível aplicar a alteração. Verifique se o cargo ainda está disponível."
-      }, 409);
+    if (pedido.request_type === "update") {
+      comandos.push(env.DB.prepare(`
+        UPDATE admin_roles
+        SET display_name = ?,
+            description = ?
+        WHERE role_key = ?
+          AND EXISTS (
+            SELECT 1
+            FROM role_change_requests
+            WHERE id = ?
+              AND status = 'pendente'
+              AND requested_by <> ?
+          )
+      `).bind(
+        cargo.display_name,
+        cargo.description,
+        roleKey,
+        id,
+        ator
+      ));
     }
 
-    if (!resultados[1]?.meta?.changes) {
-      return resposta({
-        sucesso: false,
-        erro: "A solicitação não pôde ser aprovada."
-      }, 409);
+    if (pedido.request_type === "delete") {
+      comandos.push(env.DB.prepare(`
+        DELETE FROM admin_roles
+        WHERE role_key = ?
+          AND NOT EXISTS (
+            SELECT 1
+            FROM admin_user_roles
+            WHERE role_key = ?
+          )
+          AND EXISTS (
+            SELECT 1
+            FROM role_change_requests
+            WHERE id = ?
+              AND status = 'pendente'
+              AND requested_by <> ?
+          )
+      `).bind(roleKey, roleKey, id, ator));
     }
+
+    // 2. Aprova somente se a alteração do cargo funcionou.
+
+    comandos.push(env.DB.prepare(`
+      UPDATE role_change_requests
+      SET status = 'aprovada',
+          reviewed_by = ?,
+          review_note = ?,
+          reviewed_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+        AND status = 'pendente'
+        AND requested_by <> ?
+        AND changes() = 1
+    `).bind(ator, nota, id, ator));
+
+    // 3. Obriga o lote a falhar se a aprovação não aconteceu.
+
+    comandos.push(exigirUmaAlteracao);
+
+    // 4. Atualiza as permissões dentro da mesma transação.
+
+    if (pedido.request_type !== "delete") {
+      comandos.push(env.DB.prepare(`
+        DELETE FROM admin_role_permissions
+        WHERE role_key = ?
+          AND EXISTS (
+            SELECT 1
+            FROM role_change_requests
+            WHERE id = ?
+              AND status = 'aprovada'
+              AND reviewed_by = ?
+          )
+      `).bind(roleKey, id, ator));
+
+      for (const permissao of cargo.permissions) {
+        comandos.push(env.DB.prepare(`
+          INSERT INTO admin_role_permissions (
+            role_key,
+            permission_key
+          )
+          SELECT ?, ?
+          WHERE EXISTS (
+            SELECT 1
+            FROM role_change_requests
+            WHERE id = ?
+              AND status = 'aprovada'
+              AND reviewed_by = ?
+          )
+        `).bind(roleKey, permissao, id, ator));
+      }
+    }
+
+    // 5. Auditoria também faz parte do lote.
+
+    comandos.push(env.DB.prepare(`
+      INSERT INTO admin_audit_logs (
+        actor_id,
+        action,
+        target_id,
+        details
+      )
+      SELECT ?, 'role.request.approved', ?, ?
+      WHERE EXISTS (
+        SELECT 1
+        FROM role_change_requests
+        WHERE id = ?
+          AND status = 'aprovada'
+          AND reviewed_by = ?
+      )
+    `).bind(
+      ator,
+      String(id),
+      JSON.stringify({
+        tipo: pedido.request_type,
+        role_key: roleKey,
+        nota
+      }),
+      id,
+      ator
+    ));
+
+    await env.DB.batch(comandos);
+
+    return resposta({
+      sucesso: true,
+      mensagem: "Solicitação aprovada e cargo atualizado."
+    });
 
   } catch (erro) {
-    console.error("Erro ao aprovar solicitação:", erro);
+    console.error("Erro ao revisar solicitação:", erro);
 
     return resposta({
       sucesso: false,
-      erro: "Falha ao aprovar. Nenhuma alteração foi confirmada."
+      erro: "A revisão falhou. A operação foi revertida."
     }, 409);
   }
-
-  return resposta({
-    sucesso: true,
-    mensagem: "Solicitação aprovada e cargo atualizado."
-  });
 }
 
 export async function rolesRoute(request, env) {
@@ -641,7 +664,10 @@ export async function rolesRoute(request, env) {
   const sessao = await autenticar(request, env);
 
   if (!sessao) {
-    return resposta({ sucesso: false, erro: "Sessão inválida ou expirada." }, 401);
+    return resposta({
+      sucesso: false,
+      erro: "Sessão inválida ou expirada."
+    }, 401);
   }
 
   try {
