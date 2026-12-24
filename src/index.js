@@ -1,5 +1,5 @@
 
- // YUMISITE — SERVIDOR PRINCIPAL
+// YUMISITE — SERVIDOR PRINCIPAL
 
 import { statusRoute } from "./routes/status.js";
 import { statsRoute } from "./routes/stats.js";
@@ -37,19 +37,13 @@ import {
   siteApprovalsRoute
 } from "./routes/site_approvals.js";
 
-const CARGOS_COM_ACESSO = new Set([
-  "admin_site",
-  "desenvolvedor",
-  "fundador",
-  "moderador",
-  "suporte"
-]);
+// ACESSO AO PAINEL POR PERMISSÃO
 
 function possuiAcesso(usuario) {
-  return Array.isArray(usuario?.cargos) &&
-    usuario.cargos.some(cargo =>
-      CARGOS_COM_ACESSO.has(cargo.chave)
-    );
+  return (
+    Array.isArray(usuario?.permissoes) &&
+    usuario.permissoes.includes("panel.access")
+  );
 }
 
 function respostaManutencaoAPI() {
