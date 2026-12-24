@@ -20,7 +20,8 @@ const PERMISSOES_PERMITIDAS = new Set([
   "suggestions.manage",
   "site.monitor",
   "site.settings",
-  "technical.manage"
+  "technical.manage",
+  "roles.request"
 ]);
 
 function resposta(dados, status = 200) {
