@@ -53,6 +53,26 @@ function possuiPermissao(usuario, permissao) {
   );
 }
 
+// AUTORIZAÇÃO DOS FUNDADORES
+
+function idsFundadores(env) {
+  return String(env.YUMI_FOUNDER_IDS || "")
+    .split(",")
+    .map(id => id.trim())
+    .filter(id => /^\d{17,20}$/.test(id));
+}
+
+function ehFundadorAutorizado(usuario, env) {
+  const possuiCargo = Array.isArray(usuario?.cargos) &&
+    usuario.cargos.some(cargo =>
+      cargo.chave === "fundador" ||
+      cargo.role_key === "fundador"
+    );
+
+  return possuiCargo &&
+    idsFundadores(env).includes(String(usuario.discord_id));
+}
+
 function respostaManutencaoAPI() {
   return new Response(JSON.stringify({
     sucesso: false,
@@ -87,7 +107,10 @@ async function verificarAcessoEquipe(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === "/admin/cargos.html") {
-      return possuiPermissao(usuario, "roles.request");
+      return (
+        possuiPermissao(usuario, "roles.request") ||
+        ehFundadorAutorizado(usuario, env)
+      );
     }
 
     return false;
@@ -287,10 +310,8 @@ export default {
             url.pathname === "/api/team" ||
             url.pathname === "/api/bot/stats";
 
-          // A rota de cargos possui autenticação e
-          // verificação próprias em rolesRoute.
           if (apiSolicitacoesCargos) {
-            // Continua para a autenticação da rota.
+            // A rota de cargos possui autenticação própria.
           } else if (
             !apiAdministrativa ||
             !estadoManutencao.autorizado
