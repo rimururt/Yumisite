@@ -68,6 +68,26 @@ function normalizarCargo(dados) {
   };
 }
 
+function validarPermissoesDoCargo(roleKey, cargo) {
+  if (!cargo) return true;
+
+  if (
+    cargo.permissions.includes("roles.request") &&
+    roleKey !== "admin_site"
+  ) {
+    return false;
+  }
+
+  if (
+    roleKey === "admin_site" &&
+    !cargo.permissions.includes("roles.request")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 async function lerJson(request) {
   const tamanho = Number(request.headers.get("content-length") || 0);
 
@@ -141,13 +161,6 @@ function ehFundadorAutorizado(sessao, env) {
     idsFundadores(env).includes(String(sessao.discord_id));
 }
 
-/*
- * Se o estado esperado não existir, esta instrução provoca
- * uma violação de constraint ou de chave primária.
- *
- * Como é executada dentro de DB.batch(), o lote inteiro
- * é revertido quando a verificação falha.
- */
 function verificarEstado(env, id, status, ator) {
   return env.DB.prepare(`
     INSERT INTO role_change_requests (
@@ -275,6 +288,20 @@ async function solicitar(request, env, sessao) {
     }, 400);
   }
 
+  if (tipo === "delete" && role_key === "admin_site") {
+    return resposta({
+      sucesso: false,
+      erro: "O cargo Administrador do Site não pode ser excluído."
+    }, 403);
+  }
+
+  if (!validarPermissoesDoCargo(role_key, cargo)) {
+    return resposta({
+      sucesso: false,
+      erro: "A permissão de solicitar cargos é exclusiva do Administrador do Site."
+    }, 400);
+  }
+
   const existente = await env.DB.prepare(`
     SELECT role_key
     FROM admin_roles
@@ -310,10 +337,6 @@ async function solicitar(request, env, sessao) {
       tipo === "delete" ? {} : cargo
     );
 
-    /*
-     * Solicitação e auditoria são gravadas juntas.
-     * Se qualquer instrução falhar, DB.batch reverte ambas.
-     */
     await env.DB.batch([
       env.DB.prepare(`
         INSERT INTO role_change_requests (
@@ -512,6 +535,23 @@ async function revisar(request, env, sessao) {
       }, 400);
     }
 
+    if (
+      pedido.request_type === "delete" &&
+      roleKey === "admin_site"
+    ) {
+      return resposta({
+        sucesso: false,
+        erro: "O cargo Administrador do Site não pode ser excluído."
+      }, 403);
+    }
+
+    if (!validarPermissoesDoCargo(roleKey, cargo)) {
+      return resposta({
+        sucesso: false,
+        erro: "A permissão de solicitar cargos é exclusiva do Administrador do Site."
+      }, 400);
+    }
+
     const comandos = [];
 
     if (pedido.request_type === "create") {
@@ -579,10 +619,6 @@ async function revisar(request, env, sessao) {
       `).bind(roleKey, roleKey, id, ator));
     }
 
-    /*
-     * A aprovação só acontece se o cargo estiver no estado
-     * esperado depois da primeira instrução.
-     */
     let condicaoCargo;
 
     if (pedido.request_type === "delete") {
